@@ -1,0 +1,104 @@
+# PRD-005 — Products: presets and "upload your own"
+
+Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003
+
+## Problem
+
+The studio shoots one bottle. The idea is that **anyone can bring their own product** (upload a PNG, get it into the studio) and that a few strong presets show what the studio can do. A photograph of a product is only as good as the product on the turntable, so this is the feature that makes the studio a portfolio piece instead of a tech demo.
+
+## Decisions already made
+
+- Audience: portfolio piece and exploration. Desktop only.
+- Presets: **Bottle, Watch, Jewellery**, built **procedurally** (you are not making GLBs yet).
+- Users can bring products in several ways: upload a PNG, import a GLB from Blender, or use library models.
+- **Everything stays on the user's device.** No server, no accounts, no uploads.
+- Background removal starts simple: transparent PNGs, manual brush, simple tools. No learned model.
+- This is a portfolio and exploration project.
+
+## Honest feasibility
+
+A single PNG contains one view and colour only. It has no depth, no back, and no idea whether a surface is glass or metal. So "PNG in, perfect 3D out" is **not** achievable for arbitrary products. What is achievable is a ladder, where each rung is honest about what it can do:
+
+| Rung | Method | Good for | Limit |
+| --- | --- | --- | --- |
+| **Card** | Cut-out PNG becomes a thin standing object (extruded silhouette) | Flat items: prints, packaging fronts, badges | Obviously flat from the side |
+| **Revolve** | Read the silhouette and spin it into a lathe solid, wrap the PNG as the front texture | **Round things: bottles, jars, cans, candles, vases, tubes.** A big share of product photography | Rotationally symmetric objects only |
+| **Relief** | In-browser depth estimation turns the PNG into a bas-relief mesh | Front-facing hero shots with small camera moves | Falls apart past about 25° off-axis; no back |
+| ~~Generated~~ | ~~An image-to-3D model produces a full GLB~~ | | **Not planned.** Needs a server or paid API, and your decision is that images never leave the device |
+| **Import** | The user supplies a GLB (Blender, scan, library, commissioned) | Anything, at full quality | The user must have a model |
+
+We expect **Revolve and Import to carry most of the value**, with Card as the always-works fallback. Relief is a later, optional addition because it runs in the browser too.
+
+## Goals
+
+1. A first-time user gets *something shootable* from a PNG in under a minute, with an honest preview of what they got.
+2. Presets look excellent and prove the system is general.
+3. Materials are chosen by the user, because a PNG cannot tell us what the object is made of.
+4. Imported models are safe, correctly scaled and within budget.
+
+## Non-goals
+
+- Guaranteeing a faithful 3D reconstruction from one photo.
+- Model marketplace or hosting user uploads on our servers.
+- Real brand assets (logos, artwork, designs) shipped without permission (see the watch below).
+
+## Presets
+
+| Preset | Notes |
+| --- | --- |
+| **Bottle** | Exists (procedural). Make it parametric: height, shoulder, glass tint, liquid colour, label image |
+| **Watch** | Parametric template: case, bezel, crown, dial, hands, strap. The dial and strap take images or colours. Metal, sapphire glass and leather need good materials. Hands pose is selectable (10:10 is the convention) |
+| **Jewellery** | Parametric ring (band, setting, gem). **Gemstones are hard**: faceted refraction, sparkle, dispersion. Needs a dedicated gem material, not the glass we have |
+
+**The watch is a fan tribute.** You are a fan of a Ghanaian heritage watch brand (Caveman Watches) and have no relationship with them. Search confirms it is a real, established brand. A portfolio piece is a reasonable place for a tribute, but a brand's name, logo and product designs are theirs. So:
+
+- Build a **generic parametric watch** with its own design. Do **not** copy their logo, dial artwork, case design or packaging.
+- Label it plainly with this credit line (decided): **"Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand."** Small, factual, shown with the watch.
+- Keep it easy to remove: the brand reference lives in one place, so taking it down is a one-line change if the brand ever asks.
+- Optionally, send the brand a short, friendly note with the portfolio link. This is a courtesy, not a requirement. Permission would also unlock their real artwork later.
+- This is not legal advice. If the project ever becomes commercial, get proper advice on trademark use.
+
+## Requirements
+
+### Ingestion
+- R1. Drag and drop a PNG (with or without transparency) onto the studio or use a file picker.
+- R2. **Cut-out:** if the PNG has an alpha channel, use it. Otherwise offer simple tools: click-to-remove a flat background colour (flood fill with tolerance), and a manual brush to erase or restore edges. Never block on this step. No learned model for now.
+- R3. **Classify and suggest:** analyse the silhouette. If it is rotationally symmetric within a tolerance, suggest Revolve; otherwise suggest Card. The user can override.
+- R4. **Preview and tweak:** show the generated object next to the original; sliders for depth or thickness; toggle front-only versus wrapped texture.
+- R5. **Material step:** pick a material class (Glass, Metal, Plastic, Matte, Paper, Fabric) per region or for the whole object. Defaults are guessed from colour and edges, never trusted.
+- R6. **Scale:** user sets real height in cm; default from category.
+- R7. **Placement:** product lands on the turntable, pivot at its base, collision proxy generated.
+
+### Import
+- R8. Import `.glb` or `.gltf` from the user's disk. Validate: size cap, triangle cap, texture sizes, missing textures, scale sanity. Report problems in plain words and offer fixes (decimate, downsize textures).
+- R9. Everything is stored **locally** (browser storage, with export). There is no server to upload to.
+
+### Library
+- R10. A small, curated library of free-licence products and props, each with licence and source recorded (ADR-003).
+
+
+### Presentation
+- R12. All product types plug into the same turntable, reflection setup and shot system.
+- R13. A product has a **category profile** (round, flat, tall, small) that sets sensible camera distances, lens and default lighting suggestions.
+
+## Success measures
+
+- A round product PNG becomes a good-looking Revolve object on the first try in most cases (tested on 20 sample product photos).
+- Users understand what they got: no one thinks a Card is a full 3D model.
+- Import rejects broken or oversized files with a helpful message, and never freezes the page.
+- Watch and Jewellery presets hold the frame budget (PRD-002).
+- No network request carries a user's image or model (checked in the browser's network panel).
+
+## Risks
+
+- **Expectation gap** ("I uploaded a photo, why is it flat?"). Mitigation: always show the rung, explain it, offer the next rung.
+- **Gemstones and watch glass look fake** without dedicated materials. Mitigation: invest in two special materials; accept stylised results first.
+- **Background removal quality.** Simple tools struggle on busy photos. Mitigation: recommend transparent PNGs and plain backgrounds, show tips, and leave a learned model as a later option (ADR-006).
+- **Uploaded images are personal or confidential.** Mitigation: everything stays on the device; there is no upload path at all.
+- **Brand rights.** Mitigation: generic design, no logo, clear unofficial label, easy to remove (see the watch above).
+
+## Open questions
+
+- Sharing: with no server, a shared setup can only carry the scene, not the user's product image (a link cannot hold a large image). Is "sharing a setup" enough, with products exported as a file to send separately?
+- The test set: about 20 product images. **Decided:** start with renders captured from the studio itself, then add real photos later.
+- The flag is a national symbol, not a brand or a product backdrop. Product shots may show it in the wall behind in wide views, but products are never styled with the flag (RULES §1.5).

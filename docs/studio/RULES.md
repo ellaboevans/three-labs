@@ -1,0 +1,65 @@
+# Project rules — Big Studio
+
+These are standing rules for anyone (human or AI) working on `three-lab` and the studio. They come from decisions in `README.md` and the ADRs, and from mistakes already made on this project. If a rule and a task conflict, say so and ask; do not quietly break the rule.
+
+## 1. Product rules (non-negotiable)
+
+1. **Desktop only.** No phone or tablet layouts, touch controls or mobile budgets.
+2. **Everything stays on the user's device.** No backend, no accounts, no analytics that carry user content, and no network request containing a user's image, model or setup. Verify in the browser's network panel.
+3. **Procedural first.** Presets (Bottle, Watch, Jewellery) and props are built in code. Imported GLBs are for users who bring them; we do not depend on any.
+4. **The Ghana flag is permanent studio identity** (ADR-007). It is on the back wall in both moods and is not gated, removed or restyled.
+5. **Respect the flag.** Correct colours and band order (red over gold over green), black star upright and centred, 2:3 proportion. Never mirror, tilt, recolour, stretch, overlay with text or logos, put it on the floor, use it as a rug or backdrop, or put it on products. Colours come from the one constants module (`GHANA_FLAG`); never hard-code them elsewhere.
+6. **The watch is an unofficial fan tribute.** Generic design, no brand logo, dial artwork or case copy. Credit line: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place so it can be removed in one edit.
+7. **Honest about what the product can do.** A PNG is one view. Always show which fidelity rung a product got (Card, Revolve, Relief, Import) and what its limits are.
+8. **Sandbox first.** No failure states, no money that runs out, no timers that punish. Briefs are optional invitations; core play is never locked.
+9. **Moods are picked once on entry** (Noir or Daylight). No live switching.
+10. **Respect brand and copyright.** No real logos or trademarks without permission. Fictional brands only (the bottle's "AURÉ" is made up).
+
+## 2. Engineering rules
+
+### Next.js and React
+11. **Read the Next.js docs in `node_modules/next/dist/docs/` before writing Next code.** This is a newer major version with breaking changes (see `AGENTS.md`).
+12. Canvas code is client-only: a `*Client.tsx` wrapper using `dynamic(..., { ssr: false })`.
+13. **React Compiler lint rules apply.** Do not mutate values returned from hooks or `useMemo`; write via refs or the `state` argument of `useFrame`. `useMemo` takes an inline function. No impure calls (`performance.now`, `Math.random`, `Date.now`) during render; read the time inside effects or animation callbacks.
+14. React 19 refs: `useRef(null)` is `RefObject<T | null>`; cast where a library demands `RefObject<T>`.
+15. Keys must be distinct. Two siblings sharing a key triggers the Next "Issues" badge.
+16. Do not create a React root per label (drei `<Html>` per item caused unmount errors). Use in-canvas text.
+17. Pointer handlers go on meshes, not groups. During pointer capture use `e.ray` plane intersection, not `e.point`.
+
+### Rendering and performance
+18. **Measure before optimising, and never on software GL.** Headless Chromium with SwiftShader gives about 0.5–1 fps and says nothing about real hardware. Use a real GPU for any performance claim.
+19. **Budgets are law** (PRD-002): draw calls, triangles, texture memory and p99 frame time per tier. A change that breaks a budget is not done.
+20. **Static things are merged or instanced.** No new per-prop meshes for repeated objects. Share materials from the material library.
+21. **Effects belong to the mode that needs them.** Depth of field, mirror turntable, transmission and bloom run in Camera view only (or the tier that allows them).
+22. **No allocation in per-frame code.** Preallocate vectors in refs; no `new` inside `useFrame`.
+23. **Render on demand when idle** once the performance phase lands; never leave an unconditional heavy loop.
+24. Light moves must not trigger full-resolution reflection rebuilds during a drag (ADR-002).
+25. Everything that moves carries no baked light; everything baked never moves (ADR-002).
+26. Keep the studio WebGPU-ready: no new raw GLSL in studio code; isolate light and post setup in small modules (ADR-001).
+
+### State and data
+27. **One scene document is the source of truth** (ADR-004). UI state is ephemeral; changes go through commands.
+28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files.
+29. Determinism: the same scene document renders the same image. Use seeded randomness (`mulberry32`), never `Math.random`, in anything visible.
+
+## 3. Quality and verification rules
+
+30. Before calling work done: `npx tsc --noEmit` and `npm run lint` are clean.
+31. **Look at it.** Verify visual work with screenshots (Playwright) in the views and shots that changed, and check the browser console for errors **by message type**, not text matching. Report honestly which views were not checked.
+32. Do **not** run `npm run build` while the dev server is running; it overwrites `.next` and breaks the running server. Stop the server first.
+33. Never fabricate numbers. If something is unmeasured, say so and label any target as a placeholder.
+34. Report what was and was not verified, plainly, including failures.
+35. Keep the flag verified in **both moods** after any lighting, tone-mapping or colour change (SPEC §11).
+
+## 4. Documentation rules
+
+36. **Decisions are ADRs.** A new technical decision, or a change of one, gets an ADR (or an edit with the date and reason). Product decisions go in a PRD. Both are Proposed until the owner says otherwise.
+37. When a decision changes, update every affected document in the same change: `README.md`, PRDs, ADRs, `SPEC.md`, and this file.
+38. Cite sources for researched facts; mark weak or conflicting sources as such. Do not state a licence as safe without reading it.
+39. Third-party assets and models are recorded in `ASSETS.md` with source, author, licence and date before use.
+40. No private personal details in documents, commits or external requests.
+
+## 5. Scope guards
+
+- Out of scope: phones and tablets, server-side anything, accounts, multiplayer, real-money features, learned background removal (until a licence is confirmed), server-side image-to-3D.
+- Later, not now: photographer character (PRD-004), scoring (PRD-003), Relief mode, path-traced render.

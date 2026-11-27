@@ -1,0 +1,168 @@
+# SPEC — Big Studio technical specification
+
+Status: Proposed. Describes what exists today (marked **[built]**) and what the PRDs and ADRs call for (marked **[planned]**). Where the two differ, the plan is a target, not a fact.
+
+## 1. Scope
+
+A browser-only (desktop) photography studio: one room, many setups, many products. Next.js 16 App Router, react-three-fiber, drei, postprocessing. No backend. See `README.md` for decisions and `RULES.md` for standing rules.
+
+## 2. Conventions
+
+- **Units:** metres. **Y up.** The subject (turntable) is at the origin.
+- **Front is +Z.** The shooting camera sits on +Z looking toward −Z; the cyc and back wall are at −Z.
+- **Camera azimuth:** degrees around the subject; 0 is straight on; positive moves the camera toward +X.
+- **Colour:** textures that carry colour use sRGB; data textures (roughness, bump) use no colour space.
+- **Randomness:** seeded only (`mulberry32` in `src/dataviz/rng.ts`).
+
+## 3. Room layout [built unless noted]
+
+| Item | Value |
+| --- | --- |
+| Room | x −12…12, z −3…13, height 7 (`ROOM` in `src/studio/shots.ts`) |
+| Cyc wall | half-width 4.5, floor runs to z = 9, fillet radius 2, wall to the ceiling (`CYC`) |
+| Windows | 5 on the left wall (x = −12), z = −0.6, 2.4, 5.4, 8.4, 11.4; 2.2 × 3.6 m, centre y 2.9 |
+| Roll-up door | right wall, z = 5.2, 4.4 × 4.2 m |
+| Side door and exit sign | right wall, z = 10.8 |
+| Studio sign "AURÉ STUDIO" | back wall, centre x = 8.0, y = 4.3 |
+| **Ghana flag [planned, ADR-007]** | **back wall, centre x = −8.0, y = 4.3, z = −3.0 + 0.04; 3.0 m wide × 2.0 m high; bottom edge 3.3 m** |
+| Paper rolls | back wall, x 5.8…7.9 |
+| V-flats | back wall, x −8.6 and −6.9 (2.4 m tall; below the flag) |
+| Tether station | `TETHER = [6.9, 0, 3.8]`, desk faces −X |
+| Lounge | front-left, around (−8.2, 10.6) |
+| Ceiling | I-beams at z −0.4, 5.2, 10.6; duct at x −8.4; lighting grid at y 5.2 over the set; hidden when the camera is above y 5.3 (cutaway) |
+| Camera bounds (Studio view) | x ±11.4, z −2.6…12.4, y 0.25…18 |
+
+The back wall carries two feature objects, flag left and sign right, with the cyc between them. Keep that composition if the wall layout changes.
+
+## 4. Code map [built]
+
+| Path | Responsibility |
+| --- | --- |
+| `src/components/StudioScene.tsx` | Canvas, `Stage`, rig, UI panel, floor-plan diagram |
+| `src/studio/shots.ts` | `ROOM`, `CYC`, `TETHER`, `CamPose`, `SHOTS`, `VIEWS`, pose maths |
+| `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
+| `src/studio/softbox.tsx`, `softboxGeo.ts` | Softbox model, stand, drag, geometry |
+| `src/studio/envmap.tsx` | Baked reflection map from the live setup |
+| `src/studio/bottle.tsx` | Bottle and turntable |
+| `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
+| `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
+
+**[planned]** `src/studio/flag.tsx` (flag mesh and drapes), `src/studio/identity.ts` (`GHANA_FLAG` constants), `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets), `src/studio/perf/` (stats overlay and harness).
+
+## 5. Scene document [planned, ADR-004]
+
+```ts
+interface StudioDoc {
+  v: number;
+  mood: "noir" | "daylight";                       // picked once on entry
+  identity: { flag: { country: "GH"; visible: true } };
+  backdrop: { color: string; kind: "cyc" | "paper" };
+  product: ProductRef;                             // preset id or local product id
+  lights: Record<string, LightCfg>;
+  props: PropInstance[];
+  camera: CamPose;
+  shots: SavedShot[];
+  quality: "low" | "medium" | "high" | "cinema" | "auto";
+}
+```
+
+All changes are commands applied by one reducer. The document is JSON-serialisable, versioned and validated on load. It never contains a user's image data (images live in local storage; the document references them by id).
+
+## 6. Camera [built]
+
+- Shooting camera: `CamPose { az, h, dist, focal, aperture, ty }`. Position `(sin az · dist, h, cos az · dist)`, looking at `(0, ty, 0)`.
+- Field of view from focal length on a 24 mm sensor height: `fov = 2·atan(12 / focal)`.
+- Focus distance: camera-to-target distance minus 0.45 m (the bottle's near face).
+- Shots: Hero 3/4, Front, Low hero, High 45°, Label macro, Overhead. Poses glide over about 0.95 s with a shortest-path azimuth.
+- Studio views: Wide, Set, Tether, Plan, and an auto tour; the camera is clamped inside the room.
+
+## 7. Lighting [built; planned changes in ADR-002]
+
+- Three softboxes (key, fill, rim), each `RectAreaLight`; shapes rectangle, strip, octa.
+- One shadow-casting spotlight for the key.
+- Room: a hemisphere light and five point lights (to be replaced by baked light in Phase 4).
+- Reflections: PMREM map built from a stand-in scene (room, windows, LED battens, cyc, softboxes, black cards), rebuilt on change, centred at the subject.
+- Exposure: `2^EV` scale applied to light and reflection intensities.
+- **[planned]** Two baked moods, Noir and Daylight, picked once on entry; one loaded per session.
+
+## 8. Products [planned, PRD-005, ADR-006]
+
+```ts
+interface Product {
+  id: string;
+  name: string;
+  rung: "preset" | "card" | "revolve" | "relief" | "import";
+  geometry: ...;               // built from code, or a validated GLB
+  materials: MaterialClass[];  // glass | metal | plastic | matte | paper | fabric | gem
+  heightCm: number;
+  pivot: "base";
+  collision: ...;
+  category: "round" | "flat" | "tall" | "small";
+  credit?: string;             // e.g. the watch tribute credit
+}
+```
+
+- **Presets (procedural):** Bottle (exists, becomes parametric), Watch (case, bezel, crown, dial, hands at 10:10, strap), Jewellery (ring: band, setting, gem; gem needs a dedicated material).
+- **Rungs built in order:** presets and import, Card, Revolve, then Relief.
+- **Revolve:** alpha mask → axis and symmetry score → radius-by-height profile of about 40–80 points → `LatheGeometry`; front texture from the image, mirrored on the back.
+- **Cut-out:** use alpha if present; otherwise flat-colour flood fill (tolerance) and a manual brush. No learned model.
+- **Network:** none carries user content.
+
+## 9. The Ghana flag [planned, ADR-007]
+
+| Property | Value |
+| --- | --- |
+| Proportion | exactly 2:3 (3.0 × 2.0 m) |
+| Bands | three equal horizontals: red (top), gold (middle), green (bottom), each 2/3 m tall |
+| Star | black, regular five-pointed, one point up, centred in the gold band, vertical extent equal to the band height |
+| Colours (`GHANA_FLAG`) | red `#CF0921`, gold `#FCD20F`, green `#006B3D`, black `#000000`. One reference's choice; there is no official hex spec; change only this module |
+| Texture | canvas-drawn vector, 2048 × 1365 px, with a fine weave bump and hem stitching |
+| Geometry | subdivided plane (about 48 × 32 quads) with static sine drapes from the top rod; no simulation |
+| Hardware | dark wood rod with two finials, two cords; slim picture light with an emissive strip (not a real light) |
+| Budget | ≤ 4 draw calls, ≤ 2k triangles for the cloth, one 2048 texture, no per-frame work |
+| Lighting | room and picture light only; excluded from the key light's shadow casting |
+| Behaviour | present in both moods; not removable in v1 |
+
+Respect rules: RULES.md §1.5.
+
+## 10. Performance [planned, PRD-002]
+
+Desktop tiers, initial placeholders until Phase 0 measures them:
+
+| Tier | Device | fps | Draw calls | Triangles | Texture memory |
+| --- | --- | --- | --- | --- | --- |
+| Low | integrated GPU laptop | 30 | ≤ 120 | ≤ 250k | ≤ 200 MB |
+| Medium | laptop with a modest GPU | 60 | ≤ 200 | ≤ 400k | ≤ 300 MB |
+| High | discrete GPU | 60 | ≤ 350 | ≤ 1M | ≤ 500 MB |
+| Cinema | any, on demand | none | n/a | n/a | n/a |
+
+Camera-mode-only effects: depth of field, mirror turntable, transmission glass, bloom. Adaptive quality steps resolution first, then effects, then tier, with hysteresis.
+
+## 11. Acceptance tests [planned]
+
+**Identity**
+1. The flag exists in the scene in Noir and Daylight, at the position in §3.
+2. Unit test: band boundaries at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants match.
+3. Screenshot test of the Wide view in both moods: flag visible, colours recognisably red, gold, green, not shifted toward other hues, star legible.
+4. The flag is never inside the set lights' shadow pass and does not glare under any of the six lighting presets.
+
+**Privacy**
+5. With a product PNG loaded, the browser network panel shows no request carrying the image or model.
+
+**Products**
+6. Each preset (Bottle, Watch, Jewellery) loads and holds the Medium budget.
+7. A synthetic set of studio-rendered product PNGs yields the expected best rung (round items → Revolve).
+8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page.
+
+**Performance**
+9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL.
+
+**Quality gate (every change)**
+10. `npx tsc --noEmit` and `npm run lint` clean; zero console errors by message type; screenshots of the changed views.
+
+## 12. Non-functional
+
+- Desktop only; mouse and keyboard; all controls keyboard-reachable.
+- Colour is never the only carrier of information in the UI.
+- First interactive in about 5 s on a fast connection with the room shown progressively.
+- Static hosting is sufficient (no server code).

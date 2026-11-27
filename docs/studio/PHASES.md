@@ -1,0 +1,313 @@
+# PHASES — what "finished" means, and the prompt for each
+
+Status: Proposed. **Nothing in this file has been built.** You send one prompt per phase; I do only that phase, then report against its checklist.
+
+## How this works
+
+1. You paste a phase prompt (templates below, edit freely).
+2. I read the files named in it, do the work, and stop at the phase boundary. I do not start the next phase.
+3. I report against the **Definition of Done**, item by item: **Done and verified**, **Done but not verified** (with why), or **Not done** (with why). I do not round up.
+4. You say "accepted" or list what to fix. Only then do we move on.
+
+## Decisions recorded this round
+
+| Question | Answer |
+| --- | --- |
+| Baking spike | **Approved.** Scheduled as Phase 1b so ADR-002 is settled before Phases 2–4 |
+| Flag colours | **Keep** `#CF0921 / #FCD20F / #006B3D / #000000` |
+| Flag size | **Keep** 3.0 × 2.0 m, left of the cyc |
+| Flag timing | **Right after Phase 0** (new Phase 0b), so it is in the baseline from then on |
+| Building | **Not yet.** This document comes first |
+
+## The gate every phase must pass
+
+A phase is not finished unless **all** of these hold. They are not repeated below.
+
+- G1. `npx tsc --noEmit` and `npm run lint` are clean.
+- G2. Zero console errors and warnings, checked by message type, on every page the phase touched.
+- G3. Screenshots of every view or shot the phase changed, looked at by me and described honestly. Views I did not check are listed.
+- G4. No budget regression versus the last recorded numbers (PRD-002), once Phase 0 numbers exist. Before then, no obvious new cost is added without saying so.
+- G5. Rules respected (`RULES.md`), especially: desktop only, nothing leaves the device, procedural first, flag rules.
+- G6. Docs updated in the same change: README, SPEC, and any PRD or ADR whose decision changed.
+- G7. The report states what was **not** verified. Software-GL runs are never used for performance claims.
+- G8. No `npm run build` while the dev server is running. No commit unless you ask.
+
+## Prompt template
+
+```
+Phase <id>: <name>.
+
+Read first: docs/studio/RULES.md, docs/studio/SPEC.md, and <the PRD/ADR for this phase>.
+
+Do: <the scope list from this file>.
+Do not: start any other phase, add features not listed, or change decisions in the ADRs without telling me first.
+
+Finished means: the Definition of Done for Phase <id> in docs/studio/PHASES.md, plus the gate G1–G8.
+
+When done, report item by item: done and verified / done but not verified / not done, with evidence (numbers, screenshots, test output). Stop after the report.
+```
+
+---
+
+## Phase 0 — Measure
+
+**Goal.** Real numbers, from real hardware, before anything else changes.
+
+**In scope**
+- A dev-only stats overlay: fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key.
+- A scripted perf harness: fixed scene state, fixed camera path, three scenes (**Walk** = Wide view, **Set** = close view, **Shoot** = Camera view with all effects), output JSON with p50, p95, p99 frame time and renderer stats.
+- A `window.__perf` hook to drive it.
+- Recording the first baseline into PRD-002 and SPEC §10.
+
+**Out of scope.** Any optimisation. Any visual change.
+
+**Definition of Done**
+- [ ] Overlay shows every field above and can be toggled; it ships only in development.
+- [ ] `npm run perf` (or equivalent) runs the three scenes and writes a JSON file.
+- [ ] The JSON contains p50/p95/p99 frame time and draw calls, triangles, textures, geometries for each scene.
+- [ ] **At least one run on a real GPU.** I will try a GPU-backed run on your Mac; if I cannot, you run the script on your machine and paste the JSON back. Software-GL runs are labelled and excluded.
+- [ ] Baseline numbers are written into PRD-002 and SPEC §10, replacing placeholders where measured (placeholders stay labelled).
+- [ ] The report names the **top three cost centres** from the data, not from guesses.
+
+**Needs from you.** Approval to add dev tooling (a browser-automation dev dependency for the harness). Optional: a second, weaker machine to run it on.
+
+**Prompt**
+```
+Phase 0: Measure. Read RULES.md, SPEC.md, PRD-002. Build the dev-only stats overlay, a window.__perf hook, and an npm script that runs the Walk, Set and Shoot scenes along a fixed camera path and writes JSON (p50/p95/p99 frame time, draw calls, triangles, textures, geometries). Record the baseline in PRD-002 and SPEC §10. No optimisation, no visual changes. Never use software GL for numbers. Report against the Phase 0 Definition of Done and stop.
+```
+
+---
+
+## Phase 0b — Hang the flag
+
+**Goal.** The Ghana flag on the back wall, correct and cheap (ADR-007).
+
+**In scope**
+- `GHANA_FLAG` constants module.
+- Vector-drawn 2048 × 1365 texture: equal thirds, upright regular black star whose vertical extent equals the gold band, subtle weave bump, hem stitching.
+- Subdivided cloth with static drapes, dark wooden rod, two finials, two cords, picture light (emissive geometry only).
+- Placement per SPEC §3 (centre x −8.0, y 4.3; 3.0 × 2.0 m; bottom edge 3.3 m).
+- Geometry tests for the flag.
+- Re-run the Phase 0 harness to record the flag's cost.
+
+**Out of scope.** Daylight mood (does not exist yet), baking, any other wall change.
+
+**Definition of Done**
+- [ ] Flag hangs at the SPEC position and is recognisable in the **Wide** view.
+- [ ] Colours come only from `GHANA_FLAG`; no hex values for the flag exist elsewhere in the code.
+- [ ] Automated tests pass: bands at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants.
+- [ ] The flag casts no shadow from the set lights and does not glare under any of the six lighting presets (checked by screenshot, all six).
+- [ ] Respect rules hold: not mirrored, nothing in front of it, no overlay text.
+- [ ] Cost is recorded: **≤ 4 draw calls, ≤ 2k cloth triangles, one 2048 texture**, no per-frame work; Phase 0 harness shows the difference.
+- [ ] The flag still reads clearly in the Noir look. **Daylight check is deferred to Phase 4 and listed as such.**
+- [ ] Accessible description present where the scene is described in the UI.
+
+**Needs from you.** Approval to add a unit-test dev dependency.
+
+**Prompt**
+```
+Phase 0b: Hang the flag. Read RULES.md, SPEC §3 and §9, ADR-007. Build the Ghana flag exactly as specified (colours from GHANA_FLAG: #CF0921, #FCD20F, #006B3D, #000000; 3.0 x 2.0 m; position per SPEC §3), with rod, finials, cords and an emissive picture light. Add geometry tests. Check all six lighting presets by screenshot for glare. Re-run the Phase 0 harness and record the cost. Do not touch anything else. Report against the Phase 0b Definition of Done and stop.
+```
+
+---
+
+## Phase 1 — Fast and foundations
+
+**Goal.** Meet the Medium-tier budget, and move state into the scene document.
+
+**In scope**
+- Merge static props by material; instance repeated objects; share materials.
+- Quality tiers (Low / Medium / High / Cinema) and adaptive resolution with hysteresis.
+- Mode-aware effects: DOF, mirror, transmission and bloom only in Camera view.
+- Cheaper reflection updates (low resolution while dragging, full on release).
+- Render on demand when idle.
+- The scene document and command reducer (ADR-004); local save and load.
+
+**Out of scope.** New props or products, baking, new visual features.
+
+**Definition of Done**
+- [ ] Medium tier holds its target in all three Phase 0 scenes **on real hardware**, with p99 no worse than 2× p50.
+- [ ] Draw calls, triangles and texture memory are at or under the Medium budget, shown against the Phase 0 baseline in a before/after table.
+- [ ] Visual parity: before/after screenshots of Wide, Set, and three shots look the same to a reasonable eye; any visible change is listed.
+- [ ] Auto-tier settles within 3 s and does not flip-flop (logged over a 60 s run); the user can pin a tier.
+- [ ] Idle render rate drops when nothing moves (shown by the overlay).
+- [ ] A setup saves and reloads from local storage with identical results; invalid data is rejected with a message, never a crash.
+- [ ] Undo and redo work for light moves, backdrop and camera changes.
+- [ ] Dragging a light never rebuilds the reflection map at full resolution until release.
+
+**Prompt**
+```
+Phase 1: Fast and foundations. Read RULES.md, SPEC, PRD-002, ADR-004. Using the Phase 0 baseline, merge or instance static props, add quality tiers with adaptive resolution, restrict heavy effects to Camera view, lower reflection cost during drags, render on demand when idle, and move state into the scene document with commands, undo/redo and local save/load. No new visuals. Show before/after numbers on real hardware. Report against the Phase 1 Definition of Done and stop.
+```
+
+---
+
+## Phase 1b — Baking spike
+
+**Goal.** Decide how to light a **code-built** room cheaply (ADR-002).
+
+**In scope.** Try, on the cyc and floor only: a progressive lightmap bake from code, run once and saved. Compare against "no baking, baked AO only". Time-boxed.
+
+**Out of scope.** Baking the whole room, Daylight mood, shipping the result.
+
+**Definition of Done**
+- [ ] A short report with screenshots: baked cyc and floor vs live-lit, same view.
+- [ ] Measured cost with the harness: draw calls, p50/p95/p99, texture memory, **on real hardware**.
+- [ ] Bake time, texture size, and what limits quality (UVs, resolution) stated.
+- [ ] A clear recommendation: **script bake**, **hybrid**, or **no lightmaps**, with reasons.
+- [ ] ADR-002 is updated from Proposed to a decision, with the spike's numbers.
+- [ ] No spike code is left in the main path unless the decision keeps it.
+
+**Prompt**
+```
+Phase 1b: Baking spike. Read RULES.md, ADR-002. In a throwaway branch of the code, bake lighting for the cyc and floor only using three.js lightmap tooling from code, save the result, and compare it with the live-lit look and with a baked-AO-only alternative using the Phase 0 harness on real hardware. Do not ship it. Report the numbers and a recommendation, then update ADR-002 with the decision. Stop.
+```
+
+---
+
+## Phase 2 — Products v1
+
+**Goal.** A product abstraction and three excellent procedural presets.
+
+**In scope**
+- `Product` abstraction and the shared material library (glass, metal, plastic, matte, paper, fabric, gem).
+- **Bottle** made parametric; **Watch** (case, bezel, crown, dial, hands at 10:10, strap) with the tribute credit; **Jewellery** (ring with a dedicated gem material).
+- A product picker; all products work with the turntable, reflections and shots.
+- GLB import with validation (size, triangles, textures, scale), local only.
+
+**Out of scope.** PNG upload, Revolve, Relief, new room work.
+
+**Definition of Done**
+- [ ] Bottle, Watch and Jewellery each load, sit on the turntable at a correct real-world scale, and survive all six shots and all six lighting presets.
+- [ ] Each preset holds the Medium budget (measured, real hardware).
+- [ ] The watch shows exactly: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place; no logo, dial artwork or case copy exists.
+- [ ] The gem looks like a gem (facets, sparkle) in a macro shot, not like plain glass; judged by screenshot and described honestly.
+- [ ] A valid GLB imports and is placed on the turntable; broken, oversized and malformed files are rejected with a plain message and never freeze the page.
+- [ ] No network request carries any imported file (checked in the network panel).
+- [ ] Flag unaffected and still correct.
+
+**Prompt**
+```
+Phase 2: Products v1. Read RULES.md, SPEC §8, PRD-005, ADR-006. Build the Product abstraction, a shared material library, parametric Bottle, Watch (with the exact tribute credit line, no logo) and Jewellery (with a proper gem material), a product picker, and local-only GLB import with validation. Everything procedural. Measure each preset against the Medium budget on real hardware. Do not build PNG upload. Report against the Phase 2 Definition of Done and stop.
+```
+
+---
+
+## Phase 3 — Your product (PNG upload)
+
+**Goal.** A transparent PNG becomes a shootable object, on the device.
+
+**In scope.** Drag and drop; alpha cut-out; flat-colour removal with tolerance and a manual brush; silhouette analysis and rung suggestion; **Card** and **Revolve**; preview next to the original; material picker; real-height input; placement on the turntable. A test set of about 20 studio-rendered PNGs.
+
+**Out of scope.** Relief, learned background removal, any network use.
+
+**Definition of Done**
+- [ ] A round, transparent product PNG becomes a Revolve object in under a minute without leaving the browser.
+- [ ] A flat item becomes a Card; the UI says which rung the user got and what its limits are.
+- [ ] The test set: each image is classified to its expected rung (target ≥ 90%; any miss listed).
+- [ ] Opaque-background PNGs can be cleaned with the flood-fill tool and the brush; results shown by screenshot.
+- [ ] No network request carries the image (checked).
+- [ ] Oversized or corrupt images are rejected with a clear message; the page never freezes.
+- [ ] Products persist locally and can be exported as a file.
+
+**Prompt**
+```
+Phase 3: Your product. Read RULES.md, PRD-005, ADR-006. Build PNG upload with alpha cut-out, flood-fill and brush tools, silhouette analysis, Card and Revolve, preview, material picker, real-height input and turntable placement. Create about 20 test PNGs by capturing studio renders (including awkward shapes) and report classification accuracy. Everything on-device; verify no network request carries user content. No Relief, no learned models. Report against the Phase 3 Definition of Done and stop.
+```
+
+---
+
+## Phase 4 — Real room
+
+**Goal.** Two moods, picked once on entry, built the way Phase 1b decided.
+
+**In scope.** Entry screen to choose **Noir** or **Daylight**, remembered. Room lighting per the spike's decision. Procedural props only. Texture compression where it applies. Flag verified in both moods.
+
+**Out of scope.** Live mood switching, Blender or GLB props.
+
+**Definition of Done**
+- [ ] Entry screen lets the user choose a mood; the choice is remembered; only that mood's assets load.
+- [ ] Each mood has Wide, Set and three shot screenshots, described honestly.
+- [ ] All six lighting presets look right in **both** moods.
+- [ ] **The Ghana flag is checked in both moods** (SPEC §11 item 3): colours recognisably red, gold, green; star legible; no glare.
+- [ ] Budgets met on real hardware in both moods; texture memory at or below Medium budget with one mood loaded.
+- [ ] Changing mood returns to the entry screen and preserves the setup.
+
+**Prompt**
+```
+Phase 4: Real room. Read RULES.md, ADR-002 (as updated by the spike), PRD-001. Build the Noir and Daylight moods using the approach the spike chose, with an entry screen, procedural props only, and one mood loaded per session. Verify the flag and all six presets in both moods by screenshot, and measure budgets on real hardware. Report against the Phase 4 Definition of Done and stop.
+```
+
+---
+
+## Phase 5 — Walk and share
+
+**Goal.** Walk the room in first person; share a setup by link.
+
+**In scope.** First-person walk with a capsule collider (Rapier is already a dependency); collision proxies for props; shareable setup URL carrying the scene document (not product images); a documented size limit.
+
+**Definition of Done**
+- [ ] WASD plus mouse walk; collides with props, walls and stands; no clipping in a scripted lap of the room.
+- [ ] Hold the target frame rate while walking (real hardware).
+- [ ] A shared link reproduces the lighting, camera, backdrop and product preset exactly.
+- [ ] Malformed or oversized links are rejected safely.
+- [ ] Links never include user images; products that exist only locally are shown as "missing, import to restore".
+
+**Prompt**
+```
+Phase 5: Walk and share. Read RULES.md, ADR-004, ADR-005 (items 7 only). Add first-person walking with collision and a share link carrying the scene document. Validate links strictly; never put user images in a link. Verify frame rate on real hardware. Report against the Phase 5 Definition of Done and stop.
+```
+
+---
+
+## Phase 6 — Play (optional briefs)
+
+**Goal.** Gentle briefs with explained scoring and a Studio Journal; sandbox untouched.
+
+**Definition of Done**
+- [ ] Sandbox has everything available and no scoring.
+- [ ] At least three authored briefs and one tutorial brief a new player can finish in under 3 minutes.
+- [ ] The frame analyser scores a capture deterministically (same setup within ±2) and every score shows reasons in plain language.
+- [ ] Unit tests on fixed reference images for each metric.
+- [ ] No failure states, timers that punish, or locked core features.
+- [ ] The Journal stores shots locally and exports them as PNG.
+- [ ] The flag and studio identity are never gated.
+
+**Prompt**
+```
+Phase 6: Play. Read RULES.md, PRD-003. Add optional briefs, a deterministic frame analyser with explained scores, and a local Studio Journal. Sandbox stays fully open. No failure states. Test each metric on fixed reference images. Report against the Phase 6 Definition of Done and stop.
+```
+
+---
+
+## Phase 7 — Inhabit (photographer)
+
+**Goal.** A photographer who walks, acts on commands and takes a shot.
+
+**Definition of Done** (summary; refine when we get there)
+- [ ] Character within budget (≤ 15k triangles, ≤ 60 bones, ≤ 1 ms CPU on Medium).
+- [ ] Walks around props using grid navigation without foot sliding on video.
+- [ ] A "move the key light" command is performed, and skipping the animation yields the same document.
+- [ ] Reduced-motion option teleports.
+- [ ] Source and licence of the character and clips recorded in `ASSETS.md` before use.
+
+**Prompt**
+```
+Phase 7: Inhabit. Read RULES.md, PRD-004, ADR-005. Before importing any character or animation, tell me the source and its licence. Then build navigation, the animation state machine and one directed action. Report against the Phase 7 Definition of Done and stop.
+```
+
+---
+
+## Phase 8 — Stretch
+
+Relief mode (in-browser depth) and an optional path-traced "Render" still. Each opt-in and honestly labelled. Definition of Done written when we reach it. Server-side 3D generation is not planned.
+
+---
+
+## Order and dependencies
+
+```
+0 Measure → 0b Flag → 1 Fast+foundations → 1b Baking spike → 2 Products → 3 Your product → 4 Real room → 5 Walk+share → 6 Play → 7 Inhabit → 8 Stretch
+```
+
+Phases 5 and 6 can swap. Phases 0, 0b and 1 cannot be skipped. Phase 4 cannot start before 1b.
