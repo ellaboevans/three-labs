@@ -1,6 +1,6 @@
 # PHASES — what "finished" means, and the prompt for each
 
-Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Phase 1 is built and awaiting acceptance (2026-11-28); one item is not done (Medium's frame rate). Phase 1b has reported (ADR-002, awaiting acceptance). Phase 2 is built and awaiting acceptance (2026-11-28); one item is partly done (Medium's frame rate, again) and two rest on decisions that need the owner (the set's scale; the gem's look). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
+Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Phase 1 is built and awaiting acceptance (2026-11-28); one item is not done (Medium's frame rate). Phase 1b has reported (ADR-002, awaiting acceptance). Phase 2 is built and accepted by the owner (2026-11-28), including the set's scale reading and the gem's look; Medium's frame rate was still not verified at acceptance (a re-run on a less loaded machine is in perf/phase2-requiet-2026-11-28-apple-m3). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
 
 ## How this works
 
