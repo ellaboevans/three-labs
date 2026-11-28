@@ -1,0 +1,28 @@
+{
+  "light": {
+    "res": 2048,
+    "samples": 1024,
+    "max": 0.3420388102531433,
+    "ms": 7746,
+    "casters": 73,
+    "stats": {
+      "coveredTexels": 3647977,
+      "mean": 0.11123464720581926,
+      "p99": 0.3326473832130432
+    }
+  },
+  "ao": {
+    "res": 2048,
+    "samples": 1024,
+    "max": 1,
+    "ms": 7076,
+    "casters": 46,
+    "stats": {
+      "coveredTexels": 4194304,
+      "mean": 0.85589864807068,
+      "p99": 1
+    }
+  },
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "date": "2026-11-28T07:51:17.051Z"
+}

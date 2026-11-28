@@ -1,6 +1,6 @@
 # ADR-002 — Lighting: a baked room, a few live lights on the set
 
-Status: **Proposed**
+Status: **Proposed**. The Phase 1b baking spike has reported (2026-11-28) and recommends **script bake**; see "Spike result". Awaiting the owner's acceptance.
 
 ## Context
 
@@ -15,7 +15,7 @@ three.js offers: baked lightmaps (static, cheap, high quality), light probes (di
 
 ## Decision
 
-1. **Bake the room.** Light the room shell and static props in Blender (or a baking tool), export lightmaps and, where useful, irradiance probes. Apply them as `lightMap` and baked textures. The five point lights and hemisphere light are removed at runtime.
+1. **Bake the room.** Light the room shell and static props in Blender (or a baking tool), export lightmaps and, where useful, irradiance probes. Apply them as `lightMap` and baked textures. The five point lights and hemisphere light are removed at runtime. *Changed 2026-11-28 (Phase 1b spike; reason: no Blender, see below): the bake is done from code with three's `ProgressiveLightMap`, run once per mood and saved as images. It covers the whole room shell (floor, cyc, walls), not only the cyc and floor. Probes are not part of it.*
 2. **Keep at most 3–4 live lights on the set** (the softboxes), plus one shadow-casting light for the key. Area lights remain `RectAreaLight`.
 3. **Reflections stay data-driven.** Keep the PMREM reflection map built from the real setup, but: lower resolution while dragging, full resolution on release, and add static room reflections from the baked room (windows visible on glass). *Built in Phase 1 (2026-11-28): 64 px while dragging or during a burst of changes, one full-size rebuild on release or after 250 ms of quiet (SPEC §7, ADR-009). Room reflections from a bake wait for the spike.*
 4. **Separate static from dynamic.** Anything that can move (lights, stands, flags, products) carries no baked shadow or light. Anything that cannot move can. Props are tagged `static` or `dynamic` in the scene document (ADR-004).
@@ -32,7 +32,95 @@ The owner is keeping everything procedural, so the room cannot be baked in Blend
 
 Recommendation: spike option 1 on the cyc and floor first (option 3), measure the benefit, then decide. The room's look must not depend on a decision that has not been tested.
 
-The ADR remains Proposed until the spike reports.
+## Spike result (Phase 1b, 2026-11-28)
+
+**Recommendation: script bake** (option 1), extended from the cyc and floor to the **whole room shell**, with the five point lights removed. **Not** hybrid as scoped (option 3), and **not** "no lightmaps" (option 2). Proposed until the owner accepts.
+
+### What was built (throwaway branch `spike/bake-1b`, not merged)
+
+- Floor, cyc sweep and both cyc end caps share one lightmap atlas. Charts are laid out by real size in a 25.8 m square: 2.5 cm per texel at 1024², 1.26 cm at 2048².
+- The bake runs **in the browser from code**, using three r187's `ProgressiveLightMap` in a separate offscreen `WebGLRenderer`. The result is read back, saved as PNG and loaded as `lightMap` and `aoMap` on `uv1`. It is seeded (`mulberry32`), so it is deterministic.
+  - **Lightmap:** the five room work lights, each jittered inside a 0.25 m ball per sample, so their shadows are soft. Shadow casters are the static batches (room, dressing, ceiling) and the cyc. Props, stands, cards and the subject are excluded because they move or toggle (rule 25).
+  - **AO:** a cosine-weighted sky dome (one directional light per sample), baked once with shadows and once without using the same directions. AO is the ratio of the two.
+- `?bake=live|lightmap|ao` switches the variant.
+  - **Live:** today's room lighting.
+  - **Lightmap:** point lights removed; lightmap plus AO on the cyc and floor.
+  - **AO:** point lights removed; AO only on the cyc and floor (option 2).
+  - In both baked variants the hemisphere light and environment stay live.
+
+### Numbers
+
+Apple M3 (integrated GPU), Chrome, `ANGLE Metal Renderer: Apple M3`, development build, **Medium** tier at 1.5× (1920 × 1200), Phase 0 harness (`npm run perf --pass both --no-ablations --tier medium`), six runs in the order live, lightmap, ao, ao, lightmap, live. Raw JSON, bake metadata and screenshots are in `perf/bake-spike-2026-11-28-apple-m3/`.
+
+**Bake** (same machine, 1024 light samples; AO 1024 samples × 2 passes):
+
+| Size | Lightmap bake | AO bake | PNG size (light + AO) |
+| --- | --- | --- | --- |
+| 1024² | 2.9 s | 2.7 s | 742 KB + 330 KB |
+| 2048² | 7.7 s | 7.1 s | 2.1 MB + 0.98 MB |
+
+**Counters and memory** (exact; same in every run):
+
+| Variant | Draw calls Walk / Set / Shoot | Triangles | GPU memory (allocation ledger) Walk / Set / Shoot |
+| --- | --- | --- | --- |
+| Live | 182 / 142 / 100 | unchanged | 140.2 / 140.2 / 251.5 MB |
+| Lightmap + AO (2048²) | 182 / 143 / 100 | unchanged | 182.8 / 182.8 / 294.2 MB (+42.7) |
+| AO only (2048²) | 182 / 143 / 100 | unchanged | 161.5 / 161.5 / 272.8 MB (+21.3) |
+
+Each 2048² map costs 21.3 MB with mipmaps (5.3 MB at 1024²). Lightmap + AO at 2048² puts Shoot at 294 of Medium's 300 MB budget.
+
+**Frame time, uncapped pass, p50 / p95 / p99 ms:**
+
+| Run | Walk | Set | Shoot |
+| --- | --- | --- | --- |
+| r1 live | 17.4 / 43.6 / 58.3 | 16.0 / 35.8 / 55.0 | 32.6 / 64.3 / 95.2 |
+| r2 lightmap | 10.2 / 29.2 / 32.5 | 10.9 / 29.6 / 31.8 | 25.9 / 37.5 / 61.0 |
+| r3 ao | 10.7 / 32.3 / 44.4 | 21.4 / 41.8 / 56.6 | 27.1 / 56.6 / 78.6 |
+| r4 ao | 11.9 / 33.5 / 42.6 | 19.9 / 42.4 / 53.0 | 45.8 / 76.7 / 115.0 |
+| r5 lightmap | 18.6 / 42.7 / 55.3 | 20.7 / 39.7 / 49.9 | 42.2 / 67.4 / 92.4 |
+| r6 live | 23.1 / 43.3 / 53.9 | 22.8 / 47.9 / 54.8 | 46.5 / 73.7 / 121.5 |
+
+**These frame times are not a clean measurement.** The machine was in heavy use throughout: 1-minute load average 5 to 66, and the GPU was shared. The same variant moved by up to 70% between its two runs, and everything drifted slower across the session. Read them only as adjacent pairs:
+- **Live vs lightmap:** removing the point lights was faster in **all six** adjacent scene pairs, by GPU timer queries and by frame interval. GPU p50 went r1→r2: Walk 29.6 → 17.2, Set 28.0 → 18.6, Shoot 112.6 → 85.5 ms; and r6 vs r5: 36.0 vs 30.8, 40.5 vs 33.7, 153.8 vs 128.1 ms.
+- **Lightmap vs AO only:** not separable, as expected, since the only shader difference is one texture fetch.
+- Phase 0's ablation put the point lights at 4–18% of the frame on High. The size of the saving at Medium is **unmeasured**; it needs a quiet-machine run.
+- The vsync pass is quantised to 60 Hz and equally disturbed. It is in the JSON but not used here.
+
+**Look** (screenshots of the Walk, Set and Shoot start poses at Medium; mean linear luminance of the frame; diff images in the same folder):
+
+| | Live | Lightmap + AO | AO only |
+| --- | --- | --- | --- |
+| Walk, whole frame | 0.086 | 0.042 | 0.038 |
+| Walk, lower third (mostly floor) | 0.034 | 0.028 | 0.020 |
+| Set, whole frame | 0.057 | 0.043 | 0.041 |
+| Shoot, whole frame | 0.049 | 0.048 | 0.048 |
+
+- **Cyc and floor.** The lightmap reproduces the live floor closely: the work-light pools are in the same places, and the bake adds soft shadows under the road cases, lounge, tether desk and stands. The cyc barely changes in any variant, because the softboxes light it and the room's work lights hardly reach it. AO only loses the light pools; the floor away from the set is about 40% darker than live.
+- **Everything else.** The walls, roll-up door, V-flats, tether area and **both flags** are noticeably darker in both baked variants. That accounts for most of the drop in Walk's frame brightness. These surfaces were lit by the point lights, and cyc-and-floor-only baking leaves them with only the hemisphere and environment.
+- **Camera view (Shoot).** Unchanged: under 1% of pixels differ by more than 1% luminance.
+- Console: 0 errors in every variant. One warning, `THREE.Clock … deprecated`, which is already present on the live page and in Phase 1's records.
+
+### What limits quality
+
+- **No bounce.** `ProgressiveLightMap` accumulates direct light and soft shadow only; it does not gather light from other surfaces. The bake gives soft shadows and AO, **not** the cyc-to-subject bounce that motivated this ADR. Bounce still needs the fake bounce card (decision 5), probes, or a path-traced bake later (Phase 8).
+- **UVs.** Its built-in packer gives every mesh an equal square whatever its size, which is unusable for a 24 × 16 m floor next to a 2 × 2 m end cap. The spike lays out its own charts by real size (in metres), and each new surface needs a chart. Plane-like room surfaces are easy; curved or detailed props are not.
+- **Shadow maps, not rays.** Bias lets light leak under objects resting on the floor: the floor under the road cases reads lit, hidden here only by the cases. Contact detail finer than about 3 cm is lost in the AO. Each light needs bias tuning.
+- **Resolution and memory.** 2048² is sharp (1.26 cm per texel) but costs 21 MB per map. Medium needs 1024², or one combined map (AO multiplied into the lightmap), to keep Shoot clear of its budget.
+- **Encoding.** Light is stored as 8-bit sRGB over a scale (`lightMapIntensity = π × max × exposure`, so it follows exposure as required above). There is no visible banding at this range; HDR or KTX2 is not evaluated.
+- **Exactness.** `aoMap` darkens everything indirect in three.js, including the lightmap, so contact areas get slightly more darkening than physically correct.
+
+### Why script bake, not hybrid or no lightmaps
+
+1. **The point lights are what costs, and they light the walls.** Every frame-time gain comes from removing them, and both baked variants remove them the same way. Baking only the cyc and floor (hybrid) leaves the walls, door, V-flats and flags without their light. Walk loses about half its brightness. Hybrid fails its own premise of "leave walls simple".
+2. **The bake reproduces the live look on the surfaces it covers, and the tooling is cheap.** It takes seconds per map, runs from code with no new dependency, is deterministic, and the result is an image saved with the project. Extending the charts to four walls is simple, since they are planes.
+3. **"No lightmaps" (AO only) gives the same speed at half the memory, but a flatter, darker room.** Getting the brightness back means raising the hemisphere light, which is flat and unshadowed. It is the fallback if a quiet-machine run shows the lightmap's memory is not worth it.
+
+### Conditions and follow-ups (not done in this spike)
+
+- **Re-run the A/B on a quiet machine** before claiming a percentage saving.
+- In Phase 4, **light the flags explicitly** (picture lights, or include them in the bake), then verify both flags in both moods (rule 35). This spike shows they dim when the point lights go.
+- Size the atlas for Medium: 1024², or one combined light-and-AO map. Re-check Shoot's memory against 300 MB.
+- Decide in Phase 4 whether the bake runs at build time (saved PNGs, as in the spike) or on first entry in the user's browser. The bake takes seconds, so both are possible; saved images are the deterministic choice.
 
 ## Moods (decided): Noir and Daylight
 
@@ -65,5 +153,5 @@ Users choose a dark or bright studio (PRD-001). That multiplies the baking work,
 
 - Beyond Noir and Daylight, do we also bake blinds-open and blinds-closed, or just two moods?
 - Lightmap vs probe volume for dynamic props that walk through the room (the character)?
-- Which bake route survives the spike (script, in-browser, or none)?
+- ~~Which bake route survives the spike (script, in-browser, or none)?~~ *Answered 2026-11-28 by the Phase 1b spike: script bake from code with `ProgressiveLightMap`, covering the room shell (see "Spike result"). Proposed until accepted.*
 - The Ghana flag (ADR-007) is a static prop: it can be baked into the room or lit live by its picture light only. Decide after the spike; either way its colours must be checked in both moods.
