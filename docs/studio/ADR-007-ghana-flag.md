@@ -66,5 +66,6 @@ Built in `src/studio/identity.ts`, `flagGeometry.ts` and `flag.tsx`, tested by `
 ## Open questions
 
 - **Wide view framing (raised 2026-11-28).** At the SPEC position, the Wide view as currently framed shows only a sliver of the flag's right edge, and the control panel covers that. The Set view shows its lower two-thirds. Either the Wide view is reframed (which changes the Phase 0 Walk scene and needs its baseline re-measured) or the acceptance test moves to another view. Owner to decide.
-- Add a second small flag (a desk flag at the tether station)? Not planned; one hero flag is cleaner.
+- Add a second small flag (a desk flag at the tether station)? Not planned; one hero flag is cleaner. (A second *national* flag, the US flag on the right wall, was added on 2026-11-28 by owner request: ADR-008.)
+- **Wide view, update 2026-11-28.** With the US flag on the right wall, the Wide view now shows it in full while this flag remains a sliver at the left edge. That makes the reframing question above more pressing.
 - Should the flag appear in "Studio wide" saved shots by default? Probably yes, via the Wide view framing.

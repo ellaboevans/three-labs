@@ -83,6 +83,8 @@ The studio carries the **Ghana flag on its back wall**, as a permanent part of t
 
 Success: someone looking at the Wide view recognises the flag instantly and the star is legible, in both moods.
 
+A second national flag, the **flag of the United States**, hangs on the right wall at the same height and hoist, built the same way (ADR-008, SPEC §9a). The studio's sign reads **SMALL GOD’S STUDIO** (renamed by the owner, 2026-11-28).
+
 ## Mood: Noir and Daylight (decided)
 
 The user picks the look. We ship two moods of the same room:

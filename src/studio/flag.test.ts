@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { GHANA_FLAG, GHANA_FLAG_DESCRIPTION } from "./identity";
+import { GHANA_FLAG, GHANA_FLAG_DESCRIPTION, STUDIO_SIGN, US_FLAG, US_FLAG_DESCRIPTION } from "./identity";
 import {
   CLOTH_SEGMENTS,
   clothGeometry,
@@ -16,8 +16,20 @@ import {
   FLAG_TEX,
   FLAG_W,
   flagBands,
+  RIGHT_WALL_BAY,
   STAR_INNER_RATIO,
   starPoints,
+  starPolygon,
+  US_CLOTH,
+  US_FLAG_CENTRE,
+  US_FLAG_H,
+  US_FLAG_TEX,
+  US_FLAG_W,
+  US_FLAG_YAW,
+  US_SPEC,
+  usStars,
+  usStripes,
+  usUnion,
 } from "./flagGeometry";
 import { CYC, ROOM } from "./shots";
 
@@ -121,10 +133,14 @@ describe("colours", () => {
   it("match the documented construction-sheet set (ADR-007)", () => {
     assert.deepEqual(GHANA_FLAG, { red: "#CF0921", gold: "#FCD20F", green: "#006B3D", black: "#000000" });
   });
+  it("US colours match the documented State Department set (ADR-008)", () => {
+    assert.deepEqual(US_FLAG, { red: "#B31942", white: "#FFFFFF", blue: "#0A3161" });
+  });
   it("are written nowhere else in src", () => {
     const root = path.resolve(process.cwd(), "src");
     const allowed = new Set([path.join(root, "studio", "identity.ts"), path.join(root, "studio", "flag.test.ts")]);
-    const hex = /CF0921|FCD20F|006B3D/i;
+    // Ghana's three colours and the US red and blue. White and black are too common to police.
+    const hex = /CF0921|FCD20F|006B3D|B31942|0A3161/i;
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
@@ -219,5 +235,171 @@ describe("cloth", () => {
 describe("accessibility", () => {
   it("has the ADR-007 description", () => {
     assert.equal(GHANA_FLAG_DESCRIPTION, "Flag of Ghana: red, gold and green horizontal stripes with a black star");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The flag of the United States (ADR-008)                             */
+/* ------------------------------------------------------------------ */
+
+describe("US flag: proportion and size", () => {
+  it("is 1.9:1 (Executive Order 10834), 3.8 × 2.0 m", () => {
+    assert.equal(US_FLAG_W / US_FLAG_H, 1.9);
+    close(US_FLAG_W, 3.8, 1e-12);
+  });
+  it("texture is exactly 1.9:1 and 13 whole-pixel stripes tall", () => {
+    assert.deepEqual(US_FLAG_TEX, { w: 2470, h: 1300 });
+    assert.equal(US_FLAG_TEX.w / US_FLAG_TEX.h, 1.9);
+    assert.equal(US_FLAG_TEX.h % 13, 0);
+  });
+  it("has the same hoist and centre height as the Ghana flag (4 U.S.C. §7(g))", () => {
+    assert.equal(US_FLAG_H, FLAG_H);
+    assert.equal(US_FLAG_CENTRE[1], FLAG_CENTRE[1]);
+  });
+});
+
+describe("US flag: stripes", () => {
+  for (const [label, h] of [["metres", US_FLAG_H], ["texture px", US_FLAG_TEX.h]] as const) {
+    it(`are thirteen equal stripes, red at top and bottom, alternating (${label})`, () => {
+      const s = usStripes(h);
+      assert.equal(s.length, 13);
+      assert.equal(s[0].color, "red");
+      assert.equal(s[12].color, "red");
+      s.forEach((x, i) => assert.equal(x.color, i % 2 === 0 ? "red" : "white"));
+      assert.equal(s.filter((x) => x.color === "red").length, 7);
+      assert.equal(s[0].y0, 0);
+      close(s[12].y1, h, 1e-9 * h);
+      for (let i = 1; i < 13; i++) assert.equal(s[i].y0, s[i - 1].y1, "no gaps");
+      for (const x of s) close(x.y1 - x.y0, h / 13, 1e-9 * h);
+    });
+  }
+  it("boundaries fall on whole pixels in the texture", () => {
+    for (const x of usStripes(US_FLAG_TEX.h)) assert.ok(Number.isInteger(x.y0) && Number.isInteger(Math.round(x.y1 * 1e9) / 1e9));
+  });
+});
+
+describe("US flag: union", () => {
+  const h = US_FLAG_TEX.h;
+  const u = usUnion(h);
+  it("is in the top hoist corner (top-left on the face)", () => {
+    assert.equal(u.x0, 0);
+    assert.equal(u.y0, 0);
+  });
+  it("is seven stripes tall, ending on top of the eighth (white) stripe", () => {
+    const s = usStripes(h);
+    close(u.y1, s[6].y1, 1e-9);
+    assert.equal(s[7].color, "white");
+    close(u.y1 / h, 7 / 13, 1e-12);
+  });
+  it("is 0.76 of the hoist wide, which is 2/5 of the fly", () => {
+    close(u.x1 / h, 0.76, 1e-12);
+    close(u.x1 / US_FLAG_TEX.w, 0.4, 1e-12);
+  });
+});
+
+describe("US flag: stars", () => {
+  const h = US_FLAG_TEX.h;
+  const { centres, R } = usStars(h);
+  const u = usUnion(h);
+  it("are fifty, in nine rows alternating six and five, starting with six", () => {
+    assert.equal(centres.length, 50);
+    const rows = new Map<number, number>();
+    for (const [, y] of centres) rows.set(Math.round(y * 1e6), (rows.get(Math.round(y * 1e6)) ?? 0) + 1);
+    assert.deepEqual([...rows.values()], [6, 5, 6, 5, 6, 5, 6, 5, 6]);
+  });
+  it("are 0.0616 of the hoist across (outer diameter)", () => {
+    close((2 * R) / h, 0.0616, 1e-12);
+  });
+  it("spacing matches the order's printed values: rows 0.054, columns 0.063 of the hoist", () => {
+    const ys = [...new Set(centres.map(([, y]) => Math.round(y * 1e6) / 1e6))];
+    const xs = [...new Set(centres.map(([x]) => Math.round(x * 1e6) / 1e6))].sort((a, b) => a - b);
+    assert.equal(ys.length, 9);
+    assert.equal(xs.length, 11);
+    assert.equal(Math.round(((ys[1] - ys[0]) / h) * 1000) / 1000, 0.054);
+    assert.equal(Math.round(((xs[1] - xs[0]) / h) * 1000) / 1000, 0.063);
+    close(ys[0] - u.y0, u.y1 - ys[8], 1e-6, "even top and bottom margins");
+    close(xs[0] - u.x0, u.x1 - xs[10], 1e-6, "even side margins");
+  });
+  it("all sit inside the union, clear of its edges", () => {
+    for (const [x, y] of centres) {
+      assert.ok(x - R > u.x0 && x + R < u.x1 && y - R > u.y0 && y + R < u.y1);
+    }
+  });
+  it("are upright and regular", () => {
+    for (const [x, y] of centres) {
+      const pts = starPolygon(x, y, R);
+      close(pts[0][0], x, 1e-9);
+      close(pts[0][1], y - R, 1e-9);
+      for (let k = 1; k < 10; k++) close(pts[k][0] + pts[10 - k][0], 2 * x, 1e-9);
+    }
+  });
+});
+
+describe("US flag: placement (SPEC §3, ADR-008)", () => {
+  // Same rotation three.js applies for rotation.y = yaw.
+  const rot = ([x, y, z]: [number, number, number]): [number, number, number] => [
+    x * Math.cos(US_FLAG_YAW) + z * Math.sin(US_FLAG_YAW),
+    y,
+    -x * Math.sin(US_FLAG_YAW) + z * Math.cos(US_FLAG_YAW),
+  ];
+  it("hangs on the right wall, 7 cm off the brick like the Ghana flag", () => {
+    close(US_FLAG_CENTRE[0], ROOM.x1 - 0.07, 1e-12);
+    close(FLAG_CENTRE[2] - (ROOM.z0 - 0.03), 0.07, 1e-12);
+  });
+  it("faces into the room", () => {
+    const n = rot([0, 0, 1]);
+    close(n[0], -1, 1e-12);
+    close(n[2], 0, 1e-12);
+  });
+  it("is not mirrored: the union (the face's left edge) is at the observer's left, toward the back corner (4 U.S.C. §7(i))", () => {
+    // Facing the wall (+X), the observer's left is −Z. The face's left edge is local −x.
+    const left = rot([-US_FLAG_W / 2, 0, 0]);
+    const right = rot([US_FLAG_W / 2, 0, 0]);
+    assert.ok(left[2] < right[2]);
+  });
+  it("fits the bay between the back corner and the roll-up door with at least 0.8 m either side", () => {
+    const z0 = US_FLAG_CENTRE[2] - US_FLAG_W / 2;
+    const z1 = US_FLAG_CENTRE[2] + US_FLAG_W / 2;
+    assert.ok(z0 - RIGHT_WALL_BAY.z0 >= 0.8, `corner gap ${z0 - RIGHT_WALL_BAY.z0}`);
+    assert.ok(RIGHT_WALL_BAY.z1 - z1 >= 0.8, `door gap ${RIGHT_WALL_BAY.z1 - z1}`);
+    close(z0 - RIGHT_WALL_BAY.z0, RIGHT_WALL_BAY.z1 - z1, 0.002, "centred in the bay");
+  });
+});
+
+describe("US flag: cloth", () => {
+  const { positions, indices } = clothGeometry(CLOTH_SEGMENTS.x, CLOTH_SEGMENTS.y, US_CLOTH);
+  it("stays inside the 2k-triangle budget", () => {
+    assert.ok(indices.length / 3 <= 2000);
+  });
+  it("keeps the exact 3.8 × 2.0 m outline from the front", () => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let k = 0; k < positions.length; k += 3) {
+      x0 = Math.min(x0, positions[k]); x1 = Math.max(x1, positions[k]);
+      y0 = Math.min(y0, positions[k + 1]); y1 = Math.max(y1, positions[k + 1]);
+    }
+    close(x0, -1.9, 1e-6); close(x1, 1.9, 1e-6);
+    close(y0, -1.0, 1e-6); close(y1, 1.0, 1e-6);
+  });
+  it("uses a whole number of swags, so both side edges hang the same", () => {
+    assert.ok(Number.isInteger(US_CLOTH.swags));
+    close(drape(0, 0.5, US_CLOTH.swags), drape(1, 0.5, US_CLOTH.swags), 1e-9);
+  });
+});
+
+describe("US flag: spec constants", () => {
+  it("match Executive Order 10834", () => {
+    assert.deepEqual(
+      { fly: US_SPEC.fly, union: US_SPEC.unionFly, star: US_SPEC.starDiameter, stripes: US_SPEC.stripes },
+      { fly: 1.9, union: 0.76, star: 0.0616, stripes: 13 },
+    );
+  });
+});
+
+describe("identity text", () => {
+  it("has the US flag description", () => {
+    assert.match(US_FLAG_DESCRIPTION, /^Flag of the United States: /);
+  });
+  it("the studio sign reads SMALL GOD’S STUDIO (typographic apostrophe)", () => {
+    assert.equal(STUDIO_SIGN, "SMALL GOD\u2019S STUDIO");
   });
 });

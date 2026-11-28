@@ -17,60 +17,98 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "@/dataviz/rng";
-import { GHANA_FLAG } from "./identity";
+import { GHANA_FLAG, US_FLAG } from "./identity";
 import {
   clothGeometry,
+  CLOTH_SEGMENTS,
   FLAG_CENTRE,
   FLAG_H,
   FLAG_TEX,
   FLAG_W,
   flagBands,
   starPoints,
+  starPolygon,
+  US_CLOTH,
+  US_FLAG_CENTRE,
+  US_FLAG_TEX,
+  US_FLAG_YAW,
+  usStars,
+  usStripes,
+  usUnion,
+  type ClothSpec,
 } from "./flagGeometry";
 
 /**
- * The Ghana flag on the back wall (ADR-007, SPEC §9): a cloth banner with static folds,
- * hung from a dark wooden rod with two finials and two cords, under a slim picture light.
+ * The two national flags on the walls: the Ghana flag on the back wall (ADR-007, SPEC §9)
+ * and the flag of the United States on the right wall (ADR-008, SPEC §9a). Both are made
+ * the same way: a cloth banner with static folds, hung from a dark wooden rod with two
+ * finials and two cords, under a slim picture light.
  *
- * Cost: four meshes (cloth, wood, dark hardware, the picture light's glowing strip), one
- * 2048 × 1365 texture plus a small tiling weave bump, no per-frame work. Nothing casts or
- * receives shadows. The picture light is emissive geometry only, not a real light.
+ * Cost per flag: four meshes (cloth, wood, dark hardware, the picture light's glowing
+ * strip), one face texture plus a small tiling weave bump, no per-frame work. Nothing
+ * casts or receives shadows. The picture light is emissive geometry only, not a real light.
  */
 
-/** The face of the flag, drawn as vector shapes so the construction is exact. */
-function flagTexture() {
-  const { w, h } = FLAG_TEX;
+function canvas2d(w: number, h: number) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext("2d")!;
-  for (const b of flagBands(h)) {
-    g.fillStyle = GHANA_FLAG[b.key];
-    g.fillRect(0, b.y0, w, b.y1 - b.y0);
-  }
-  g.fillStyle = GHANA_FLAG.black;
+  return { c, g: c.getContext("2d")! };
+}
+
+function fillPolygon(g: CanvasRenderingContext2D, pts: [number, number][]) {
   g.beginPath();
-  starPoints(w, h).forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+  pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
   g.closePath();
   g.fill();
-  // hem stitching, a faint running stitch just inside the edge
+}
+
+/** Hem stitching, a faint running stitch just inside the edge, then the texture. */
+function finish(c: HTMLCanvasElement, g: CanvasRenderingContext2D) {
   g.strokeStyle = "rgba(0,0,0,0.22)";
   g.lineWidth = 3;
   g.setLineDash([16, 11]);
-  g.strokeRect(20, 20, w - 40, h - 40);
+  g.strokeRect(20, 20, c.width - 40, c.height - 40);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }
 
+/** The face of the Ghana flag, drawn as vector shapes so the construction is exact. */
+function ghanaTexture() {
+  const { w, h } = FLAG_TEX;
+  const { c, g } = canvas2d(w, h);
+  for (const b of flagBands(h)) {
+    g.fillStyle = GHANA_FLAG[b.key];
+    g.fillRect(0, b.y0, w, b.y1 - b.y0);
+  }
+  g.fillStyle = GHANA_FLAG.black;
+  fillPolygon(g, starPoints(w, h));
+  return finish(c, g);
+}
+
+/** The face of the US flag: stripes, the union in the top hoist corner, fifty stars. */
+function usTexture() {
+  const { w, h } = US_FLAG_TEX;
+  const { c, g } = canvas2d(w, h);
+  for (const s of usStripes(h)) {
+    g.fillStyle = US_FLAG[s.color];
+    g.fillRect(0, s.y0, w, s.y1 - s.y0);
+  }
+  const u = usUnion(h);
+  g.fillStyle = US_FLAG.blue;
+  g.fillRect(u.x0, u.y0, u.x1 - u.x0, u.y1 - u.y0);
+  g.fillStyle = US_FLAG.white;
+  const { centres, R } = usStars(h);
+  for (const [x, y] of centres) fillPolygon(g, starPolygon(x, y, R));
+  return finish(c, g);
+}
+
 /** A plain-weave cloth bump: warp and weft threads with a little seeded unevenness. */
-function weaveTexture() {
+function weaveTexture(w: number, h: number) {
   const S = 128;
-  const c = document.createElement("canvas");
-  c.width = S;
-  c.height = S;
-  const g = c.getContext("2d")!;
+  const { c, g } = canvas2d(S, S);
   const rnd = mulberry32(11);
   const cell = 4;
   for (let y = 0; y < S; y += cell) {
@@ -84,7 +122,7 @@ function weaveTexture() {
   const t = new CanvasTexture(c);
   t.wrapS = t.wrapT = RepeatWrapping;
   // one tile is 2 cm of cloth
-  t.repeat.set(FLAG_W / 0.02, FLAG_H / 0.02);
+  t.repeat.set(w / 0.02, h / 0.02);
   t.anisotropy = 8;
   return t;
 }
@@ -106,59 +144,70 @@ function at<T extends BufferGeometry>(geo: T, x: number, y: number, z: number) {
   return geo;
 }
 
-// Hardware layout, in metres relative to the flag's centre (the wall is about z = -0.07).
-const TOP = FLAG_H / 2;
-const ROD_Y = TOP + 0.028; // the rod sits just above the cloth, never over its face
+// Hardware heights, in metres from the flag's centre; the wall is about 7 cm behind the cloth.
 const ROD_Z = 0.03;
-const ROD_HALF = FLAG_W / 2 + 0.12;
-const HOOK_Y = 1.4; // 5.70 m: below the ceiling duct
+const HOOK_Y = 1.4; // 5.70 m: below the ceiling
 const LIGHT_Y = 1.27; // 5.57 m
 const LIGHT_Z = 0.3;
-const LIGHT_HALF = 0.9;
 const STRIP_COLOR = new Color(2.2, 2.0, 1.65);
 
-function buildFlag() {
-  const c = clothGeometry();
+/** Cloth and hardware for a flag of size w × h. The rod, cords and lamp scale with the width. */
+function buildFlag(spec: ClothSpec) {
+  const { w, h } = spec;
+  const c = clothGeometry(CLOTH_SEGMENTS.x, CLOTH_SEGMENTS.y, spec);
   const cloth = new BufferGeometry();
   cloth.setAttribute("position", new BufferAttribute(c.positions, 3));
   cloth.setAttribute("uv", new BufferAttribute(c.uvs, 2));
   cloth.setIndex(new BufferAttribute(c.indices, 1));
   cloth.computeVertexNormals();
 
-  const rodGeo = new CylinderGeometry(0.022, 0.022, ROD_HALF * 2, 16).rotateZ(Math.PI / 2);
+  const rodY = h / 2 + 0.028; // the rod sits just above the cloth, never over its face
+  const rodHalf = w / 2 + 0.12;
+  const rodGeo = new CylinderGeometry(0.022, 0.022, rodHalf * 2, 16).rotateZ(Math.PI / 2);
   const wood = mergeGeometries([
-    at(rodGeo, 0, ROD_Y, ROD_Z),
-    at(new SphereGeometry(0.045, 16, 12), -ROD_HALF - 0.03, ROD_Y, ROD_Z),
-    at(new SphereGeometry(0.045, 16, 12), ROD_HALF + 0.03, ROD_Y, ROD_Z),
+    at(rodGeo, 0, rodY, ROD_Z),
+    at(new SphereGeometry(0.045, 16, 12), -rodHalf - 0.03, rodY, ROD_Z),
+    at(new SphereGeometry(0.045, 16, 12), rodHalf + 0.03, rodY, ROD_Z),
   ])!;
 
-  const cordX = FLAG_W / 2 + 0.06;
-  const hookX = FLAG_W / 2 - 0.05;
-  const barGeo = new CylinderGeometry(0.03, 0.03, LIGHT_HALF * 2, 20).rotateZ(Math.PI / 2);
+  const cordX = w / 2 + 0.06;
+  const hookX = w / 2 - 0.05;
+  const lightHalf = 0.3 * w;
+  const armX = 0.2 * w;
+  const barGeo = new CylinderGeometry(0.03, 0.03, lightHalf * 2, 20).rotateZ(Math.PI / 2);
   const hardware = mergeGeometries([
     // two cords from the rod ends up to hooks in the wall
-    rodBetween([-cordX, ROD_Y, ROD_Z], [-hookX, HOOK_Y, -0.05], 0.005),
-    rodBetween([cordX, ROD_Y, ROD_Z], [hookX, HOOK_Y, -0.05], 0.005),
+    rodBetween([-cordX, rodY, ROD_Z], [-hookX, HOOK_Y, -0.05], 0.005),
+    rodBetween([cordX, rodY, ROD_Z], [hookX, HOOK_Y, -0.05], 0.005),
     at(new SphereGeometry(0.014, 10, 8), -hookX, HOOK_Y, -0.05),
     at(new SphereGeometry(0.014, 10, 8), hookX, HOOK_Y, -0.05),
     // picture light: a slim bar on two arms
     at(barGeo, 0, LIGHT_Y, LIGHT_Z),
-    rodBetween([-0.6, LIGHT_Y + 0.08, -0.06], [-0.6, LIGHT_Y, LIGHT_Z], 0.011),
-    rodBetween([0.6, LIGHT_Y + 0.08, -0.06], [0.6, LIGHT_Y, LIGHT_Z], 0.011),
-    at(new BoxGeometry(0.07, 0.1, 0.02), -0.6, LIGHT_Y + 0.08, -0.06),
-    at(new BoxGeometry(0.07, 0.1, 0.02), 0.6, LIGHT_Y + 0.08, -0.06),
+    rodBetween([-armX, LIGHT_Y + 0.08, -0.06], [-armX, LIGHT_Y, LIGHT_Z], 0.011),
+    rodBetween([armX, LIGHT_Y + 0.08, -0.06], [armX, LIGHT_Y, LIGHT_Z], 0.011),
+    at(new BoxGeometry(0.07, 0.1, 0.02), -armX, LIGHT_Y + 0.08, -0.06),
+    at(new BoxGeometry(0.07, 0.1, 0.02), armX, LIGHT_Y + 0.08, -0.06),
   ])!;
 
   // the lamp's lit strip on the underside of the bar, facing down at the flag
-  const strip = at(new PlaneGeometry(LIGHT_HALF * 2 - 0.08, 0.026).rotateX(Math.PI / 2), 0, LIGHT_Y - 0.031, LIGHT_Z);
+  const strip = at(new PlaneGeometry(lightHalf * 2 - 0.08, 0.026).rotateX(Math.PI / 2), 0, LIGHT_Y - 0.031, LIGHT_Z);
 
-  return { cloth, wood, hardware, strip, map: flagTexture(), weave: weaveTexture() };
+  return { cloth, wood, hardware, strip, weave: weaveTexture(w, h) };
 }
 
-export function GhanaFlag() {
-  const f = useMemo(() => buildFlag(), []);
+function WallFlag({
+  name, position, yaw = 0, spec, face,
+}: {
+  name: string;
+  position: [number, number, number];
+  yaw?: number;
+  spec: ClothSpec;
+  face: () => CanvasTexture;
+}) {
+  // `spec` and `face` are module constants for each flag, so this builds once per flag.
+  const f = useMemo(() => ({ ...buildFlag(spec), map: face() }), [spec, face]);
   return (
-    <group position={FLAG_CENTRE} name="ghana-flag">
+    <group position={position} rotation={[0, yaw, 0]} name={name}>
       <mesh geometry={f.cloth} castShadow={false} receiveShadow={false}>
         <meshStandardMaterial map={f.map} bumpMap={f.weave} bumpScale={0.35} roughness={0.9} metalness={0} />
       </mesh>
@@ -173,4 +222,16 @@ export function GhanaFlag() {
       </mesh>
     </group>
   );
+}
+
+const GHANA_CLOTH: ClothSpec = { w: FLAG_W, h: FLAG_H, swags: 6 };
+
+/** Back wall, left of the cyc. Permanent studio identity (ADR-007). */
+export function GhanaFlag() {
+  return <WallFlag name="ghana-flag" position={FLAG_CENTRE} spec={GHANA_CLOTH} face={ghanaTexture} />;
+}
+
+/** Right wall, between the back corner and the roll-up door (ADR-008). */
+export function UsFlag() {
+  return <WallFlag name="us-flag" position={US_FLAG_CENTRE} yaw={US_FLAG_YAW} spec={US_CLOTH} face={usTexture} />;
 }

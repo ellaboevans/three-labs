@@ -23,8 +23,9 @@ A browser-only (desktop) photography studio: one room, many setups, many product
 | Windows | 5 on the left wall (x = −12), z = −0.6, 2.4, 5.4, 8.4, 11.4; 2.2 × 3.6 m, centre y 2.9 |
 | Roll-up door | right wall, z = 5.2, 4.4 × 4.2 m |
 | Side door and exit sign | right wall, z = 10.8 |
-| Studio sign "AURÉ STUDIO" | back wall, centre x = 8.0, y = 4.3 |
+| Studio sign "SMALL GOD’S STUDIO" | back wall, centre x = 8.0, y = 4.3; Geist, font size 0.38 m, about 5.4 m wide (`STUDIO_SIGN` in `identity.ts`). *Changed 2026-11-28 from "AURÉ STUDIO" at 0.62 m: the owner renamed the studio; the longer name keeps the old footprint, since at 0.62 m it would be 8.8 m and overrun the 7.4 m of wall.* |
 | **Ghana flag [built, Phase 0b]** | **back wall, centre x = −8.0, y = 4.3, z = −3.0 + 0.04; 3.0 m wide × 2.0 m high; bottom edge 3.3 m** |
+| **US flag [built, ADR-008]** | **right wall, centre x = 12 − 0.07, y = 4.3, z = −0.075 (centred between the back corner and the roll-up door's frame at z 2.85); 3.8 m wide × 2.0 m high; bottom edge 3.3 m; faces −X** |
 | Paper rolls | back wall, x 5.8…7.9 |
 | V-flats | back wall, x −8.6 and −6.9 (2.4 m tall; below the flag) |
 | Tether station | `TETHER = [6.9, 0, 3.8]`, desk faces −X |
@@ -32,13 +33,13 @@ A browser-only (desktop) photography studio: one room, many setups, many product
 | Ceiling | I-beams at z −0.4, 5.2, 10.6; duct at x −8.4; lighting grid at y 5.2 over the set; hidden when the camera is above y 5.3 (cutaway) |
 | Camera bounds (Studio view) | x ±11.4, z −2.6…12.4, y 0.25…18 |
 
-The back wall carries two feature objects, flag left and sign right, with the cyc between them. Keep that composition if the wall layout changes.
+The back wall carries two feature objects, flag left and sign right, with the cyc between them. Keep that composition if the wall layout changes. The right wall carries the US flag in the bay between the back corner and the roll-up door (ADR-008).
 
 ## 4. Code map [built]
 
 | Path | Responsibility |
 | --- | --- |
-| `src/components/StudioScene.tsx` | Canvas, `Stage`, rig, UI panel, floor-plan diagram |
+| `src/components/StudioScene.tsx` | Canvas, `Stage`, rig, UI panel (collapsible: a chevron hides it, "Show controls" brings it back; the hidden panel is `inert`), floor-plan diagram |
 | `src/studio/shots.ts` | `ROOM`, `CYC`, `TETHER`, `CamPose`, `SHOTS`, `VIEWS`, pose maths |
 | `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
 | `src/studio/softbox.tsx`, `softboxGeo.ts` | Softbox model, stand, drag, geometry |
@@ -46,10 +47,10 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/bottle.tsx` | Bottle and turntable |
 | `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
 | `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
-| `src/studio/identity.ts` | `GHANA_FLAG` colour constants and the flag's accessible description. The only place the flag's colours are written |
-| `src/studio/flagGeometry.ts` | Flag construction as plain numbers (bands, star, cloth mesh, placement); no three.js, so it is unit-tested |
-| `src/studio/flag.tsx` | The flag: canvas-drawn texture, weave bump, cloth, rod, finials, cords, picture light |
-| `src/studio/flag.test.ts` | Flag construction tests, run by `npm test` (Node's built-in runner, compiled with `tsconfig.test.json`) |
+| `src/studio/identity.ts` | `GHANA_FLAG` and `US_FLAG` colour constants, both flags' accessible descriptions, and the studio sign text (`STUDIO_SIGN`). The only place the flags' colours are written |
+| `src/studio/flagGeometry.ts` | Construction of both flags as plain numbers (bands, stripes, union, stars, cloth mesh, placement); no three.js, so it is unit-tested |
+| `src/studio/flag.tsx` | Both flags from one builder: canvas-drawn face, weave bump, cloth, rod, finials, cords, picture light |
+| `src/studio/flag.test.ts` | Construction tests for both flags and the sign text, run by `npm test` (Node's built-in runner, compiled with `tsconfig.test.json`) |
 | `src/studio/perf/bridge.ts` | The only perf module the scene imports: ablation switches (always off outside development) and the driver the scene registers so the harness can pin its state |
 | `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths |
 | `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
@@ -137,6 +138,23 @@ interface Product {
 
 Respect rules: RULES.md §1.5.
 
+## 9a. The US flag [built; ADR-008]
+
+| Property | Value |
+| --- | --- |
+| Proportion | 1.9:1 (Executive Order 10834); 3.8 × 2.0 m, the Ghana flag's hoist |
+| Stripes | 13 equal horizontals, red at top and bottom, alternating (7 red, 6 white) |
+| Union | blue, top hoist corner (top-left on the face, observer's left on the wall); 7 stripes tall, 0.76 of the hoist wide |
+| Stars | 50 white, 9 rows alternating 6 and 5 starting with 6; diameter 0.0616 of the hoist; spacing is the union divided evenly (prints as 0.054 and 0.063) |
+| Colours (`US_FLAG`) | red `#B31942`, white `#FFFFFF`, blue `#0A3161`. State Department values, found second-hand (weak source); change only this object |
+| Texture | canvas-drawn vector, 2470 × 1300 px (stripes of exactly 100 px), hem stitching; plus the shared 128 px weave bump |
+| Geometry | 48 × 20 quads (1,920 triangles), 8 swags, folds in depth only; same builder as the Ghana flag |
+| Hardware and lighting | as §9, scaled to the width: rod, finials, cords, emissive picture light; room light only, no shadows |
+| Measured cost (2026-11-28) | Walk +7 draw calls (median; +8 at min and max) and +5,636 triangles; Set and Shoot no change (not in frame); +2 textures and +4 geometries in every scene. Details in PRD-002 |
+| Accessibility | screen-reader text in the panel's scene note (`US_FLAG_DESCRIPTION`) |
+
+Respect rules: RULES.md §1.5a.
+
 ## 10. Performance [measurement built; tiers planned, PRD-002]
 
 Desktop tiers. **Still placeholders:** Phase 0 measured one machine, which is not enough to set them.
@@ -178,6 +196,7 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 2. **[built]** `npm test`: band boundaries at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants match.
 3. Screenshot test of the Wide view in both moods: flag visible, colours recognisably red, gold, green, not shifted toward other hues, star legible.
 4. The flag is never inside the set lights' shadow pass and does not glare under any of the six lighting presets.
+4a. **[built]** `npm test`: US flag proportion 1.9, 13 stripes, union size and corner, 50 stars in rows of 6 and 5, same hoist and height as the Ghana flag, union at the observer's left. Both flags: same shadow and glare checks as item 4.
 
 **Privacy**
 5. With a product PNG loaded, the browser network panel shows no request carrying the image or model.

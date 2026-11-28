@@ -121,6 +121,22 @@ Same machine, browser and settings as the baseline. The harness ran four times i
 - **Texture memory** is not measured. By calculation (not measurement), the 2048 × 1365 RGBA texture with mipmaps is about 15 MB, and the 128 px weave about 0.1 MB.
 - Raw files: [`perf/flag-ab-2026-11-28-apple-m3/`](./perf/flag-ab-2026-11-28-apple-m3/).
 
+### US flag and the renamed sign (measured 2026-11-28)
+
+Same machine and settings, vsync pass only, one run with and one without the `<UsFlag />` line. Draw calls, triangles, textures and geometries are exact counts, so one pair is enough for them.
+
+| Scene | Draw calls (median, min–max) | Triangles (median) | Textures | Geometries |
+| --- | --- | --- | --- | --- |
+| Walk | 511 → 518 (492–526 → 500–534: +8) | 84,927 → 90,563 (+5,636) | 47 → 49 | 256 → 260 |
+| Set | 358 → 356 (338–368 → 338–368: no change) | 77,767 → 77,819 (+52, along-path variation) | 48 → 50 | 268 → 272 |
+| Shoot | 239 → 239 | 72,729 → 72,729 | 66 → 68 | 260 → 264 |
+
+- Walk gains 8 calls: the flag's 4 meshes, drawn twice because the glass's transmission pass redraws the opaque scene. Set and Shoot do not see it.
+- Textures and geometries rise in every scene because they are loaded even when the flag is out of view.
+- **The renamed sign** costs no draw calls and 24 triangles in Walk (84,903 → 84,927 against the Phase 0b run): six more letters, two triangles each, in two passes.
+- **Frame time is not resolved.** Shoot's p50 moved 66.7 → 133.2 ms between the two runs with identical counters, and the flag is not in that view: the machine changing heat state, as in the baseline caveats. No frame-time claim is made.
+- Raw files: [`perf/us-flag-ab-2026-11-28-apple-m3/`](./perf/us-flag-ab-2026-11-28-apple-m3/).
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -136,7 +152,7 @@ Written before anything was measured. The "Cost" column is how each feature cost
 | Reflection map rebuild | One cube render on every light move | Debounce; lower resolution while dragging; rebuild on release |
 | Shadows (VSM) | Shadow pass and blur | Key light only; smaller map in lower tiers; static shadows baked |
 | Character (later) | Skinning, CPU animation | One character, shared skeleton, simple clips |
-| Ghana flag | Four small meshes, one 2048 texture and one small weave texture | Budget: ≤ 4 draw calls, ≤ 2k triangles, no per-frame work. **Measured (below): met per pass** |
+| Ghana flag, US flag | Four small meshes each, one face texture and one small weave texture each | Budget: ≤ 4 draw calls, ≤ 2k triangles, no per-frame work. **Measured (below): met per pass** |
 
 ## Requirements
 

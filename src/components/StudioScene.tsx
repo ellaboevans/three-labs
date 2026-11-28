@@ -25,7 +25,7 @@ import {
 } from "@/studio/lights";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
-import { GHANA_FLAG_DESCRIPTION } from "@/studio/identity";
+import { GHANA_FLAG_DESCRIPTION, US_FLAG_DESCRIPTION } from "@/studio/identity";
 import { SoftBox } from "@/studio/softbox";
 import { Subject } from "@/studio/bottle";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
@@ -292,6 +292,22 @@ export default function StudioScene() {
   const [flash, setFlash] = useState(false);
   const [quality, setQuality] = useState<Quality>("high");
 
+  // The control panel folds away to give the whole window to the scene. Ephemeral UI state.
+  const [panelOpen, setPanelOpen] = useState(true);
+  const hideBtn = useRef<HTMLButtonElement>(null);
+  const showBtn = useRef<HTMLButtonElement>(null);
+  const panelToggled = useRef(false);
+  const togglePanel = (open: boolean) => {
+    panelToggled.current = true;
+    setPanelOpen(open);
+  };
+  // Keep keyboard focus on the button that brings the panel back, and vice versa,
+  // so focus never lands inside a hidden panel. Not on first load.
+  useEffect(() => {
+    if (!panelToggled.current) return;
+    (panelOpen ? hideBtn : showBtn).current?.focus();
+  }, [panelOpen]);
+
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1280, h: 800 });
@@ -525,15 +541,37 @@ export default function StudioScene() {
         style={{ opacity: flash ? 0.85 : 0 }}
       />
 
-      {/* control panel */}
-      <div className="absolute bottom-4 left-4 top-4 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl">
-        <div>
-          <h1 className="text-base font-medium">Photo Studio</h1>
-          <p className="mt-1 text-xs text-white/50">
-            {camMode
-              ? "Looking through the camera. Set the shot, then capture."
-              : "Walk the studio. Drag a softbox on the floor to light the bottle."}
-          </p>
+      {/* control panel; slides out of view when collapsed, and is inert so it cannot take focus */}
+      <div
+        id="studio-panel"
+        inert={!panelOpen}
+        className={`absolute bottom-4 left-4 top-4 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl transition-[translate,opacity] duration-200 ease-out ${
+          panelOpen ? "" : "pointer-events-none -translate-x-[calc(100%+1.5rem)] opacity-0"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-base font-medium">Photo Studio</h1>
+            <p className="mt-1 text-xs text-white/50">
+              {camMode
+                ? "Looking through the camera. Set the shot, then capture."
+                : "Walk the studio. Drag a softbox on the floor to light the bottle."}
+            </p>
+          </div>
+          <button
+            ref={hideBtn}
+            type="button"
+            onClick={() => togglePanel(false)}
+            aria-controls="studio-panel"
+            aria-expanded={panelOpen}
+            aria-label="Hide controls"
+            title="Hide controls"
+            className="-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
 
         <div className="flex gap-1 rounded-xl bg-white/5 p-1">
@@ -682,7 +720,9 @@ export default function StudioScene() {
 
         <p className="mt-auto border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
           Procedural bottle and set. The brand on the label is made up.
-          <span className="sr-only"> On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}.</span>
+          <span className="sr-only">
+            {" "}On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}. On the right wall: {US_FLAG_DESCRIPTION}.
+          </span>
         </p>
       </div>
 
@@ -692,6 +732,22 @@ export default function StudioScene() {
           className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
         >
           Capture PNG
+        </button>
+      )}
+
+      {!panelOpen && (
+        <button
+          ref={showBtn}
+          type="button"
+          onClick={() => togglePanel(true)}
+          aria-controls="studio-panel"
+          aria-expanded={panelOpen}
+          className="absolute left-4 top-4 flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/45 py-2 pl-2.5 pr-3 text-xs text-white/80 backdrop-blur-xl transition hover:bg-black/60 hover:text-white"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Show controls
         </button>
       )}
 

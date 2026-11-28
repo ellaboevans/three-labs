@@ -59,9 +59,16 @@ export function starPoints(w: number, h: number): [number, number][] {
   const band = h / 3;
   // Top point at R above the circumcentre; lower points at R·sin 54° below it.
   const R = band / (1 + Math.sin(54 * DEG));
+  return starPolygon(w / 2, band + R, R);
+}
+
+/**
+ * A regular five-pointed star around its circumcentre (cx, cy), outer radius R, one point
+ * straight up, on a face whose y runs down. Ten vertices, outer and inner alternating,
+ * starting at the top point and going clockwise on screen. Shared by both flags.
+ */
+export function starPolygon(cx: number, cy: number, R: number): [number, number][] {
   const r = R * STAR_INNER_RATIO;
-  const cx = w / 2;
-  const cy = band + R;
   const pts: [number, number][] = [];
   for (let k = 0; k < 10; k++) {
     const a = -Math.PI / 2 + (k * Math.PI) / 5;
@@ -82,8 +89,8 @@ export function starPoints(w: number, h: number): [number, number][] {
  * Only depth changes, never x or y: from the front the flag keeps its exact 3 × 2 m
  * outline, so the folds cannot stretch or skew it.
  */
-export function drape(u: number, v: number): number {
-  const swag = 0.5 - 0.5 * Math.cos(2 * Math.PI * 6 * u);
+export function drape(u: number, v: number, swags: number = 6): number {
+  const swag = 0.5 - 0.5 * Math.cos(2 * Math.PI * swags * u);
   const fall = 1 - 0.5 * v;
   const ripple = 0.5 + 0.5 * Math.sin(2 * Math.PI * (11 * u + 0.13) + 2.1 * v);
   const p = Math.min(1, v / 0.1);
@@ -100,7 +107,19 @@ export interface ClothData {
   indices: Uint16Array;
 }
 
-export function clothGeometry(nx: number = CLOTH_SEGMENTS.x, ny: number = CLOTH_SEGMENTS.y): ClothData {
+/** Size and fold count of a cloth; defaults are the Ghana flag's. */
+export interface ClothSpec {
+  w: number;
+  h: number;
+  /** Whole number, so both side edges sit at the bottom of a swag. */
+  swags: number;
+}
+
+export function clothGeometry(
+  nx: number = CLOTH_SEGMENTS.x,
+  ny: number = CLOTH_SEGMENTS.y,
+  { w, h, swags }: ClothSpec = { w: FLAG_W, h: FLAG_H, swags: 6 },
+): ClothData {
   const cols = nx + 1;
   const rows = ny + 1;
   const positions = new Float32Array(cols * rows * 3);
@@ -110,9 +129,9 @@ export function clothGeometry(nx: number = CLOTH_SEGMENTS.x, ny: number = CLOTH_
     for (let i = 0; i < cols; i++) {
       const u = i / nx;
       const k = j * cols + i;
-      positions[k * 3] = (u - 0.5) * FLAG_W;
-      positions[k * 3 + 1] = (0.5 - v) * FLAG_H;
-      positions[k * 3 + 2] = drape(u, v);
+      positions[k * 3] = (u - 0.5) * w;
+      positions[k * 3 + 1] = (0.5 - v) * h;
+      positions[k * 3 + 2] = drape(u, v, swags);
       uvs[k * 2] = u;
       uvs[k * 2 + 1] = 1 - v;
     }
@@ -130,4 +149,91 @@ export function clothGeometry(nx: number = CLOTH_SEGMENTS.x, ny: number = CLOTH_
     }
   }
   return { positions, uvs, indices };
+}
+
+/* ------------------------------------------------------------------ */
+/* The flag of the United States (ADR-008)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Proportions from Executive Order 10834 (1959), as fractions of the hoist:
+ * fly 1.9, union 7/13 of the hoist by 0.76, star diameter 0.0616, 13 stripes.
+ * The order prints the star spacing rounded (E = F = 0.054, G = H = 0.063); those are the
+ * union divided evenly, 7/13 ÷ 10 and 0.76 ÷ 12, which is what is used here.
+ */
+export const US_SPEC = {
+  fly: 1.9,
+  stripes: 13,
+  unionStripes: 7,
+  unionFly: 0.76,
+  starDiameter: 0.0616,
+  rows: 9,
+  columns: 11,
+} as const;
+
+/**
+ * Same hoist (2.0 m) and centre height (4.3 m) as the Ghana flag: two nations' flags at
+ * the same height and of approximately equal size (4 U.S.C. §7(g)).
+ */
+export const US_FLAG_H = FLAG_H;
+export const US_FLAG_W = US_FLAG_H * US_SPEC.fly;
+
+/** 2470 × 1300 is exactly 1.9:1, and 1300 splits into 13 stripes of 100 px. */
+export const US_FLAG_TEX = { w: 2470, h: 1300 } as const;
+
+/** 48 × 20 quads, the Ghana flag's count: 1,920 triangles, inside the 2k cloth budget. */
+export const US_CLOTH: ClothSpec = { w: US_FLAG_W, h: US_FLAG_H, swags: 8 };
+
+/** The right wall's back section, between the back corner (z −3.0) and the roll-up door's frame (z 2.85). */
+export const RIGHT_WALL_BAY = { z0: ROOM.z0, z1: 2.85 } as const;
+
+/**
+ * On the right wall, centred in that bay, at the Ghana flag's height. The cloth's plane is
+ * 7 cm off the brick, as the Ghana flag's is off the back wall.
+ */
+export const US_FLAG_CENTRE: [number, number, number] = [
+  ROOM.x1 - 0.07,
+  FLAG_CENTRE[1],
+  Math.round(((RIGHT_WALL_BAY.z0 + RIGHT_WALL_BAY.z1) / 2) * 1000) / 1000,
+];
+/** Faces into the room (−X). The flag's own +x then points toward the front of the room, so the union is at the observer's left. */
+export const US_FLAG_YAW = -Math.PI / 2;
+
+export interface Stripe {
+  color: "red" | "white";
+  y0: number;
+  y1: number;
+}
+
+/** Thirteen equal horizontal stripes, red at top and bottom, alternating. */
+export function usStripes(h: number): Stripe[] {
+  const t = h / US_SPEC.stripes;
+  return Array.from({ length: US_SPEC.stripes }, (_, i) => ({
+    color: i % 2 === 0 ? "red" : "white",
+    y0: i * t,
+    y1: (i + 1) * t,
+  }));
+}
+
+/** The blue union in the top hoist corner (top-left on the face): seven stripes tall, 0.76 of the hoist wide. */
+export function usUnion(h: number) {
+  return { x0: 0, y0: 0, x1: US_SPEC.unionFly * h, y1: (US_SPEC.unionStripes / US_SPEC.stripes) * h };
+}
+
+/**
+ * The fifty stars: nine rows alternating six and five, starting with six. Rows of six sit
+ * on the even columns of an 11-column grid, rows of five on the odd ones.
+ * Returns circumcentres and the outer radius, on the face (y down).
+ */
+export function usStars(h: number): { centres: [number, number][]; R: number } {
+  const u = usUnion(h);
+  const rowStep = (u.y1 - u.y0) / (US_SPEC.rows + 1);
+  const colStep = (u.x1 - u.x0) / (US_SPEC.columns + 1);
+  const centres: [number, number][] = [];
+  for (let row = 0; row < US_SPEC.rows; row++) {
+    for (let col = row % 2; col < US_SPEC.columns; col += 2) {
+      centres.push([u.x0 + (col + 1) * colStep, u.y0 + (row + 1) * rowStep]);
+    }
+  }
+  return { centres, R: (US_SPEC.starDiameter / 2) * h };
 }

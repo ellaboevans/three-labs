@@ -26,6 +26,9 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Start | **Phase 0 (measure), then Phase 1 (fast)** | No new features before real numbers exist |
 | **Identity** | **The Ghana flag on the studio wall** | Permanent, both moods, back wall left of the cyc (ADR-007, SPEC §9) |
 | Flag details | **Keep** colours `#CF0921 / #FCD20F / #006B3D / #000000`, size 3.0 × 2.0 m, hung **right after Phase 0** | Phase 0b (PHASES.md) |
+| **Second flag** (2026-11-28) | **The flag of the United States on the right wall**, between the back corner and the roll-up door | Same height and hoist as the Ghana flag, built the same way (ADR-008, SPEC §9a) |
+| **Studio name** (2026-11-28) | **SMALL GOD’S STUDIO** on the back-wall sign, replacing "AURÉ STUDIO" | The bottle's label brand stays "AURÉ" (made up) |
+| Control panel (2026-11-28) | **Collapsible** | A chevron hides it; "Show controls" brings it back. UI state only, not saved |
 | Baking spike | **Approved** | Phase 1b; settles ADR-002 before Phases 2–4 |
 | Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
@@ -82,6 +85,7 @@ Our recommendation: commit to T1 to T4 and treat T5 as a single opt-in feature.
 | [ADR-005 Character](./ADR-005-character.md) | Skeletal animation, navigation, IK |
 | [ADR-006 Product pipeline](./ADR-006-product-pipeline.md) | Ladder of fidelity, client-side first |
 | [ADR-007 Ghana flag](./ADR-007-ghana-flag.md) | Identity element: what, where, how, and respect rules |
+| [ADR-008 US flag](./ADR-008-us-flag.md) | The second national flag: where, how, and protocol |
 | [PHASES](./PHASES.md) | What "finished" means for each phase, and the prompt to send |
 | [SPEC](./SPEC.md) | Technical specification: layout, code map, schemas, acceptance tests |
 | [RULES](./RULES.md) | Standing project rules (also loaded via `CLAUDE.md`) |

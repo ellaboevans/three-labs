@@ -19,7 +19,8 @@ import { Rod } from "./softbox";
 import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";
 import { useAblations } from "./perf/bridge";
-import { GhanaFlag } from "./flag";
+import { GhanaFlag, UsFlag } from "./flag";
+import { STUDIO_SIGN } from "./identity";
 
 /* ------------------------------------------------------------------ */
 /* Procedural textures                                                 */
@@ -330,25 +331,28 @@ export function Room({ exposure }: { exposure: number }) {
         </mesh>
       </group>
 
-      {/* sign on the back wall */}
+      {/* Sign on the back wall. The name is longer than the old one, so the letters are smaller
+          to keep the same 5.4 m footprint between the cyc and the corner; the glow scales with them. */}
       <group position={[8.0, 4.3, ROOM.z0 + 0.04]}>
         <Text
           font="/fonts/Geist-Regular.ttf"
-          fontSize={0.62}
+          fontSize={0.38}
           letterSpacing={0.22}
           color="#ffd7a1"
-          outlineWidth={0.012}
-          outlineBlur={0.08}
+          outlineWidth={0.0074}
+          outlineBlur={0.049}
           outlineColor="#ff9d3c"
           anchorX="center"
           anchorY="middle"
         >
-          AURÉ STUDIO
+          {STUDIO_SIGN}
         </Text>
       </group>
 
       {/* the Ghana flag, left of the cyc: permanent studio identity (ADR-007) */}
       <GhanaFlag />
+      {/* the flag of the United States, on the right wall (ADR-008) */}
+      <UsFlag />
 
       {/* The room's work lights. They only reach the walls and floor around the edges, so
           they light the room without washing out the lighting you're building on the set. */}
