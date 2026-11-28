@@ -1,0 +1,1433 @@
+{
+  "schema": 1,
+  "date": "2026-11-27T23:44:20.124Z",
+  "build": "development (next dev): the hook does not exist in production builds",
+  "commit": "5359f8c+uncommitted",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3",
+    "cores": 8,
+    "memoryGB": 8,
+    "peakLoadAvg1m": 29.11
+  },
+  "gpu": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "softwareGL": false,
+  "valid": true,
+  "contended": true,
+  "viewport": {
+    "css": [
+      1280,
+      800
+    ],
+    "devicePixelRatio": 2,
+    "rendererPixelRatio": 2,
+    "drawingBuffer": [
+      2560,
+      1600
+    ]
+  },
+  "settings": {
+    "durationMs": 8000,
+    "warmupMs": 2000
+  },
+  "notes": [
+    "CONTENDED: system load peaked at 29.11 on 8 cores, so something else was using the machine. Frame times are inflated and noisy; do not use them as a baseline. Draw calls, triangles, textures and geometries are still exact.",
+    "frameMs is the interval between animation frames. In the vsync pass it is quantised to the display refresh.",
+    "The uncapped pass disables Chrome's frame-rate limit; use it to compare costs, not as a user-facing frame rate.",
+    "cpuMs is main-thread time inside the frame and excludes GPU time. React runs in development mode.",
+    "drawCalls and triangles are per frame, summed over every pass, and vary along the path.",
+    "Texture memory in MB is not measured: three.js reports a texture count only."
+  ],
+  "three": "187",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "vsync": {
+    "chromeFlags": [
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--enable-precise-memory-info"
+    ],
+    "scenes": {
+      "walk": {
+        "label": "Walk: Wide view, tracking 4.6 m along the front of the room",
+        "baseline": {
+          "scene": "walk",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 107,
+          "frameMs": {
+            "p50": 66.8,
+            "p95": 100,
+            "p99": 100.38,
+            "mean": 74.77,
+            "min": 49.1,
+            "max": 100.5
+          },
+          "cpuMs": {
+            "p50": 4.1,
+            "p95": 11.67,
+            "p99": 12.68,
+            "mean": 6.04,
+            "min": 2.5,
+            "max": 13.6
+          },
+          "fps": 13.37,
+          "drawCalls": {
+            "min": 490,
+            "median": 508,
+            "max": 520
+          },
+          "triangles": {
+            "min": 79651,
+            "median": 80295,
+            "max": 80551
+          },
+          "textures": 45,
+          "geometries": 253,
+          "programs": 27,
+          "jsHeapMB": 52.65,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 3.14
+        }
+      },
+      "set": {
+        "label": "Set: close view of the set, craning across it",
+        "baseline": {
+          "scene": "set",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 109,
+          "frameMs": {
+            "p50": 66.7,
+            "p95": 93.72,
+            "p99": 100,
+            "mean": 73.24,
+            "min": 49.9,
+            "max": 100.7
+          },
+          "cpuMs": {
+            "p50": 8.2,
+            "p95": 9.86,
+            "p99": 13.1,
+            "mean": 7,
+            "min": 1.8,
+            "max": 15.8
+          },
+          "fps": 13.65,
+          "drawCalls": {
+            "min": 332,
+            "median": 352,
+            "max": 366
+          },
+          "triangles": {
+            "min": 71051,
+            "median": 72063,
+            "max": 75111
+          },
+          "textures": 46,
+          "geometries": 265,
+          "programs": 27,
+          "jsHeapMB": 49.58,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 3.27
+        }
+      },
+      "shoot": {
+        "label": "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
+        "baseline": {
+          "scene": "shoot",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 78,
+          "frameMs": {
+            "p50": 100,
+            "p95": 133.3,
+            "p99": 137.22,
+            "mean": 101.28,
+            "min": 82.4,
+            "max": 150
+          },
+          "cpuMs": {
+            "p50": 6.75,
+            "p95": 9.31,
+            "p99": 9.88,
+            "mean": 5.95,
+            "min": 1.4,
+            "max": 10.5
+          },
+          "fps": 9.87,
+          "drawCalls": {
+            "min": 235,
+            "median": 239,
+            "max": 247
+          },
+          "triangles": {
+            "min": 70905,
+            "median": 72729,
+            "max": 73153
+          },
+          "textures": 64,
+          "geometries": 256,
+          "programs": 37,
+          "jsHeapMB": 42.44,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 3.24
+        }
+      }
+    }
+  },
+  "uncapped": {
+    "chromeFlags": [
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--enable-precise-memory-info",
+      "--disable-frame-rate-limit",
+      "--disable-gpu-vsync"
+    ],
+    "scenes": {
+      "walk": {
+        "label": "Walk: Wide view, tracking 4.6 m along the front of the room",
+        "baseline": {
+          "scene": "walk",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 146,
+          "frameMs": {
+            "p50": 47.1,
+            "p95": 110.65,
+            "p99": 124.6,
+            "mean": 54.84,
+            "min": 0.5,
+            "max": 125.5
+          },
+          "cpuMs": {
+            "p50": 47.5,
+            "p95": 106.9,
+            "p99": 113.83,
+            "mean": 54.04,
+            "min": 4.4,
+            "max": 119.2
+          },
+          "fps": 18.24,
+          "drawCalls": {
+            "min": 490,
+            "median": 508,
+            "max": 520
+          },
+          "triangles": {
+            "min": 79651,
+            "median": 80295,
+            "max": 80551
+          },
+          "textures": 45,
+          "geometries": 253,
+          "programs": 27,
+          "jsHeapMB": 50.17,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 5.73
+        },
+        "ablations": {
+          "transmission": {
+            "run": {
+              "scene": "walk",
+              "ablate": [
+                "transmission"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 269,
+              "frameMs": {
+                "p50": 27.1,
+                "p95": 64.96,
+                "p99": 66.16,
+                "mean": 29.79,
+                "min": 1.2,
+                "max": 71
+              },
+              "cpuMs": {
+                "p50": 27.4,
+                "p95": 58.8,
+                "p99": 61.16,
+                "mean": 28.97,
+                "min": 5.5,
+                "max": 61.6
+              },
+              "fps": 33.57,
+              "drawCalls": {
+                "min": 262,
+                "median": 271,
+                "max": 277
+              },
+              "triangles": {
+                "min": 47217,
+                "median": 47539,
+                "max": 47667
+              },
+              "textures": 45,
+              "geometries": 253,
+              "programs": 27,
+              "jsHeapMB": 65.01,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 8.26
+            },
+            "savedP50Ms": 21.95,
+            "savedPct": 44.75,
+            "savedDrawCalls": 237
+          },
+          "mirror": {
+            "skipped": "not active in this scene, so there is nothing to remove"
+          },
+          "dof": {
+            "skipped": "not active in this scene, so there is nothing to remove"
+          },
+          "bloom": {
+            "run": {
+              "scene": "walk",
+              "ablate": [
+                "bloom"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 177,
+              "frameMs": {
+                "p50": 41.6,
+                "p95": 85.9,
+                "p99": 90.45,
+                "mean": 45.37,
+                "min": 3.4,
+                "max": 100.8
+              },
+              "cpuMs": {
+                "p50": 40.1,
+                "p95": 87.5,
+                "p99": 89.78,
+                "mean": 44.61,
+                "min": 5.3,
+                "max": 97.9
+              },
+              "fps": 22.04,
+              "drawCalls": {
+                "min": 474,
+                "median": 492,
+                "max": 504
+              },
+              "triangles": {
+                "min": 79635,
+                "median": 80279,
+                "max": 80535
+              },
+              "textures": 29,
+              "geometries": 253,
+              "programs": 24,
+              "jsHeapMB": 59.5,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 8.7
+            },
+            "savedP50Ms": 7.45,
+            "savedPct": 15.19,
+            "savedDrawCalls": 16
+          },
+          "pointLights": {
+            "run": {
+              "scene": "walk",
+              "ablate": [
+                "pointLights"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 193,
+              "frameMs": {
+                "p50": 40.3,
+                "p95": 82.68,
+                "p99": 85.4,
+                "mean": 41.55,
+                "min": 0.6,
+                "max": 91.3
+              },
+              "cpuMs": {
+                "p50": 37.3,
+                "p95": 79.28,
+                "p99": 81.83,
+                "mean": 40.94,
+                "min": 4.1,
+                "max": 84.7
+              },
+              "fps": 24.07,
+              "drawCalls": {
+                "min": 490,
+                "median": 508,
+                "max": 520
+              },
+              "triangles": {
+                "min": 79651,
+                "median": 80295,
+                "max": 80551
+              },
+              "textures": 45,
+              "geometries": 253,
+              "programs": 36,
+              "jsHeapMB": 79.42,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 8.02
+            },
+            "savedP50Ms": 8.75,
+            "savedPct": 17.84,
+            "savedDrawCalls": 0
+          },
+          "shadows": {
+            "run": {
+              "scene": "walk",
+              "ablate": [
+                "shadows"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 163,
+              "frameMs": {
+                "p50": 47.4,
+                "p95": 99.74,
+                "p99": 108.42,
+                "mean": 49.17,
+                "min": 2.4,
+                "max": 139.1
+              },
+              "cpuMs": {
+                "p50": 47.7,
+                "p95": 94.9,
+                "p99": 101.55,
+                "mean": 48.51,
+                "min": 3.3,
+                "max": 130
+              },
+              "fps": 20.34,
+              "drawCalls": {
+                "min": 478,
+                "median": 496,
+                "max": 508
+              },
+              "triangles": {
+                "min": 68047,
+                "median": 68691,
+                "max": 68947
+              },
+              "textures": 45,
+              "geometries": 253,
+              "programs": 45,
+              "jsHeapMB": 80.85,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 9.34
+            },
+            "savedP50Ms": 1.65,
+            "savedPct": 3.36,
+            "savedDrawCalls": 12
+          },
+          "envRebuild": {
+            "note": "Compared against the light-drag run, not the baseline: rebuilds only happen while a light changes.",
+            "reference": {
+              "scene": "walk",
+              "ablate": [],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 97,
+              "frameMs": {
+                "p50": 74.8,
+                "p95": 135.72,
+                "p99": 153.58,
+                "mean": 82.05,
+                "min": 21.5,
+                "max": 196.2
+              },
+              "cpuMs": {
+                "p50": 13.4,
+                "p95": 17.32,
+                "p99": 20.11,
+                "mean": 13.32,
+                "min": 6.9,
+                "max": 37.2
+              },
+              "fps": 12.19,
+              "drawCalls": {
+                "min": 490,
+                "median": 618,
+                "max": 633
+              },
+              "triangles": {
+                "min": 79651,
+                "median": 99591,
+                "max": 99889
+              },
+              "textures": 48,
+              "geometries": 996,
+              "programs": 45,
+              "jsHeapMB": 129.4,
+              "envRebuilds": 88,
+              "pageWasHidden": false,
+              "loadAvg1m": 17.77
+            },
+            "run": {
+              "scene": "walk",
+              "ablate": [
+                "envRebuild"
+              ],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 117,
+              "frameMs": {
+                "p50": 46.4,
+                "p95": 128.8,
+                "p99": 146.37,
+                "mean": 68.55,
+                "min": 21.4,
+                "max": 237.4
+              },
+              "cpuMs": {
+                "p50": 13.6,
+                "p95": 21.5,
+                "p99": 28.92,
+                "mean": 14.5,
+                "min": 6.4,
+                "max": 40.5
+              },
+              "fps": 14.59,
+              "drawCalls": {
+                "min": 490,
+                "median": 618,
+                "max": 633
+              },
+              "triangles": {
+                "min": 79651,
+                "median": 99591,
+                "max": 99889
+              },
+              "textures": 45,
+              "geometries": 1417,
+              "programs": 45,
+              "jsHeapMB": 98.2,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 29.11
+            },
+            "savedP50Ms": 28.4,
+            "savedPct": 37.97,
+            "savedP99Ms": 7.21,
+            "dragCostOverBaselineP50Ms": 25.75
+          }
+        },
+        "baselineRepeat": {
+          "scene": "walk",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 144,
+          "frameMs": {
+            "p50": 51,
+            "p95": 110.36,
+            "p99": 115.88,
+            "mean": 55.67,
+            "min": 1.5,
+            "max": 146.1
+          },
+          "cpuMs": {
+            "p50": 51.25,
+            "p95": 107.33,
+            "p99": 118.82,
+            "mean": 54.76,
+            "min": 5.2,
+            "max": 138.6
+          },
+          "fps": 17.96,
+          "drawCalls": {
+            "min": 490,
+            "median": 508,
+            "max": 520
+          },
+          "triangles": {
+            "min": 79651,
+            "median": 80295,
+            "max": 80551
+          },
+          "textures": 45,
+          "geometries": 982,
+          "programs": 45,
+          "jsHeapMB": 56.15,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 27.86
+        },
+        "referenceP50Ms": 49.05,
+        "noiseP50Ms": 3.9
+      },
+      "set": {
+        "label": "Set: close view of the set, craning across it",
+        "baseline": {
+          "scene": "set",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 145,
+          "frameMs": {
+            "p50": 47.3,
+            "p95": 112.28,
+            "p99": 128.32,
+            "mean": 55.18,
+            "min": 0.9,
+            "max": 141.8
+          },
+          "cpuMs": {
+            "p50": 51.8,
+            "p95": 110.1,
+            "p99": 113.66,
+            "mean": 54.44,
+            "min": 4.2,
+            "max": 128.8
+          },
+          "fps": 18.12,
+          "drawCalls": {
+            "min": 330,
+            "median": 352,
+            "max": 366
+          },
+          "triangles": {
+            "min": 71027,
+            "median": 71975,
+            "max": 75111
+          },
+          "textures": 46,
+          "geometries": 994,
+          "programs": 45,
+          "jsHeapMB": 75.13,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 27.62
+        },
+        "ablations": {
+          "transmission": {
+            "run": {
+              "scene": "set",
+              "ablate": [
+                "transmission"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 247,
+              "frameMs": {
+                "p50": 30.7,
+                "p95": 68,
+                "p99": 71.54,
+                "mean": 32.65,
+                "min": 2.7,
+                "max": 102.8
+              },
+              "cpuMs": {
+                "p50": 30.9,
+                "p95": 64.54,
+                "p99": 66.91,
+                "mean": 31.67,
+                "min": 2.8,
+                "max": 74.4
+              },
+              "fps": 30.62,
+              "drawCalls": {
+                "min": 182,
+                "median": 190,
+                "max": 200
+              },
+              "triangles": {
+                "min": 42885,
+                "median": 43379,
+                "max": 44947
+              },
+              "textures": 46,
+              "geometries": 994,
+              "programs": 43,
+              "jsHeapMB": 82.54,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 24.31
+            },
+            "savedP50Ms": 16.3,
+            "savedPct": 34.68,
+            "savedDrawCalls": 162
+          },
+          "mirror": {
+            "skipped": "not active in this scene, so there is nothing to remove"
+          },
+          "dof": {
+            "skipped": "not active in this scene, so there is nothing to remove"
+          },
+          "bloom": {
+            "run": {
+              "scene": "set",
+              "ablate": [
+                "bloom"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 154,
+              "frameMs": {
+                "p50": 48.05,
+                "p95": 108.36,
+                "p99": 123.34,
+                "mean": 52.17,
+                "min": 0.4,
+                "max": 135.4
+              },
+              "cpuMs": {
+                "p50": 49.95,
+                "p95": 105.6,
+                "p99": 118.37,
+                "mean": 51.77,
+                "min": 2.6,
+                "max": 138.3
+              },
+              "fps": 19.17,
+              "drawCalls": {
+                "min": 316,
+                "median": 333,
+                "max": 350
+              },
+              "triangles": {
+                "min": 71011,
+                "median": 71959,
+                "max": 75095
+              },
+              "textures": 30,
+              "geometries": 994,
+              "programs": 40,
+              "jsHeapMB": 80.39,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 19.86
+            },
+            "savedP50Ms": -1.05,
+            "savedPct": -2.23,
+            "savedDrawCalls": 19
+          },
+          "pointLights": {
+            "run": {
+              "scene": "set",
+              "ablate": [
+                "pointLights"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 164,
+              "frameMs": {
+                "p50": 45.2,
+                "p95": 104.3,
+                "p99": 108.27,
+                "mean": 48.99,
+                "min": 0.6,
+                "max": 115.5
+              },
+              "cpuMs": {
+                "p50": 45,
+                "p95": 97.69,
+                "p99": 99.98,
+                "mean": 48.32,
+                "min": 5.4,
+                "max": 106.1
+              },
+              "fps": 20.41,
+              "drawCalls": {
+                "min": 330,
+                "median": 351,
+                "max": 366
+              },
+              "triangles": {
+                "min": 71027,
+                "median": 71975,
+                "max": 75111
+              },
+              "textures": 46,
+              "geometries": 994,
+              "programs": 44,
+              "jsHeapMB": 85.5,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 20.81
+            },
+            "savedP50Ms": 1.8,
+            "savedPct": 3.83,
+            "savedDrawCalls": 1
+          },
+          "shadows": {
+            "run": {
+              "scene": "set",
+              "ablate": [
+                "shadows"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 155,
+              "frameMs": {
+                "p50": 51.1,
+                "p95": 104.54,
+                "p99": 111.73,
+                "mean": 52.12,
+                "min": 0.6,
+                "max": 112.9
+              },
+              "cpuMs": {
+                "p50": 50.7,
+                "p95": 104,
+                "p99": 105.89,
+                "mean": 51.34,
+                "min": 3,
+                "max": 106.6
+              },
+              "fps": 19.19,
+              "drawCalls": {
+                "min": 318,
+                "median": 338,
+                "max": 354
+              },
+              "triangles": {
+                "min": 59423,
+                "median": 60371,
+                "max": 63507
+              },
+              "textures": 46,
+              "geometries": 994,
+              "programs": 45,
+              "jsHeapMB": 87.3,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 17.84
+            },
+            "savedP50Ms": -4.1,
+            "savedPct": -8.72,
+            "savedDrawCalls": 14
+          },
+          "envRebuild": {
+            "note": "Compared against the light-drag run, not the baseline: rebuilds only happen while a light changes.",
+            "reference": {
+              "scene": "set",
+              "ablate": [],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 105,
+              "frameMs": {
+                "p50": 75.3,
+                "p95": 91.52,
+                "p99": 108.23,
+                "mean": 75.79,
+                "min": 52.2,
+                "max": 108.8
+              },
+              "cpuMs": {
+                "p50": 5.5,
+                "p95": 11.36,
+                "p99": 13.07,
+                "mean": 6.7,
+                "min": 4.6,
+                "max": 13.5
+              },
+              "fps": 13.2,
+              "drawCalls": {
+                "min": 330,
+                "median": 437,
+                "max": 456
+              },
+              "triangles": {
+                "min": 71247,
+                "median": 90437,
+                "max": 93743
+              },
+              "textures": 49,
+              "geometries": 1844,
+              "programs": 45,
+              "jsHeapMB": 136.65,
+              "envRebuilds": 103,
+              "pageWasHidden": false,
+              "loadAvg1m": 16.11
+            },
+            "run": {
+              "scene": "set",
+              "ablate": [
+                "envRebuild"
+              ],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 119,
+              "frameMs": {
+                "p50": 54.3,
+                "p95": 125.49,
+                "p99": 138.97,
+                "mean": 67.36,
+                "min": 14.3,
+                "max": 197.2
+              },
+              "cpuMs": {
+                "p50": 11.6,
+                "p95": 38.1,
+                "p99": 86.69,
+                "mean": 15.89,
+                "min": 7.7,
+                "max": 116
+              },
+              "fps": 14.85,
+              "drawCalls": {
+                "min": 338,
+                "median": 435,
+                "max": 456
+              },
+              "triangles": {
+                "min": 70851,
+                "median": 90037,
+                "max": 93743
+              },
+              "textures": 46,
+              "geometries": 2234,
+              "programs": 45,
+              "jsHeapMB": 119.24,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 18.67
+            },
+            "savedP50Ms": 21,
+            "savedPct": 27.89,
+            "savedP99Ms": -30.74,
+            "dragCostOverBaselineP50Ms": 28.3
+          }
+        },
+        "baselineRepeat": {
+          "scene": "set",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 148,
+          "frameMs": {
+            "p50": 46.7,
+            "p95": 109.6,
+            "p99": 123.39,
+            "mean": 54.1,
+            "min": 1.4,
+            "max": 125.7
+          },
+          "cpuMs": {
+            "p50": 49.8,
+            "p95": 107.76,
+            "p99": 111.06,
+            "mean": 52.74,
+            "min": 5,
+            "max": 111.3
+          },
+          "fps": 18.48,
+          "drawCalls": {
+            "min": 330,
+            "median": 352,
+            "max": 366
+          },
+          "triangles": {
+            "min": 71051,
+            "median": 71975,
+            "max": 75111
+          },
+          "textures": 46,
+          "geometries": 1789,
+          "programs": 45,
+          "jsHeapMB": 64.38,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 21
+        },
+        "referenceP50Ms": 47,
+        "noiseP50Ms": 0.6
+      },
+      "shoot": {
+        "label": "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
+        "baseline": {
+          "scene": "shoot",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 113,
+          "frameMs": {
+            "p50": 69.5,
+            "p95": 141.14,
+            "p99": 147.17,
+            "mean": 71.37,
+            "min": 1.1,
+            "max": 160
+          },
+          "cpuMs": {
+            "p50": 69.5,
+            "p95": 137.7,
+            "p99": 149.9,
+            "mean": 70.76,
+            "min": 3.3,
+            "max": 156.2
+          },
+          "fps": 14.01,
+          "drawCalls": {
+            "min": 235,
+            "median": 239,
+            "max": 247
+          },
+          "triangles": {
+            "min": 70905,
+            "median": 72729,
+            "max": 73153
+          },
+          "textures": 64,
+          "geometries": 1780,
+          "programs": 55,
+          "jsHeapMB": 84.57,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 18.31
+        },
+        "ablations": {
+          "transmission": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "transmission"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 171,
+              "frameMs": {
+                "p50": 45.5,
+                "p95": 99.75,
+                "p99": 101.45,
+                "mean": 46.81,
+                "min": 1.4,
+                "max": 103.4
+              },
+              "cpuMs": {
+                "p50": 45.4,
+                "p95": 93.05,
+                "p99": 97.08,
+                "mean": 46.17,
+                "min": 4.3,
+                "max": 101.4
+              },
+              "fps": 21.36,
+              "drawCalls": {
+                "min": 143,
+                "median": 145,
+                "max": 149
+              },
+              "triangles": {
+                "min": 44393,
+                "median": 45305,
+                "max": 45537
+              },
+              "textures": 64,
+              "geometries": 1780,
+              "programs": 53,
+              "jsHeapMB": 93.19,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 15.26
+            },
+            "savedP50Ms": 23.88,
+            "savedPct": 34.41,
+            "savedDrawCalls": 94
+          },
+          "mirror": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "mirror"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 113,
+              "frameMs": {
+                "p50": 68.4,
+                "p95": 142.2,
+                "p99": 149.47,
+                "mean": 70.83,
+                "min": 1.1,
+                "max": 158.8
+              },
+              "cpuMs": {
+                "p50": 68.2,
+                "p95": 138.84,
+                "p99": 152.99,
+                "mean": 70.27,
+                "min": 2.5,
+                "max": 158.3
+              },
+              "fps": 14.12,
+              "drawCalls": {
+                "min": 145,
+                "median": 147,
+                "max": 151
+              },
+              "triangles": {
+                "min": 44386,
+                "median": 45298,
+                "max": 45490
+              },
+              "textures": 64,
+              "geometries": 1780,
+              "programs": 52,
+              "jsHeapMB": 84.33,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 13.67
+            },
+            "savedP50Ms": 0.97,
+            "savedPct": 1.41,
+            "savedDrawCalls": 92
+          },
+          "dof": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "dof"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 148,
+              "frameMs": {
+                "p50": 53.3,
+                "p95": 107.21,
+                "p99": 121.67,
+                "mean": 54.38,
+                "min": 1.7,
+                "max": 125.5
+              },
+              "cpuMs": {
+                "p50": 53,
+                "p95": 105.93,
+                "p99": 110.7,
+                "mean": 53.32,
+                "min": 2.8,
+                "max": 112
+              },
+              "fps": 18.39,
+              "drawCalls": {
+                "min": 224,
+                "median": 228,
+                "max": 236
+              },
+              "triangles": {
+                "min": 70894,
+                "median": 72718,
+                "max": 73142
+              },
+              "textures": 59,
+              "geometries": 1781,
+              "programs": 45,
+              "jsHeapMB": 92.67,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 11.09
+            },
+            "savedP50Ms": 16.08,
+            "savedPct": 23.17,
+            "savedDrawCalls": 11
+          },
+          "bloom": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "bloom"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 117,
+              "frameMs": {
+                "p50": 66.7,
+                "p95": 139.84,
+                "p99": 145.96,
+                "mean": 68.77,
+                "min": 3.4,
+                "max": 160.9
+              },
+              "cpuMs": {
+                "p50": 67,
+                "p95": 135.06,
+                "p99": 140.5,
+                "mean": 68,
+                "min": 4,
+                "max": 145
+              },
+              "fps": 14.54,
+              "drawCalls": {
+                "min": 219,
+                "median": 223,
+                "max": 231
+              },
+              "triangles": {
+                "min": 70889,
+                "median": 72713,
+                "max": 73137
+              },
+              "textures": 54,
+              "geometries": 1781,
+              "programs": 50,
+              "jsHeapMB": 90.69,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 10.15
+            },
+            "savedP50Ms": 2.67,
+            "savedPct": 3.86,
+            "savedDrawCalls": 16
+          },
+          "pointLights": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "pointLights"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 122,
+              "frameMs": {
+                "p50": 62.7,
+                "p95": 136.79,
+                "p99": 143.57,
+                "mean": 65.87,
+                "min": 1.3,
+                "max": 151.6
+              },
+              "cpuMs": {
+                "p50": 63,
+                "p95": 132,
+                "p99": 134.79,
+                "mean": 65.05,
+                "min": 2.8,
+                "max": 156.6
+              },
+              "fps": 15.18,
+              "drawCalls": {
+                "min": 235,
+                "median": 239,
+                "max": 247
+              },
+              "triangles": {
+                "min": 70905,
+                "median": 72729,
+                "max": 73153
+              },
+              "textures": 70,
+              "geometries": 1781,
+              "programs": 55,
+              "jsHeapMB": 92.96,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 9.44
+            },
+            "savedP50Ms": 6.67,
+            "savedPct": 9.62,
+            "savedDrawCalls": 0
+          },
+          "shadows": {
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "shadows"
+              ],
+              "lightDrag": false,
+              "durationMs": 8000,
+              "frames": 111,
+              "frameMs": {
+                "p50": 67.7,
+                "p95": 147.25,
+                "p99": 159.14,
+                "mean": 72.07,
+                "min": 0.6,
+                "max": 199.4
+              },
+              "cpuMs": {
+                "p50": 69.3,
+                "p95": 146.3,
+                "p99": 156.4,
+                "mean": 71.33,
+                "min": 5.3,
+                "max": 214.5
+              },
+              "fps": 13.88,
+              "drawCalls": {
+                "min": 223,
+                "median": 227,
+                "max": 235
+              },
+              "triangles": {
+                "min": 59301,
+                "median": 61125,
+                "max": 61549
+              },
+              "textures": 70,
+              "geometries": 1781,
+              "programs": 57,
+              "jsHeapMB": 75.85,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 12.28
+            },
+            "savedP50Ms": 1.67,
+            "savedPct": 2.41,
+            "savedDrawCalls": 12
+          },
+          "envRebuild": {
+            "note": "Compared against the light-drag run, not the baseline: rebuilds only happen while a light changes.",
+            "reference": {
+              "scene": "shoot",
+              "ablate": [],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 83,
+              "frameMs": {
+                "p50": 96.8,
+                "p95": 131.36,
+                "p99": 136.79,
+                "mean": 94.55,
+                "min": 26.9,
+                "max": 142.2
+              },
+              "cpuMs": {
+                "p50": 10.1,
+                "p95": 15.12,
+                "p99": 16.88,
+                "mean": 10.28,
+                "min": 4.8,
+                "max": 17.7
+              },
+              "fps": 10.58,
+              "drawCalls": {
+                "min": 235,
+                "median": 344,
+                "max": 352
+              },
+              "triangles": {
+                "min": 70905,
+                "median": 91949,
+                "max": 92373
+              },
+              "textures": 73,
+              "geometries": 2018,
+              "programs": 58,
+              "jsHeapMB": 103.39,
+              "envRebuilds": 77,
+              "pageWasHidden": false,
+              "loadAvg1m": 12.64
+            },
+            "run": {
+              "scene": "shoot",
+              "ablate": [
+                "envRebuild"
+              ],
+              "lightDrag": true,
+              "durationMs": 8000,
+              "frames": 99,
+              "frameMs": {
+                "p50": 80.3,
+                "p95": 145.33,
+                "p99": 158.68,
+                "mean": 80.97,
+                "min": 13.8,
+                "max": 172.6
+              },
+              "cpuMs": {
+                "p50": 13.2,
+                "p95": 109.56,
+                "p99": 132.75,
+                "mean": 34.42,
+                "min": 8,
+                "max": 135.4
+              },
+              "fps": 12.35,
+              "drawCalls": {
+                "min": 235,
+                "median": 344,
+                "max": 352
+              },
+              "triangles": {
+                "min": 70905,
+                "median": 91949,
+                "max": 92373
+              },
+              "textures": 70,
+              "geometries": 2350,
+              "programs": 58,
+              "jsHeapMB": 107.44,
+              "envRebuilds": 0,
+              "pageWasHidden": false,
+              "loadAvg1m": 12.57
+            },
+            "savedP50Ms": 16.5,
+            "savedPct": 17.05,
+            "savedP99Ms": -21.89,
+            "dragCostOverBaselineP50Ms": 27.42
+          }
+        },
+        "baselineRepeat": {
+          "scene": "shoot",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 110,
+          "frameMs": {
+            "p50": 69.25,
+            "p95": 147.43,
+            "p99": 159.02,
+            "mean": 73.03,
+            "min": 0.9,
+            "max": 198
+          },
+          "cpuMs": {
+            "p50": 69.95,
+            "p95": 146.18,
+            "p99": 156.67,
+            "mean": 72.15,
+            "min": 6.9,
+            "max": 211.7
+          },
+          "fps": 13.69,
+          "drawCalls": {
+            "min": 235,
+            "median": 239,
+            "max": 247
+          },
+          "triangles": {
+            "min": 70905,
+            "median": 72729,
+            "max": 73153
+          },
+          "textures": 70,
+          "geometries": 2355,
+          "programs": 58,
+          "jsHeapMB": 111.68,
+          "envRebuilds": 0,
+          "pageWasHidden": false,
+          "loadAvg1m": 13.13
+        },
+        "referenceP50Ms": 69.38,
+        "noiseP50Ms": 0.25
+      }
+    }
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import {
@@ -24,6 +24,7 @@ import {
   type Vec3,
 } from "@/studio/lights";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
+import { registerDriver, useAblations } from "@/studio/perf/bridge";
 import { SoftBox } from "@/studio/softbox";
 import { Subject } from "@/studio/bottle";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
@@ -39,6 +40,11 @@ import {
   type CamPose,
   type RoomView,
 } from "@/studio/shots";
+
+// Dev-only measurement tools (PRD-002 R1, R2). The condition is a build-time constant,
+// so production builds drop both imports and never emit the chunks.
+const PerfProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfProbe")) : null;
+const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfOverlay")) : null;
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
 RectAreaLightUniformsLib.init();
@@ -151,6 +157,8 @@ function Stage({
   // Bake what the glossy things reflect: the actual softboxes, backdrop and cards.
   const map = useStudioEnv(lights, backdrop, flags);
   const env = useMemo(() => ({ map, exposure }), [map, exposure]);
+  // Costs the dev perf harness has switched off; always none outside development.
+  const ab = useAblations();
 
   return (
     <EnvContext.Provider value={env}>
@@ -185,7 +193,7 @@ function Stage({
       <Ceiling />
       <SetDressing lights={lights} />
       <Backdrop color={backdrop} />
-      <Subject spin={spin} mirror={quality === "high" && camMode} />
+      <Subject spin={spin} mirror={quality === "high" && camMode && !ab.mirror} />
       {props && <Props />}
       <Flags visible={flags && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
@@ -206,9 +214,15 @@ function Stage({
         />
       ))}
 
+      {PerfProbe && (
+        <Suspense fallback={null}>
+          <PerfProbe />
+        </Suspense>
+      )}
+
       <EffectComposer multisampling={quality === "high" ? 4 : 0}>
-        {camMode ? <DepthOfField focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
-        {quality === "high" ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
+        {camMode && !ab.dof ? <DepthOfField focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
+        {quality === "high" && !ab.bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         {camMode ? <Vignette offset={0.28} darkness={0.55} /> : <></>}
         {camMode ? <Noise opacity={0.045} blendFunction={BlendFunction.SOFT_LIGHT} /> : <></>}
@@ -288,6 +302,36 @@ export default function StudioScene() {
     ro.observe(el);
     setSize({ w: el.clientWidth, h: el.clientHeight });
     return () => ro.disconnect();
+  }, []);
+
+  // Lets the dev perf harness pin a fixed scene state. Nothing registers outside development.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    return registerDriver({
+      apply: (s) => {
+        cancelAnimationFrame(tween.current);
+        poseRef.current = s.pose;
+        setPose(s.pose);
+        setShot(null);
+        setSweep(false);
+        setMode(s.mode);
+        setStart(s.view);
+        setViewKey(s.view.key);
+        setDest(null);
+        setTour(false);
+        setLights(s.lights);
+        setBackdrop(s.backdrop);
+        setFlags(s.flags);
+        setPreset(null);
+        setProps(s.props);
+        setSpin(s.spin);
+        setEv(s.ev);
+        setQuality(s.quality);
+        setDragging(false);
+      },
+      moveLight: (id, x, z) =>
+        setLights((prev) => ({ ...prev, [id]: { ...prev[id], pos: [x, prev[id].pos[1], z] as Vec3 } })),
+    });
   }, []);
 
   const exposure = 2 ** ev;
@@ -650,6 +694,12 @@ export default function StudioScene() {
       )}
 
       <Diagram lights={lights} sel={sel} onSelect={setSel} camMode={camMode} pose={pose} />
+
+      {PerfOverlay && (
+        <Suspense fallback={null}>
+          <PerfOverlay />
+        </Suspense>
+      )}
     </div>
   );
 }

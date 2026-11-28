@@ -46,8 +46,13 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/bottle.tsx` | Bottle and turntable |
 | `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
 | `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
+| `src/studio/perf/bridge.ts` | The only perf module the scene imports: ablation switches (always off outside development) and the driver the scene registers so the harness can pin its state |
+| `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths |
+| `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
+| `src/studio/perf/PerfOverlay.tsx` | Dev only. Stats overlay, toggled with the backtick key |
+| `scripts/perf.mjs` | `npm run perf`: drives Chrome on the real GPU and writes the JSON |
 
-**[planned]** `src/studio/flag.tsx` (flag mesh and drapes), `src/studio/identity.ts` (`GHANA_FLAG` constants), `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets), `src/studio/perf/` (stats overlay and harness).
+**[planned]** `src/studio/flag.tsx` (flag mesh and drapes), `src/studio/identity.ts` (`GHANA_FLAG` constants), `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets).
 
 ## 5. Scene document [planned, ADR-004]
 
@@ -125,9 +130,9 @@ interface Product {
 
 Respect rules: RULES.md §1.5.
 
-## 10. Performance [planned, PRD-002]
+## 10. Performance [measurement built; tiers planned, PRD-002]
 
-Desktop tiers, initial placeholders until Phase 0 measures them:
+Desktop tiers. **Still placeholders:** Phase 0 measured one machine, which is not enough to set them.
 
 | Tier | Device | fps | Draw calls | Triangles | Texture memory |
 | --- | --- | --- | --- | --- | --- |
@@ -136,7 +141,28 @@ Desktop tiers, initial placeholders until Phase 0 measures them:
 | High | discrete GPU | 60 | ≤ 350 | ≤ 1M | ≤ 500 MB |
 | Cinema | any, on demand | none | n/a | n/a | n/a |
 
-Camera-mode-only effects: depth of field, mirror turntable, transmission glass, bloom. Adaptive quality steps resolution first, then effects, then tier, with hysteresis.
+Camera-mode-only effects **[planned]**: depth of field, mirror turntable, transmission glass, bloom. Adaptive quality steps resolution first, then effects, then tier, with hysteresis. Today **[built]** transmission and bloom also run in Studio view.
+
+### 10.1 Measured baseline [built, Phase 0]
+
+Apple M3 MacBook (integrated GPU, 8 GB, 60 Hz), Chrome 158, renderer `ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)`, 2560 × 1600 drawing buffer, development build, Quality High, vsync on, measured 2026-11-28. Details, ablations and caveats are in PRD-002 "Baseline"; raw JSON is in `docs/studio/perf/`.
+
+| Scene | p50 / p95 / p99 frame time (ms) | Mean fps | Draw calls | Triangles | Textures | Geometries |
+| --- | --- | --- | --- | --- | --- | --- |
+| Walk (Wide view) | 33.3 / 34.0 / 50.0 | 29.9 | 508 | 80,295 | 45 | 253 |
+| Set (close view) | 33.3 / 50.0 / 50.3 | 28.5 | 351 | 71,975 | 46 | 265 |
+| Shoot (Camera view, all effects) | 50.0 / 50.8 / 66.6 | 21.2 | 239 | 72,729 | 64 | 256 |
+
+Texture memory in MB is **not measured**. Other device classes are **not measured**. Largest costs by ablation: transmission glass (33–45% of the frame in every scene), the reflection rebuild during a light drag, and depth of field in Shoot (about a quarter).
+
+### 10.2 Measurement tools [built, Phase 0]
+
+- **Overlay.** Development only; the backtick key (`` ` ``) toggles it. Shows fps, frame time, worst frame, main-thread time, draw calls, triangles, textures, geometries, shader programs, JS heap and the GPU renderer string. Counters cover the whole frame, all passes.
+- **`window.__perf`.** Development only. `run({ scene, ablate?, lightDrag?, durationMs?, warmupMs? })` pins the scene state, flies the fixed camera path out and back once unrecorded and once recorded, and resolves with frame-time percentiles and counters. `info()` returns the renderer string and canvas size; `reset()` hands the camera back.
+- **Scenes.** Walk tracks 4.6 m along the front of the room from the Wide view. Set cranes across the set from the Set view. Shoot is Camera view on the hero shot with a 38° azimuth sweep. All use the app's default state.
+- **Ablations.** `transmission`, `mirror`, `dof`, `bloom`, `pointLights`, `shadows`, `envRebuild`. Each is a switch read by the scene that is permanently off outside development.
+- **`npm run perf`.** Runs a vsync pass (baselines) and an uncapped pass (baselines, ablations, light drag), and writes JSON to `perf-results/`. Refuses software GL. Uses the installed Chrome through the DevTools pipe; no added dependency.
+- **Production.** The overlay, the hook and the probe are loaded behind a build-time `NODE_ENV === "development"` check and are not emitted into production builds. Check after `npm run build`: searching `.next` for `__perf` finds nothing.
 
 ## 11. Acceptance tests [planned]
 
@@ -155,7 +181,7 @@ Camera-mode-only effects: depth of field, mirror turntable, transmission glass, 
 8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page.
 
 **Performance**
-9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL.
+9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL. **[built]** `npm run perf`.
 
 **Quality gate (every change)**
 10. `npx tsc --noEmit` and `npm run lint` clean; zero console errors by message type; screenshots of the changed views.

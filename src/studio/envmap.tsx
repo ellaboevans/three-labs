@@ -20,6 +20,7 @@ import {
 import { buildBody, buildPanel, depthFor, diffuserTexture } from "./softboxGeo";
 import { CYC, ROOM } from "./shots";
 import { kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type LightId } from "./lights";
+import { perfCounters, useAblations } from "./perf/bridge";
 
 export interface EnvValue {
   /** The baked reflection map; null for the first frame or two. */
@@ -112,6 +113,8 @@ export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string
   const [env, setEnv] = useState<Texture | null>(null);
   const pmrem = useRef<PMREMGenerator | null>(null);
   const current = useRef<WebGLRenderTarget | null>(null);
+  // Dev perf harness only: keep the existing map instead of rebuilding. Always false otherwise.
+  const frozen = useAblations().envRebuild;
 
   // Anything that changes the reflections.
   const key = JSON.stringify([
@@ -122,7 +125,9 @@ export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string
 
   useEffect(() => {
     // One frame of delay coalesces bursts (dragging a light changes this every pointer move).
+    if (frozen && current.current) return;
     const raf = requestAnimationFrame(() => {
+      if (process.env.NODE_ENV === "development") perfCounters.envRebuilds++;
       pmrem.current ??= new PMREMGenerator(gl);
       const { scene, disposables } = buildEnvScene(lights, backdrop, flags);
       const rt = pmrem.current.fromScene(scene, 0, 0.1, 80, {
@@ -139,7 +144,7 @@ export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string
     return () => cancelAnimationFrame(raf);
     // `key` covers every input that matters; lights/backdrop/flags are read inside.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, gl]);
+  }, [key, gl, frozen]);
 
   useEffect(
     () => () => {

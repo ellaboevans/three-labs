@@ -18,6 +18,7 @@ import { mulberry32 } from "@/dataviz/rng";
 import { Rod } from "./softbox";
 import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";
+import { useAblations } from "./perf/bridge";
 
 /* ------------------------------------------------------------------ */
 /* Procedural textures                                                 */
@@ -243,6 +244,8 @@ function Window({ z, sky, glow }: { z: number; sky: CanvasTexture; glow: Color }
 /* ------------------------------------------------------------------ */
 
 export function Room({ exposure }: { exposure: number }) {
+  // Dev perf harness only: removes the five point lights. Always false otherwise.
+  const noPointLights = useAblations().pointLights;
   const { brickW, brickD, concrete, rough, sky, door, glow } = useMemo(() => {
     const bc = brickCanvas();
     const cc = concreteCanvas();
@@ -352,9 +355,11 @@ export function Room({ exposure }: { exposure: number }) {
         [10, 4.8, 1],
         [10, 4.8, 8.5],
         [0, 4.8, 12],
-      ].map(([x, y, z], i) => (
-        <pointLight key={i} position={[x, y, z]} intensity={26 * exposure} distance={10.5} decay={2} color="#ffe4c4" />
-      ))}
+      ].map(([x, y, z], i) =>
+        noPointLights ? null : (
+          <pointLight key={i} position={[x, y, z]} intensity={26 * exposure} distance={10.5} decay={2} color="#ffe4c4" />
+        ),
+      )}
     </group>
   );
 }

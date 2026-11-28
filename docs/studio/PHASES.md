@@ -1,6 +1,6 @@
 # PHASES — what "finished" means, and the prompt for each
 
-Status: Proposed. **Nothing in this file has been built.** You send one prompt per phase; I do only that phase, then report against its checklist.
+Status: Proposed. **Phase 0 is built and accepted (2026-11-28); nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
 
 ## How this works
 
@@ -62,14 +62,16 @@ When done, report item by item: done and verified / done but not verified / not 
 **Out of scope.** Any optimisation. Any visual change.
 
 **Definition of Done**
-- [ ] Overlay shows every field above and can be toggled; it ships only in development.
-- [ ] `npm run perf` (or equivalent) runs the three scenes and writes a JSON file.
-- [ ] The JSON contains p50/p95/p99 frame time and draw calls, triangles, textures, geometries for each scene.
-- [ ] **At least one run on a real GPU.** I will try a GPU-backed run on your Mac; if I cannot, you run the script on your machine and paste the JSON back. Software-GL runs are labelled and excluded.
-- [ ] Baseline numbers are written into PRD-002 and SPEC §10, replacing placeholders where measured (placeholders stay labelled).
-- [ ] The report names the **top three cost centres** from the data, not from guesses.
+- [x] Overlay shows every field above and can be toggled (backtick key); it ships only in development (checked in a production build).
+- [x] `npm run perf` runs the three scenes and writes a JSON file.
+- [x] The JSON contains p50/p95/p99 frame time and draw calls, triangles, textures, geometries for each scene, plus the GPU renderer string and one-cost-removed ablation runs.
+- [x] **At least one run on a real GPU.** Done on the Apple M3 MacBook. Software GL is detected, labelled and refused.
+- [x] Baseline numbers are written into PRD-002 and SPEC §10. The tier table and texture memory stay labelled as placeholders; two of the three device classes are not measured.
+- [x] The **top three cost centres** from the data: transmission glass, reflection rebuild during a light drag, depth of field (PRD-002 "Where the time goes").
 
-**Needs from you.** Approval to add dev tooling (a browser-automation dev dependency for the harness). Optional: a second, weaker machine to run it on.
+Ticked means built and checked. Accepted by the owner on 2026-11-28.
+
+**Needs from you.** ~~Approval to add dev tooling~~ Not needed: the harness drives the installed Chrome with Node built-ins and adds no dependency. Still wanted: a second, weaker machine to run it on.
 
 **Prompt**
 ```

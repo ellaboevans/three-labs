@@ -13,6 +13,7 @@ import {
   ring,
 } from "./softboxGeo";
 import { kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type Vec3 } from "./lights";
+import { useAblations } from "./perf/bridge";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const KEEP_OUT = 1.9; // radius around the subject (turntable is 1.15) that softboxes can't enter
@@ -61,6 +62,8 @@ export function SoftBox({
   const [w, h] = panelDims(cfg.shape, cfg.size);
   const depth = depthFor(w, h);
   const grab = useRef<{ dx: number; dz: number } | null>(null);
+  // Dev perf harness only: stops the key spot casting. Always false otherwise.
+  const noShadows = useAblations().shadows;
 
   // Orientation: the box always faces the subject.
   const { quaternion, fwd } = useMemo(() => {
@@ -254,7 +257,7 @@ export function SoftBox({
             penumbra={1}
             intensity={cfg.intensity * exposure * 2.2}
             color={color}
-            castShadow
+            castShadow={!noShadows}
             shadow-mapSize={[1024, 1024]}
             shadow-radius={7}
             shadow-blurSamples={16}

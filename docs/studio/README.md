@@ -27,7 +27,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | **Identity** | **The Ghana flag on the studio wall** | Permanent, both moods, back wall left of the cyc (ADR-007, SPEC §9) |
 | Flag details | **Keep** colours `#CF0921 / #FCD20F / #006B3D / #000000`, size 3.0 × 2.0 m, hung **right after Phase 0** | Phase 0b (PHASES.md) |
 | Baking spike | **Approved** | Phase 1b; settles ADR-002 before Phases 2–4 |
-| Building | **Not started.** Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
+| Building | **Phase 0 (Measure) built and accepted (2026-11-28).** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
 
@@ -38,15 +38,21 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Subject | Procedural bottle (lathe, transmission glass), acrylic or mirror turntable |
 | Props | All procedural boxes and cylinders: C-stands, V-flats, cases, tether desk, lounge, paper rolls |
 | Camera | Studio view (orbit, named views, auto tour) and Camera view (6 shots, DOF, viewfinder, PNG capture) |
-| Verified | Types, lint, zero console errors, screenshots in headless **software** GL |
-| **Not** verified | Real-GPU frame rate, draw-call count, memory. We have no measurements at all |
+| Verified | Types, lint, zero console errors, screenshots. **Phase 0 (2026-11-28):** real-GPU frame time, draw calls and triangles on one machine (Apple M3 MacBook) |
+| **Not** verified | Any other machine (integrated-GPU Windows laptop, discrete-GPU desktop), texture memory in MB, load time |
 
-Known cost centres, from how the scene is built (not measured):
+Measured on the M3 MacBook at 2560 × 1600 (full numbers in PRD-002 "Baseline"):
 
-- Every prop is its own mesh with its own material. Draw calls are probably in the hundreds.
-- Several lights are evaluated per pixel on every surface (3 area, 1 spot, 5 point, hemisphere).
-- Glass transmission, the mirror turntable and depth of field each add a render pass in Camera view.
-- The reflection map is rebuilt whenever a light moves.
+- About 30 fps in the Wide and Set views and about 20 fps in Camera view. That is below the placeholder targets.
+- 508 draw calls in the Wide view, 351 in the Set view, 239 in Camera view; 72–80k triangles.
+- The limit is the GPU's per-pixel work. The main thread uses about 3 ms of each frame.
+
+Cost centres, from ablation runs (not guesses):
+
+- Glass transmission is the largest: a third to almost half of every frame, in Studio view as well as Camera view.
+- Rebuilding the reflection map on every frame of a light drag is the largest part of a drag's cost.
+- Depth of field is about a quarter of the Camera-view frame. The five point lights are roughly 10–18%.
+- The mirror turntable, shadows and bloom are small on this machine, which is not what we expected.
 
 ## 3. How far can we go
 

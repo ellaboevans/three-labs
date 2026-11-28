@@ -1,0 +1,319 @@
+"use client";
+
+import { useEffect } from "react";
+import { addAfterEffect, addEffect, useFrame, useThree } from "@react-three/fiber";
+import { REVISION, Vector3, type WebGLRenderer } from "three";
+import { getDriver, perfCounters, setAblations, type AblationKey } from "./bridge";
+import { jsHeapMB, live, percentile, pushFrame } from "./monitor";
+import { ABLATION_KEYS, dragKeyLight, PERF_SCENES, type PerfScene, type PerfSceneKey } from "./scenes";
+
+/**
+ * Development only. Lives inside the canvas and does two jobs:
+ *
+ * 1. samples every frame (interval, main-thread time, renderer counters) for the overlay;
+ * 2. installs `window.__perf`, which pins a fixed scene state, flies a fixed camera
+ *    path and returns frame-time percentiles. `npm run perf` drives it.
+ *
+ * It draws nothing and changes nothing about the picture.
+ */
+
+export interface PerfRunOptions {
+  scene: PerfSceneKey;
+  /** Costs to remove for this run. */
+  ablate?: AblationKey[];
+  /** Move the key light every frame, as a floor drag does (forces reflection rebuilds). */
+  lightDrag?: boolean;
+  durationMs?: number;
+  warmupMs?: number;
+}
+
+interface Spread {
+  p50: number;
+  p95: number;
+  p99: number;
+  mean: number;
+  min: number;
+  max: number;
+}
+
+export interface PerfRunResult {
+  scene: PerfSceneKey;
+  ablate: AblationKey[];
+  lightDrag: boolean;
+  durationMs: number;
+  frames: number;
+  /** Interval between frames, ms. */
+  frameMs: Spread;
+  /** Main-thread time inside each frame, ms. GPU time is not in this number. */
+  cpuMs: Spread;
+  fps: number;
+  /** Per frame, summed over every pass. They vary along the path with culling. */
+  drawCalls: { min: number; median: number; max: number };
+  triangles: { min: number; median: number; max: number };
+  textures: number;
+  geometries: number;
+  programs: number;
+  jsHeapMB: number | null;
+  /** Reflection-map rebuilds during the measured window. */
+  envRebuilds: number;
+  /** True if the page was hidden at any point: the browser throttles hidden pages, so discard the run. */
+  pageWasHidden: boolean;
+}
+
+export interface PerfInfo {
+  renderer: string;
+  vendor: string;
+  webgl: string;
+  three: string;
+  devicePixelRatio: number;
+  rendererPixelRatio: number;
+  drawingBuffer: [number, number];
+  cssSize: [number, number];
+  userAgent: string;
+}
+
+export interface PerfHook {
+  version: 1;
+  scenes: { key: PerfSceneKey; label: string; inactive: AblationKey[] }[];
+  ablations: AblationKey[];
+  info: () => PerfInfo;
+  run: (opts: PerfRunOptions) => Promise<PerfRunResult>;
+  /** Give the camera back and switch every cost back on. */
+  reset: () => void;
+}
+
+declare global {
+  interface Window {
+    __perf?: PerfHook;
+  }
+}
+
+interface Active {
+  scene: PerfScene;
+  phase: "hold" | "warmup" | "measure";
+  t0: number;
+  spanMs: number;
+  /** Progress through the current phase, 0..1. */
+  u: number;
+  lightDrag: boolean;
+  hidden: boolean;
+  finish: (() => void) | null;
+}
+
+// Preallocated: nothing below allocates per frame.
+const MAX_FRAMES = 200_000;
+const dtBuf = new Float64Array(MAX_FRAMES);
+const cpuBuf = new Float64Array(MAX_FRAMES);
+const callBuf = new Uint32Array(MAX_FRAMES);
+const triBuf = new Uint32Array(MAX_FRAMES);
+const rec = { n: 0, pending: false };
+const P = new Vector3();
+const T = new Vector3();
+const drag = { x: 0, z: 0 };
+let active: Active | null = null;
+
+function spread(buf: Float64Array, n: number): Spread {
+  const s = buf.slice(0, n).sort();
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += s[i];
+  return {
+    p50: percentile(s, n, 0.5),
+    p95: percentile(s, n, 0.95),
+    p99: percentile(s, n, 0.99),
+    mean: n ? sum / n : 0,
+    min: n ? s[0] : 0,
+    max: n ? s[n - 1] : 0,
+  };
+}
+function range(buf: Uint32Array, n: number) {
+  const s = buf.slice(0, n).sort();
+  return { min: n ? s[0] : 0, median: Math.round(percentile(s, n, 0.5)), max: n ? s[n - 1] : 0 };
+}
+
+function glStrings(gl: WebGLRenderer) {
+  const ctx = gl.getContext();
+  const ext = ctx.getExtension("WEBGL_debug_renderer_info");
+  return {
+    renderer: String(ctx.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : ctx.RENDERER)),
+    vendor: String(ctx.getParameter(ext ? ext.UNMASKED_VENDOR_WEBGL : ctx.VENDOR)),
+    webgl: String(ctx.getParameter(ctx.VERSION)),
+  };
+}
+
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+function phase(a: Active, name: "warmup" | "measure", ms: number) {
+  return new Promise<void>((resolve) => {
+    a.phase = name;
+    a.t0 = performance.now();
+    a.spanMs = ms;
+    a.finish = () => {
+      a.phase = "hold";
+      a.u = 0;
+      a.finish = null;
+      resolve();
+    };
+  });
+}
+
+async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
+  if (active) throw new Error("__perf: a run is already in progress");
+  const scene = PERF_SCENES.find((s) => s.key === opts.scene);
+  if (!scene) throw new Error(`__perf: unknown scene "${opts.scene}"`);
+  const driver = getDriver();
+  if (!driver) throw new Error("__perf: the studio has not registered its driver");
+  const ablate = opts.ablate ?? [];
+  const durationMs = opts.durationMs ?? 8000;
+  const warmupMs = opts.warmupMs ?? 2000;
+
+  const a: Active = { scene, phase: "hold", t0: 0, spanMs: 0, u: 0, lightDrag: !!opts.lightDrag, hidden: false, finish: null };
+  active = a;
+  try {
+    driver.apply(scene.state);
+    setAblations(Object.fromEntries(ablate.map((k) => [k, true])));
+    // Let the mode switch, shader recompiles and the reflection bake land before any timing.
+    await sleep(600);
+    for (let i = 0; i < 30; i++) await nextFrame();
+    // One unrecorded pass over the whole path, so every view has been drawn once.
+    await phase(a, "warmup", warmupMs);
+    rec.n = 0;
+    rec.pending = false;
+    const rebuilds0 = perfCounters.envRebuilds;
+    await phase(a, "measure", durationMs);
+
+    const n = rec.n;
+    const frameMs = spread(dtBuf, n);
+    const { gl } = scene3();
+    return {
+      scene: scene.key,
+      ablate,
+      lightDrag: a.lightDrag,
+      durationMs,
+      frames: n,
+      frameMs,
+      cpuMs: spread(cpuBuf, n),
+      fps: frameMs.mean ? 1000 / frameMs.mean : 0,
+      drawCalls: range(callBuf, n),
+      triangles: range(triBuf, n),
+      textures: gl.info.memory.textures,
+      geometries: gl.info.memory.geometries,
+      programs: gl.info.programs?.length ?? 0,
+      jsHeapMB: jsHeapMB(),
+      envRebuilds: perfCounters.envRebuilds - rebuilds0,
+      pageWasHidden: a.hidden,
+    };
+  } finally {
+    if (a.lightDrag) driver.apply(scene.state);
+    active = null;
+  }
+}
+
+/** Set by the mounted probe; the hook reads the renderer through it. */
+let scene3: () => { gl: WebGLRenderer } = () => {
+  throw new Error("__perf: probe not mounted");
+};
+
+export default function PerfProbe() {
+  const get = useThree((s) => s.get);
+
+  useEffect(() => {
+    scene3 = get;
+    const info = get().gl.info;
+    const wasAutoReset = info.autoReset;
+    // Count the whole frame. By default three resets its counters on every render call, so
+    // with post-processing they would only ever show the last full-screen pass.
+    info.autoReset = false;
+    live.renderer = glStrings(get().gl).renderer;
+
+    let lastTs = -1;
+    let cpuStart = 0;
+
+    const offBefore = addEffect((ts) => {
+      if (lastTs >= 0) {
+        const dt = ts - lastTs;
+        pushFrame(dt);
+        if (rec.pending) {
+          dtBuf[rec.n++] = dt;
+          rec.pending = false;
+        }
+      }
+      lastTs = ts;
+      const a = active;
+      if (a) {
+        if (document.visibilityState !== "visible") a.hidden = true;
+        if (a.phase !== "hold") {
+          const now = performance.now();
+          if (now - a.t0 >= a.spanMs) a.finish?.();
+          else {
+            a.u = (now - a.t0) / a.spanMs;
+            if (a.lightDrag) {
+              dragKeyLight(a.u, drag);
+              getDriver()?.moveLight("key", drag.x, drag.z);
+            }
+          }
+        }
+      }
+      info.reset();
+      cpuStart = performance.now();
+    });
+
+    const offAfter = addAfterEffect(() => {
+      live.cpuMs = performance.now() - cpuStart;
+      live.calls = info.render.calls;
+      live.triangles = info.render.triangles;
+      live.textures = info.memory.textures;
+      live.geometries = info.memory.geometries;
+      live.programs = info.programs?.length ?? 0;
+      if (active?.phase === "measure" && rec.n < MAX_FRAMES) {
+        cpuBuf[rec.n] = live.cpuMs;
+        callBuf[rec.n] = live.calls;
+        triBuf[rec.n] = live.triangles;
+        rec.pending = true;
+      }
+    });
+
+    const hook: PerfHook = {
+      version: 1,
+      scenes: PERF_SCENES.map((s) => ({ key: s.key, label: s.label, inactive: s.inactive })),
+      ablations: ABLATION_KEYS,
+      info: () => {
+        const { gl } = get();
+        return {
+          ...glStrings(gl),
+          three: REVISION,
+          devicePixelRatio: window.devicePixelRatio,
+          rendererPixelRatio: gl.getPixelRatio(),
+          drawingBuffer: [gl.domElement.width, gl.domElement.height],
+          cssSize: [gl.domElement.clientWidth, gl.domElement.clientHeight],
+          userAgent: navigator.userAgent,
+        };
+      },
+      run,
+      reset: () => {
+        active = null;
+        setAblations({});
+      },
+    };
+    window.__perf = hook;
+
+    return () => {
+      offBefore();
+      offAfter();
+      info.autoReset = wasAutoReset;
+      active = null;
+      setAblations({});
+      if (window.__perf === hook) delete window.__perf;
+    };
+  }, [get]);
+
+  // Fly the fixed path: out and back once per phase. Runs after the studio's own rigs.
+  useFrame((state) => {
+    const a = active;
+    if (!a) return;
+    a.scene.camera(0.5 - 0.5 * Math.cos(a.u * Math.PI * 2), P, T);
+    state.camera.position.copy(P);
+    state.camera.lookAt(T);
+  });
+
+  return null;
+}

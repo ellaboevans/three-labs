@@ -6,7 +6,7 @@ Status: Proposed · Depends on: ADR-001, ADR-002, ADR-003
 
 ## Problem
 
-We render a large scene in the browser, and every feature we have planned (more props, a character, more lights) adds cost. Today we have **zero real measurements**: the only renderer we have run is software GL at about 0.5–1 fps, which says nothing about real hardware. Performance has to become a feature with numbers, not a hope.
+We render a large scene in the browser, and every feature we have planned (more props, a character, more lights) adds cost. Until Phase 0 we had **zero real measurements**: the only renderer we had run was software GL at about 0.5–1 fps, which says nothing about real hardware. Performance has to become a feature with numbers, not a hope. The first real numbers are in "Baseline" below (one machine so far).
 
 ## Goals
 
@@ -22,7 +22,7 @@ We render a large scene in the browser, and every feature we have planned (more 
 
 ## Proposed targets (to be set after Phase 0 baselines)
 
-Starting points only. The sources we found disagree on exact numbers, so these are to be replaced with our own measurements.
+Starting points only, **still placeholders**. The sources we found disagree on exact numbers, so these are to be replaced with our own measurements. Phase 0 measured one machine (see "Baseline" below); that is not enough to set three tiers, so nothing in this table has been changed.
 
 | Tier | Device class | Frame rate | Draw calls | Triangles | Texture memory |
 | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,81 @@ Starting points only. The sources we found disagree on exact numbers, so these a
 
 Load: first interactive under 5 s on a fast connection, under 15 s on slow 4G, with the room shown progressively.
 
+## Baseline (Phase 0, measured 2026-11-28)
+
+First real-hardware numbers. One machine only; the other two device classes in the measurement plan are **not measured**.
+
+**Conditions.** MacBook, Apple M3 (8 cores, 8 GB, integrated GPU, 60 Hz display). GPU renderer string: `ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)`. Chrome 158, three.js r187, development build (`next dev`). Canvas 1280 × 800 CSS px at pixel ratio 2, so a 2560 × 1600 drawing buffer. App defaults: Rembrandt preset, props on, turntable still, 0 EV, Quality High. 8 s measured per run after a 2 s unrecorded pass over the same camera path. Raw files: [`perf/baseline-2026-11-28-apple-m3.json`](./perf/baseline-2026-11-28-apple-m3.json) and [`perf/ablations-2026-11-27-apple-m3.json`](./perf/ablations-2026-11-27-apple-m3.json).
+
+About the two files. The 11-28 file holds the vsync baseline and stable Set and Shoot ablations; it flags itself `unstable` because its two Walk baselines disagree (117 vs 63.8 ms), so its Walk ablations are not used. The 11-27 file is the one run where all three scenes were stable, and is the source of the Walk ablations. It was written by an earlier version of the harness and carries a "CONTENDED" note from a system-load check that turned out to fire on the harness's own load; that check was replaced by the repeated-baseline test. The file is kept as written.
+
+### Frame time and counters (vsync on, as a user sees it)
+
+| Scene | p50 ms | p95 ms | p99 ms | Mean fps | Draw calls, median (min–max) | Triangles, median | Textures | Geometries | Main-thread p50 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Walk (Wide view) | 33.3 | 34.0 | 50.0 | 29.9 | 508 (490–520) | 80,295 | 45 | 253 | 3.5 |
+| Set (close view) | 33.3 | 50.0 | 50.3 | 28.5 | 351 (330–366) | 71,975 | 46 | 265 | 3.0 |
+| Shoot (Camera view, all effects) | 50.0 | 50.8 | 66.6 | 21.2 | 239 (235–247) | 72,729 | 64 | 256 | 2.6 |
+
+How to read it:
+
+- With vsync on, frame time snaps to multiples of 16.7 ms. 33.3 ms is "one frame every two refreshes" (30 fps); 50 ms is every three (20 fps).
+- Draw calls and triangles are per frame and summed over every pass (shadow, transmission, mirror, post), so they are higher than the number of objects on screen. They are exact and repeat run to run.
+- Main-thread time is about 3 ms of each frame. The rest is the GPU. On this machine the limit is per-pixel work, not the number of draw calls.
+- Repeatability: four separate runs from a rested machine gave Walk 33.3–33.5, Set 33.3–33.4 and Shoot 50.0 ms p50.
+- **The machine has a second, slower state.** After several minutes of continuous GPU load the same scenes measured 66.8 / 66.7 / 100 ms p50, about twice as slow, and recovered after four idle minutes. Heat on a fanless laptop is the likely cause; this was not confirmed. Other jobs running on the machine during the session also disturbed some runs.
+
+### Against the placeholder budgets
+
+| Budget | Measured on this machine | Placeholder (High / Medium / Low) | Result |
+| --- | --- | --- | --- |
+| Frame rate | 30 / 28 / 21 fps (Walk / Set / Shoot) | 60 / 60 / 30 fps | Below Medium and High in every scene; Shoot is below Low |
+| Draw calls | 508 / 351 / 239 | ≤ 350 / ≤ 200 / ≤ 120 | Walk is over every tier; Set is just over High |
+| Triangles | 80k / 72k / 73k | ≤ 1M / ≤ 400k / ≤ 250k | Well inside every tier |
+| Texture memory | **not measured** (three.js reports a count, 45–64, not bytes) | ≤ 500 / ≤ 300 / ≤ 200 MB | Unknown; stays a placeholder |
+| p99 no worse than 2× p50 | 1.5× / 1.5× / 1.3× | 2× | Holds, with the vsync snapping caveat above |
+
+Which tier this MacBook should count as (Medium or High) is not decided. The tier table above is unchanged and is still a placeholder.
+
+### Where the time goes (ablation runs)
+
+Each scene was repeated with one cost switched off. These runs use Chrome with its frame-rate limit disabled, so frame time follows cost instead of snapping to the display, and they run in the machine's slower sustained state. Use them to compare costs, not as user-facing frame rates. Each scene's baseline was measured twice per run; a scene only counts as stable when the two agree within 10%.
+
+Saving in p50 frame time when the cost is removed (ms, and share of that scene's frame). Ranges are across stable runs.
+
+| Cost removed | Walk (1 stable run, reference 49 ms, noise ±3.9) | Set (2 stable runs, reference 47–63 ms) | Shoot (3 stable runs, reference 69–85 ms) | Draw calls it accounts for |
+| --- | --- | --- | --- | --- |
+| Transmission glass | 22 ms (45%) | 16–23 ms (35–37%) | 24–28 ms (33–36%) | 237 / 162 / 94 |
+| Reflection rebuild, during a light drag | 28 ms (38% of a drag frame) | 15–21 ms (16–28%) | 17–22 ms (17–22%) | 0 |
+| Depth of field | not active | not active | 16–19 ms (23–27%) | 11 |
+| Five point lights | 9 ms (18%) | 2–8 ms (4–12%) | 7–10 ms (10–13%) | 0 |
+| Bloom | 7 ms (15%) | −1 to 1 ms (noise) | 3–7 ms (4–9%) | 16–19 |
+| Mirror turntable | not active | not active | 1–4 ms (1–6%) | 92 |
+| Shadows (key spot, VSM) | 2 ms (within noise) | −4 to 1 ms (noise) | 2–4 ms (2–5%) | 11–14 |
+
+The reflection rebuild is compared against a simulated light drag, not the idle baseline, because it only runs while a light changes. In that drag the map was rebuilt on nearly every frame (88 rebuilds in 97 frames). Dragging a light costs 26–34 ms per frame more than idle; 15–28 ms of that is the rebuild and the rest is the scene reacting to the moving light.
+
+**Top three cost centres, from the data:**
+
+1. **Transmission glass.** A third to almost half of the frame in every scene, and it re-draws most of the scene (237 of Walk's 508 draw calls). Walk and Set pay it in full today, which is what R5 says should not happen.
+2. **Reflection-map rebuild while dragging a light.** It runs on almost every frame of a drag and is the largest single part of the drag's cost.
+3. **Depth of field** in Shoot: about a quarter of the frame.
+
+The five point lights come next (roughly 10–18% in Walk and Shoot). The mirror turntable, the shadow pass and bloom are small on this machine: each is under 10% and mostly near the noise. That differs from the expectation in "What costs what" above, where the mirror was assumed to be a major cost.
+
+Confidence: the Shoot results repeated in three runs and the Set results in two. Walk's ablations come from a single stable run, so treat its smaller rows (bloom, point lights, shadows) as provisional.
+
+### Not measured
+
+- A Windows laptop with an integrated GPU, and a desktop with a discrete GPU (measurement plan step 3). Low and High tiers stay guesses until then.
+- Texture memory in MB, load times and transfer size.
+- A production build. The hook exists only in development; rendering is the same code, but React runs in development mode.
+- Other pixel ratios through the harness. While taking screenshots at pixel ratio 1 (1280 × 800 buffer) the overlay read 60 fps in both Wide and Camera view. That is an observation, not a harness run, but it fits the per-pixel conclusion above.
+- Browsers other than Chrome.
+
 ## What costs what in this scene
+
+Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
 
 | Feature | Cost | Mitigation |
 | --- | --- | --- |
@@ -50,8 +124,8 @@ Load: first interactive under 5 s on a fast connection, under 15 s on slow 4G, w
 
 ## Requirements
 
-- R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key.
-- R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count.
+- R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key. **Built (Phase 0):** the backtick key (`` ` ``) toggles it; it is absent from production builds.
+- R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count. **Built (Phase 0):** `npm run perf`; it refuses software GL.
 - R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance.
 - R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one.
 - R5. **Mode-aware cost (and product-aware):** Walk mode never pays for DOF, mirror or transmission.
@@ -61,10 +135,19 @@ Load: first interactive under 5 s on a fast connection, under 15 s on slow 4G, w
 
 ## Measurement plan (Phase 0)
 
-1. Add the overlay and a `window.__perf` hook.
-2. Define three scenes: Walk (wide view), Set (close view), Shoot (Camera view with all effects).
-3. Run on: a recent MacBook, a mid Windows laptop with integrated GPU, a desktop with a discrete GPU. Record frame time percentiles (p50, p95, p99), not just averages.
-4. Record the numbers back into this file.
+1. Add the overlay and a `window.__perf` hook. **Done.**
+2. Define three scenes: Walk (wide view), Set (close view), Shoot (Camera view with all effects). **Done** (`src/studio/perf/scenes.ts`).
+3. Run on: a recent MacBook, a mid Windows laptop with integrated GPU, a desktop with a discrete GPU. Record frame time percentiles (p50, p95, p99), not just averages. **MacBook done; the other two are not measured.**
+4. Record the numbers back into this file. **Done for the MacBook** ("Baseline" above).
+
+### How to run it
+
+`npm run perf` on the machine to be measured (it needs Chrome; it starts a dev server if none is running). Leave the Chrome window it opens visible and do nothing else on the machine. It writes a JSON file to `perf-results/` with p50/p95/p99 frame time, draw calls, triangles, textures, geometries and the GPU renderer string, for the three scenes and for each ablation. Runs worth keeping are copied to `docs/studio/perf/`.
+
+- The camera path and scene state are fixed in code, so two runs render the same frames.
+- Ablations remove one cost at a time: transmission, mirror turntable, depth of field, bloom, point lights, shadows, reflection rebuild.
+- The file flags itself `unstable` when a scene's two baselines disagree by more than 10%, and `softwareGL` (and refuses to measure) on SwiftShader or llvmpipe.
+- Start from a rested machine. Laptops slow down under sustained load (see "Baseline").
 
 ## Success measures
 

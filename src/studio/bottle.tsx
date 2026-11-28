@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { CanvasTexture, DoubleSide, LatheGeometry, SRGBColorSpace, Vector2, type Group } from "three";
 import { EnvContext } from "./envmap";
+import { useAblations } from "./perf/bridge";
 
 function labelTexture() {
   const c = document.createElement("canvas");
@@ -63,6 +64,8 @@ export function Bottle() {
   const cap = useMemo(() => new LatheGeometry(CAP.map(([x, y]) => new Vector2(x, y)), 96), []);
   const label = useMemo(() => labelTexture(), []);
   const thetaLength = 2.3;
+  // Dev perf harness only: 0 makes the glass opaque so the transmission pass is skipped. Always 1 otherwise.
+  const transmission = useAblations().transmission ? 0 : 1;
   return (
     <group>
       <mesh geometry={liquid} castShadow>
@@ -78,12 +81,13 @@ export function Bottle() {
       {/* dip tube, visible through the glass and liquid */}
       <mesh position={[0.06, 0.72, 0]}>
         <cylinderGeometry args={[0.011, 0.011, 1.3, 12]} />
-        <meshPhysicalMaterial color="#ffffff" transmission={1} thickness={0.02} ior={1.5} roughness={0.05} envMap={env} envMapIntensity={exposure} />
+        <meshPhysicalMaterial key={transmission} color="#ffffff" transmission={transmission} thickness={0.02} ior={1.5} roughness={0.05} envMap={env} envMapIntensity={exposure} />
       </mesh>
       <mesh geometry={glass}>
         <meshPhysicalMaterial
+          key={transmission}
           color="#ffffff"
-          transmission={1}
+          transmission={transmission}
           thickness={0.35}
           ior={1.5}
           roughness={0}
