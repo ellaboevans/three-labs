@@ -1,6 +1,6 @@
 # ADR-002 — Lighting: a baked room, a few live lights on the set
 
-Status: **Proposed**. The Phase 1b baking spike has reported (2026-11-28) and recommends **script bake**; see "Spike result". Awaiting the owner's acceptance.
+Status: **Accepted** (owner, 2026-11-28): **script bake** of the whole room shell, point lights removed. See "Spike result". Conditions in "Conditions and follow-ups" carry into Phase 4.
 
 ## Context
 
@@ -34,7 +34,7 @@ Recommendation: spike option 1 on the cyc and floor first (option 3), measure th
 
 ## Spike result (Phase 1b, 2026-11-28)
 
-**Recommendation: script bake** (option 1), extended from the cyc and floor to the **whole room shell**, with the five point lights removed. **Not** hybrid as scoped (option 3), and **not** "no lightmaps" (option 2). Proposed until the owner accepts.
+**Recommendation: script bake** (option 1), extended from the cyc and floor to the **whole room shell**, with the five point lights removed. **Not** hybrid as scoped (option 3), and **not** "no lightmaps" (option 2). Accepted by the owner 2026-11-28.
 
 ### What was built (throwaway branch `spike/bake-1b`, not merged)
 
@@ -153,5 +153,5 @@ Users choose a dark or bright studio (PRD-001). That multiplies the baking work,
 
 - Beyond Noir and Daylight, do we also bake blinds-open and blinds-closed, or just two moods?
 - Lightmap vs probe volume for dynamic props that walk through the room (the character)?
-- ~~Which bake route survives the spike (script, in-browser, or none)?~~ *Answered 2026-11-28 by the Phase 1b spike: script bake from code with `ProgressiveLightMap`, covering the room shell (see "Spike result"). Proposed until accepted.*
+- ~~Which bake route survives the spike (script, in-browser, or none)?~~ *Answered 2026-11-28 by the Phase 1b spike: script bake from code with `ProgressiveLightMap`, covering the room shell (see "Spike result"). Accepted 2026-11-28.*
 - The Ghana flag (ADR-007) is a static prop: it can be baked into the room or lit live by its picture light only. Decide after the spike; either way its colours must be checked in both moods.
