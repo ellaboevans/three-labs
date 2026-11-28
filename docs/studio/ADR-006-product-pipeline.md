@@ -1,6 +1,6 @@
 # ADR-006 — Product pipeline: a ladder of fidelity, client-side first
 
-Status: **Proposed**. Presets and Import were built in Phase 2 (2026-11-28, accepted). **Card and Revolve were built in Phase 3 (2026-11-28) and await the owner's acceptance**; see "Phase 3 notes". Relief is not built.
+Status: **Proposed**. Presets and Import were built in Phase 2 (2026-11-28, accepted). Card and Revolve were built in Phase 3 (2026-11-28, accepted); see "Phase 3 notes". Relief is not built.
 
 ## Context
 

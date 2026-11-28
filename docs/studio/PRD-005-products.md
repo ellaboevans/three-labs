@@ -1,6 +1,6 @@
 # PRD-005 — Products: presets and "upload your own"
 
-Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003 · Presets and Import built in Phase 2 (2026-11-28, accepted). **Card and Revolve from a picture built in Phase 3 (2026-11-28), awaiting acceptance.** What was built against each requirement is under "Built so far".
+Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003 · Presets and Import built in Phase 2 (2026-11-28, accepted). Card and Revolve from a picture built in Phase 3 (2026-11-28, accepted). What was built against each requirement is under "Built so far".
 
 ## Problem
 
