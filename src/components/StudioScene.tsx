@@ -25,7 +25,24 @@ import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
 import { GHANA_FLAG_DESCRIPTION, US_FLAG_DESCRIPTION } from "@/studio/identity";
 import { SoftBox } from "@/studio/softbox";
-import { Subject } from "@/studio/bottle";
+import { Subject } from "@/studio/subject";
+import {
+  BOTTLE_LIQUIDS,
+  BOTTLE_TINTS,
+  frameOf,
+  GEMS,
+  importMaxHeightCm,
+  PRESET_IDS,
+  PRESET_NAMES,
+  productOf,
+  RING_METALS,
+  RUNG_INFO,
+  WATCH_DIALS,
+  WATCH_METALS,
+  WATCH_STRAPS,
+} from "@/studio/products/catalog";
+import { useImportedModel } from "@/studio/products/Imported";
+import { importFile, pruneImports } from "@/studio/products/importModel";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
 import { Ceiling, Room, SetDressing } from "@/studio/room";
 import {
@@ -162,7 +179,16 @@ function Stage({
   const { focal, aperture } = pose;
   const vfov = (2 * Math.atan(12 / focal) * 180) / Math.PI; // 24 mm sensor height
   // focus on the front of the label (about a bottle radius toward the camera), not the bottle's axis
-  const focusDist = focusDistance(pose);
+  const subject = doc.subject;
+  const productFrame = frameOf(productOf(subject));
+  const focusDist = focusDistance(pose, productFrame.focus);
+  // An import appears a moment after it is chosen; the baked contact shadow must wait for it.
+  const imported = useImportedModel(subject.id === "import" ? subject.import : null);
+  const shadowKey = `${subject.id}:${subject.import?.key ?? ""}:${subject.import?.heightCm ?? ""}:${imported?.status ?? ""}`;
+  // Re-bake without re-creating: the contact shadow draws while it has drawn fewer than `frames`
+  // frames, so one more allowed frame is one more bake. (Re-mounting it leaked its buffers: 4.3 MB a switch.)
+  const [shadowBake, setShadowBake] = useState({ key: shadowKey, frames: 1 });
+  if (shadowBake.key !== shadowKey) setShadowBake({ key: shadowKey, frames: shadowBake.frames + 1 });
   const bokeh = clamp((16 * (focal / 50)) / aperture, 0, 16);
   const focusRange = 0.5 + aperture * 0.22;
 
@@ -217,12 +243,12 @@ function Stage({
       <Ceiling />
       <SetDressing lights={lights} />
       <Backdrop color={doc.backdrop.color} />
-      <Subject spin={doc.subject.spin} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
+      <Subject subject={subject} spin={subject.spin} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
       {doc.set.props && <Props />}
       <Flags visible={doc.set.cards && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
-      {/* baked once: the subject and props are static, and re-rendering this every frame is wasted work */}
-      <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={1} />
+      {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}
+      <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={shadowBake.frames} />
 
       {LIGHT_IDS.map((id) => (
         <SoftBox
@@ -282,6 +308,45 @@ function Slider({
         className="mt-1 w-full accent-white"
       />
     </label>
+  );
+}
+
+/** A row of colour swatches. */
+function Swatches({ label, options, value, onPick }: { label: string; options: { name: string; color: string }[]; value: string; onPick: (color: string) => void }) {
+  return (
+    <div className="text-[11px] text-white/60">
+      {label}
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {options.map((o) => (
+          <button
+            key={o.name}
+            type="button"
+            title={o.name}
+            aria-label={`${label}: ${o.name}`}
+            aria-pressed={value === o.color}
+            onClick={() => onPick(o.color)}
+            className={`h-5 w-5 rounded-full border-2 ${value === o.color ? "border-white" : "border-white/15"}`}
+            style={{ background: o.color }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A row of named options. */
+function Choice<T extends string>({ label, options, value, onPick }: { label: string; options: readonly T[]; value: T; onPick: (v: T) => void }) {
+  return (
+    <div className="text-[11px] text-white/60">
+      {label}
+      <div className="mt-1 flex gap-1 rounded-xl bg-white/5 p-1">
+        {options.map((o) => (
+          <button key={o} type="button" aria-pressed={value === o} onClick={() => onPick(o)} className={`${pill(value === o)} flex-1 capitalize`}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -373,8 +438,27 @@ export default function StudioScene() {
     if (cmd.type === "goShot" || cmd.type === "setPose") setSweep(false);
     if (cmd.type === "setView") setTour(false);
     store.dispatch(cmd);
-    follow(before, cmd.type === "goShot");
+    follow(before, cmd.type === "goShot" || cmd.type === "setProduct" || cmd.type === "setImport");
   };
+
+  // Importing a model: local only (PRD-005 R8, R9). Ephemeral UI state; the result is a command.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState<{ busy: boolean; error: string | null; notes: string[] }>({ busy: false, error: null, notes: [] });
+  const [dropping, setDropping] = useState(false);
+  const onFile = async (file: File | undefined | null) => {
+    if (!file || importing.busy) return;
+    setImporting({ busy: true, error: null, notes: [] });
+    const r = await importFile(file);
+    if (r.ok) {
+      act({ type: "setImport", ref: r.ref });
+      setImporting({ busy: false, error: null, notes: r.notes });
+    } else setImporting({ busy: false, error: r.error, notes: [] });
+  };
+  // Stored imports the setup no longer refers to are removed when the studio opens.
+  useEffect(() => {
+    const im = store.get().history.present.subject.import;
+    void pruneImports(im ? [im.key] : []);
+  }, [store]);
   const undo = () => {
     const before = store.get().history.present;
     setSweep(false);
@@ -552,6 +636,9 @@ export default function StudioScene() {
     setTimeout(() => setFlash(false), 140);
   };
 
+  const subject = doc.subject;
+  const product = productOf(subject);
+  const importEntry = useImportedModel(subject.import);
   const L = lights[sel];
   const canUndo = st.history.past.length > 0;
   const canRedo = st.history.future.length > 0;
@@ -562,7 +649,24 @@ export default function StudioScene() {
       : `${TIERS[rung.tier].label} at ${rung.dpr}× resolution.`;
 
   return (
-    <div ref={box} className="relative h-screen w-full overflow-hidden bg-neutral-950 text-white">
+    <div
+      ref={box}
+      className="relative h-screen w-full overflow-hidden bg-neutral-950 text-white"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDropping(false);
+        void onFile(e.dataTransfer.files[0]);
+      }}
+    >
       <Canvas
         frameloop="demand"
         shadows="variance"
@@ -628,7 +732,7 @@ export default function StudioScene() {
             <p className="mt-1 text-xs text-white/50">
               {camMode
                 ? "Looking through the camera. Set the shot, then capture."
-                : "Walk the studio. Drag a softbox on the floor to light the bottle."}
+                : `Walk the studio. Drag a softbox on the floor to light the ${product.rung === "import" ? "model" : product.name.toLowerCase()}.`}
             </p>
           </div>
           <button
@@ -651,6 +755,98 @@ export default function StudioScene() {
           <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} flex-1`}>Studio view</button>
           <button onClick={() => act({ type: "setMode", mode: "camera" })} className={`${pill(camMode)} flex-1`}>Camera view</button>
         </div>
+
+        <section className="space-y-2" aria-label="Product">
+          <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Product</h2>
+          <div className="flex flex-wrap gap-1">
+            {PRESET_IDS.map((id) => (
+              <button key={id} onClick={() => act({ type: "setProduct", id })} aria-pressed={subject.id === id} className={`${pill(subject.id === id)} border border-white/10`}>
+                {PRESET_NAMES[id]}
+              </button>
+            ))}
+            {subject.import && (
+              <button
+                onClick={() => act({ type: "setProduct", id: "import" })}
+                aria-pressed={subject.id === "import"}
+                title={subject.import.name}
+                className={`${pill(subject.id === "import")} max-w-[9rem] truncate border border-white/10`}
+              >
+                {subject.import.name}
+              </button>
+            )}
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={importing.busy} className={`${pill(false)} border border-dashed border-white/25 disabled:opacity-40`}>
+              {importing.busy ? "Checking…" : "Import 3D model…"}
+            </button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+            className="hidden"
+            aria-label="Import a .glb or .gltf model from this device"
+            onChange={(e) => {
+              void onFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <p className="text-[11px] leading-snug text-white/50">
+            <span className="mr-1.5 rounded border border-white/25 px-1 py-px text-[10px] uppercase tracking-wider text-white/75">{RUNG_INFO[product.rung].label}</span>
+            {RUNG_INFO[product.rung].limits} Real height: {product.heightCm.toFixed(1)} cm.
+          </p>
+          {product.credit && <p className="rounded-lg border border-white/10 bg-white/5 p-2 text-[11px] leading-snug text-white/75">{product.credit}</p>}
+
+          {subject.id === "bottle" && (
+            <div className="space-y-2">
+              <Slider label="Height" value={subject.bottle.heightCm} min={10.5} max={15} step={0.1} onChange={(v) => act({ type: "setBottle", patch: { heightCm: v } })} fmt={(v) => `${v.toFixed(1)} cm`} />
+              <Slider label="Shoulder" value={subject.bottle.shoulder} min={0} max={1} step={0.05} onChange={(v) => act({ type: "setBottle", patch: { shoulder: v } })} fmt={(v) => (v < 0.35 ? "sloping" : v > 0.65 ? "square" : "classic")} />
+              <Swatches label="Liquid" options={BOTTLE_LIQUIDS} value={subject.bottle.liquid} onPick={(c) => act({ type: "setBottle", patch: { liquid: c } })} />
+              <Swatches label="Glass tint (seen in Camera view)" options={BOTTLE_TINTS} value={subject.bottle.tint} onPick={(c) => act({ type: "setBottle", patch: { tint: c } })} />
+            </div>
+          )}
+          {subject.id === "watch" && (
+            <div className="space-y-2">
+              <Choice label="Case" options={WATCH_METALS} value={subject.watch.metal} onPick={(m) => act({ type: "setWatch", patch: { metal: m } })} />
+              <Swatches label="Dial" options={WATCH_DIALS} value={subject.watch.dial} onPick={(c) => act({ type: "setWatch", patch: { dial: c } })} />
+              <Swatches label="Strap" options={WATCH_STRAPS} value={subject.watch.strap} onPick={(c) => act({ type: "setWatch", patch: { strap: c } })} />
+            </div>
+          )}
+          {subject.id === "ring" && (
+            <div className="space-y-2">
+              <Choice label="Metal" options={RING_METALS} value={subject.ring.metal} onPick={(m) => act({ type: "setRing", patch: { metal: m } })} />
+              <Choice label="Stone" options={GEMS} value={subject.ring.gem} onPick={(g) => act({ type: "setRing", patch: { gem: g } })} />
+            </div>
+          )}
+          {subject.id === "import" && subject.import && (
+            <Slider
+              label="Real height"
+              value={subject.import.heightCm}
+              min={0.2}
+              max={importMaxHeightCm(subject.import.aspect)}
+              step={0.1}
+              onChange={(v) => act({ type: "setImportHeight", heightCm: v })}
+              fmt={(v) => `${v.toFixed(1)} cm`}
+            />
+          )}
+          {importing.error && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
+              <span className="flex-1">Not imported. {importing.error}</span>
+              <button type="button" onClick={() => setImporting({ busy: false, error: null, notes: [] })} className="shrink-0 text-red-100/70 hover:text-red-50" aria-label="Dismiss import message">
+                ✕
+              </button>
+            </div>
+          )}
+          {subject.id === "import" && importEntry?.status === "missing" && (
+            <p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">{importEntry.error}</p>
+          )}
+          {subject.id === "import" && importing.notes.length > 0 && (
+            <ul role="status" className="list-disc space-y-0.5 pl-4 text-[11px] leading-snug text-white/50">
+              {importing.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-[11px] leading-snug text-white/35">Models you import stay on this device. Drop a .glb or .gltf anywhere on the studio.</p>
+        </section>
 
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Lighting setup</h2>
@@ -755,7 +951,7 @@ export default function StudioScene() {
             </p>
             <Slider label="Angle around the set" value={pose.az} min={-95} max={95} step={1} onChange={(v) => act({ type: "setPose", patch: { az: v } })} fmt={(v) => `${v.toFixed(0)}°`} />
             <Slider label="Lens height" value={pose.h} min={0.2} max={4.4} step={0.05} onChange={(v) => act({ type: "setPose", patch: { h: v } })} fmt={(v) => `${v.toFixed(2)} m`} />
-            <Slider label="Distance" value={pose.dist} min={0.4} max={9} step={0.1} onChange={(v) => act({ type: "setPose", patch: { dist: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
+            <Slider label="Distance" value={pose.dist} min={0.1} max={9} step={0.1} onChange={(v) => act({ type: "setPose", patch: { dist: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
             <label className="flex items-center justify-between text-[11px] text-white/70">
               Slow sweep
               <input type="checkbox" checked={sweep} onChange={(e) => toggleSweep(e.target.checked)} className="accent-white" />
@@ -825,7 +1021,11 @@ export default function StudioScene() {
         </section>
 
         <p className="border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
-          Procedural bottle and set. The brand on the label is made up.
+          {subject.id === "bottle"
+            ? "Procedural bottle and set. The brand on the label is made up."
+            : subject.id === "import"
+              ? "Your model on a procedural set. It never leaves this device."
+              : `Procedural ${product.name.toLowerCase()} and set.`}
           <span className="sr-only">
             {" "}On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}. On the right wall: {US_FLAG_DESCRIPTION}.
           </span>
@@ -839,6 +1039,18 @@ export default function StudioScene() {
         >
           Capture PNG
         </button>
+      )}
+
+      {/* the product's credit stays on screen with it, whether or not the panel is open */}
+      {product.credit && (
+        <p className="pointer-events-none absolute left-1/2 top-3 max-w-[60vw] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-center text-[11px] text-white/75 backdrop-blur">
+          {product.credit}
+        </p>
+      )}
+      {dropping && (
+        <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-white/50 bg-black/50 text-sm text-white/90">
+          Drop a .glb or .gltf to put it on the turntable. It stays on this device.
+        </div>
       )}
 
       {!panelOpen && (
@@ -857,7 +1069,7 @@ export default function StudioScene() {
         </button>
       )}
 
-      <Diagram lights={lights} sel={sel} onSelect={setSel} camMode={camMode} pose={pose} />
+      <Diagram lights={lights} sel={sel} onSelect={setSel} camMode={camMode} pose={pose} productRadius={frameOf(product).radius} />
 
       {PerfOverlay && (
         <Suspense fallback={null}>
@@ -870,13 +1082,14 @@ export default function StudioScene() {
 
 /* Top-down floor plan of the whole studio, the kind photographers sketch. */
 function Diagram({
-  lights, sel, onSelect, camMode, pose,
+  lights, sel, onSelect, camMode, pose, productRadius,
 }: {
   lights: Record<LightId, LightCfg>;
   sel: LightId;
   onSelect: (id: LightId) => void;
   camMode: boolean;
   pose: CamPose;
+  productRadius: number;
 }) {
   const S = 200;
   const s = S / 26; // px per world unit: the room is 24 m wide
@@ -899,7 +1112,7 @@ function Diagram({
         <rect x={X(-4.5)} y={Z(-3)} width={9 * s} height={12 * s} fill={`#ffffff10`} stroke="#ffffff25" />
         <text x={X(-4.3)} y={Z(-3) + 9} fontSize="8" fill="#ffffff66">cyc</text>
         <circle cx={X(0)} cy={Z(0)} r={1.15 * s} fill="none" stroke="#ffffff33" />
-        <circle cx={X(0)} cy={Z(0)} r={0.47 * s} fill="#ffffff55" />
+        <circle cx={X(0)} cy={Z(0)} r={Math.max(0.12, productRadius) * s} fill="#ffffff55" />
         <g transform={`translate(${X(cx)}, ${Z(cz)}) rotate(${-pose.az})`} opacity={camMode ? 1 : 0.6}>
           <path d={`M0 0 L${-Math.tan(hfov / 2) * reach} ${-reach} L${Math.tan(hfov / 2) * reach} ${-reach} Z`} fill="#ffffff" fillOpacity={0.07} />
           <path d="M0 -6 L6 5 L-6 5 Z" fill="#ffffff" />

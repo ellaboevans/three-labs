@@ -35,6 +35,12 @@ Phase 1 also found, by counting WebGL allocations, that GPU memory was 768 MB in
 8. **Memory.** The canvas has no antialiasing of its own (post-processing renders off-screen with its own MSAA, so canvas MSAA buffers were unused). Both cameras stay mounted: three.js keeps one transmission buffer per camera object and never frees it, so re-creating the camera on each mode switch leaked about 515 MB per round trip at 2×.
 9. **Static props are merged by material** (`src/studio/batch.tsx`): the room shell, ceiling and set dressing go from 272 meshes to 73 draw calls. Instancing is not used: nothing static repeats with a changing transform, and merging gives the same saving.
 
+## Correction (Phase 2, 2026-11-28): a tier change could leave the canvas black
+
+Found while testing imports: picking High from Medium or Low, going back down, or Auto stepping between tiers on its own, could leave the canvas black until something else moved. Cause: the canvas renders on demand, and applying a new pixel ratio resizes the drawing buffer, which clears it, after the last frame had been drawn; nothing asked for another. Phase 1's checks went through the perf harness, which keeps frames coming, so it did not show. Confirmed on the Phase 1 code before any Phase 2 change.
+
+Fix: `QualityDirector` asks for three frames whenever the applied pixel ratio or the MSAA sample count changes (three, so the rebuilt effects chain is in place). Checked with the canvas idle: Low → High → Medium → Cinema → Auto, then a product change, each showing the picture. Idle still renders 0 frames per second. RULES 23 now says so.
+
 ## Consequences
 
 - Medium meets the placeholder Medium budget for draw calls, triangles and GPU memory in all three Phase 0 scenes (PRD-002). Its frame-rate target is not yet verified on a quiet machine.

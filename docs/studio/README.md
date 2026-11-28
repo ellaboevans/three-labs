@@ -20,7 +20,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Watch | A **fan tribute** to a Ghanaian heritage brand, with no relationship with the brand | Generic parametric watch, no logo or trademark, clear unofficial label (PRD-005) |
 | Background removal | Start with transparent PNGs, a manual brush and simple tools; no learned model | No licence risk. Learned model only if we later confirm a safe licence (ADR-006) |
 | Mood | **Picked once on entry** (Noir or Daylight) | Only one lightmap set loads, no live switching cost (ADR-002) |
-| Modelling | **Everything procedural for now**; no Blender work | Props and presets built in code; baking needs a code-based route (ADR-002 open question) |
+| Modelling | **Everything procedural for now**; no Blender work | Props and presets built in code; baking needs a code-based route (ADR-002: script bake, accepted) |
 | Test images | **Renders captured from the studio itself** first | Exact alpha; tests the geometry steps cleanly (ADR-006) |
 | Watch credit | **Named, small, clearly unofficial** | "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." (PRD-005) |
 | Start | **Phase 0 (measure), then Phase 1 (fast)** | No new features before real numbers exist |
@@ -40,7 +40,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | --- | --- |
 | Room | 24 × 16 × 7 m warehouse: brick, concrete, windows, roll-up door, ceiling grid, cyc wall |
 | Lighting | 3 `RectAreaLight` softboxes, 1 shadow spotlight, 1 hemisphere light, 5 point lights, plus a PMREM reflection map rebuilt from the real setup |
-| Subject | Procedural bottle (lathe, transmission glass in Camera view, a cheap stand-in glass in Studio view), acrylic or mirror turntable |
+| Subject | **Since Phase 2 (2026-11-28):** a choice of three procedural presets (parametric bottle, watch, ring with a gem material) or the user's own imported `.glb`, all at one real-world scale on the acrylic or mirror turntable. The bottle has transmission glass in Camera view and a cheap stand-in in Studio view |
 | Props | All procedural boxes and cylinders: C-stands, V-flats, cases, tether desk, lounge, paper rolls |
 | Camera | Studio view (orbit, named views, auto tour) and Camera view (6 shots, DOF, viewfinder, PNG capture) |
 | Verified | Types, lint, unit tests, zero console errors, screenshots. **Phase 0 (2026-11-28):** real-GPU frame time, draw calls and triangles on one machine (Apple M3 MacBook). **Phase 1 (2026-11-28):** before/after draw calls, triangles and GPU memory (allocation ledger), idle rate, reflection rebuilds, Auto log, save/load |
@@ -105,7 +105,7 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **0b Flag** | Hang the Ghana flag (ADR-007) | Flag on the wall, tested, cost recorded |
 | **1 Fast and foundations** | Merge static props, quality tiers, adaptive resolution; move state into the scene document (ADR-004) | Target frame rate on a mid laptop; a setup saves and reloads |
 | **1b Baking spike** | Decide how to light a code-built room (ADR-002) | Numbers, recommendation, ADR-002 updated |
-| **2 Products v1** | Product abstraction, material library, **Bottle, Watch and Jewellery as parametric presets**, GLB import with validation | Switch between the three presets; a test GLB imports cleanly; each holds the budget. |
+| **2 Products v1** | Product abstraction, material library, **Bottle, Watch and Jewellery as parametric presets**, GLB import with validation | Switch between the three presets; a test GLB imports cleanly; each holds the budget. **Built 2026-11-28, awaiting acceptance** (PHASES "Phase 2"; numbers in PRD-002 "Phase 2 results") |
 | **3 Your product** | PNG upload: cut-out, **Card and Revolve**, material picker, scale | A round product photo becomes a shootable object in under a minute |
 | **4 Real room** | Room lit in two moods (**Noir, Daylight**), picked once on entry; compression; **procedural props, no Blender** | User picks a mood at the door; same or better look at lower cost |
 | **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup |

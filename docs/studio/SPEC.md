@@ -44,7 +44,16 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
 | `src/studio/softbox.tsx`, `softboxGeo.ts` | Softbox model, stand, drag, geometry |
 | `src/studio/envmap.tsx` | Baked reflection map from the live setup |
-| `src/studio/bottle.tsx` | Bottle and turntable |
+| `src/studio/subject.tsx` | The turntable, and whichever product stands on it |
+| `src/studio/products/catalog.ts` | The `Product` abstraction, `SET_SCALE`, each preset's parameters and limits, `productOf`, `frameOf`, `shotPose`, import scale sanity. Plain data and pure functions, unit-tested |
+| `src/studio/products/credit.ts` | The watch's tribute credit. The only place the brand is named |
+| `src/studio/products/shapes.ts`, `gemGeometry.ts` | The presets' shapes as plain numbers: bottle profile, watch hand angles and strap, ring dimensions, the round brilliant cut. Unit-tested |
+| `src/studio/products/Bottle.tsx`, `Watch.tsx`, `Ring.tsx` | The three presets |
+| `src/studio/products/glbValidate.ts` | Checks an imported file's bytes before anything is loaded. Pure, unit-tested |
+| `src/studio/products/importModel.ts`, `Imported.tsx` | The import: load with outside addresses blocked, clean, measure, store in IndexedDB; the imported model on the turntable |
+| `src/studio/products/ProductView.tsx` | Draws the product the document names |
+| `src/studio/materials.ts`, `materialsLib.tsx` | The shared material library: numbers, and the components that apply them |
+| `src/studio/products/products.test.ts`, `glbValidate.test.ts` | Product, shot, shape, gem, credit and import-validation tests |
 | `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
 | `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
 | `src/studio/identity.ts` | `GHANA_FLAG` and `US_FLAG` colour constants, both flags' accessible descriptions, and the studio sign text (`STUDIO_SIGN`). The only place the flags' colours are written |
@@ -62,19 +71,25 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/perf/PerfOverlay.tsx` | Dev only. Stats overlay, toggled with the backtick key |
 | `scripts/perf.mjs` | `npm run perf`: drives Chrome on the real GPU and writes the JSON |
 
-**[planned]** `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets).
 
 ## 5. Scene document [built, Phase 1; ADR-004]
 
-Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). Version 1, as built:
+Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). **Version 2** (Phase 2 added the product; a saved version 1 setup is upgraded on load, not rejected), as built:
 
 ```ts
 interface StudioDoc {
-  v: 1;
+  v: 2;
   mood: "noir";                                          // Daylight does not exist yet
   identity: { flag: { country: "GH"; visible: true } };  // always, ADR-007
   backdrop: { color: string; kind: "cyc" };              // "#rrggbb"
-  subject: { id: "bottle"; spin: boolean };              // products come in Phase 2
+  subject: {                                             // the product on the turntable (§8)
+    id: "bottle" | "watch" | "ring" | "import";
+    spin: boolean;
+    bottle: { heightCm; shoulder; tint; liquid };        // every preset keeps its parameters
+    watch: { metal: "steel" | "gold" | "black"; dial; strap };
+    ring: { metal: "gold" | "platinum" | "rose"; gem: "diamond" | "ruby" | "emerald" | "sapphire" };
+    import: { key; name; heightCm; aspect } | null;      // a reference; the file is in IndexedDB
+  };
   lights: Record<"key" | "fill" | "rim", { pos: [x, y, z]; intensity; temp; size; shape; on }>;
   preset: string | null;                                 // the preset the lights still match
   set: { props: boolean; cards: boolean };               // props on/off, black cards
@@ -83,9 +98,9 @@ interface StudioDoc {
 }
 ```
 
-*Changed 2026-11-28 from the planned shape:* `product`, `props: PropInstance[]` and `shots: SavedShot[]` are not in v1 because none of them exist yet (Phase 2 onwards); `subject`, `set` and `preset` hold what does. A light's name and colour coding are constants, not document fields.
+*Changed 2026-11-28 from the planned shape:* `props: PropInstance[]` and `shots: SavedShot[]` are not in the document because neither exists yet; `subject`, `set` and `preset` hold what does. *Changed 2026-11-28 (Phase 2):* `subject` carries the product and its parameters, and the version is 2. A light's name and colour coding are constants, not document fields.
 
-- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
+- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
 - **Undo and redo.** Whole-document history, 100 steps. Consecutive slider changes to the same control within 1 s are one step. Quality is a device setting: not an undo step, and undo keeps the current choice. Keys: ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y. "Reset setup" is itself undoable.
 - **Drags.** While a light is dragged, its position is a preview drawn on top of the document; release commits one `moveLight` (one undo step).
 - **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file, share links.
@@ -95,8 +110,8 @@ interface StudioDoc {
 
 - Shooting camera: `CamPose { az, h, dist, focal, aperture, ty }`. Position `(sin az · dist, h, cos az · dist)`, looking at `(0, ty, 0)`.
 - Field of view from focal length on a 24 mm sensor height: `fov = 2·atan(12 / focal)`.
-- Focus distance: camera-to-target distance minus 0.45 m (the bottle's near face).
-- Shots: Hero 3/4, Front, Low hero, High 45°, Label macro, Overhead. Poses glide over about 0.95 s with a shortest-path azimuth.
+- Focus distance: camera-to-target distance minus the product's `focusCm` at the set's scale (0.45 for the bottle: its near face).
+- Shots: Hero 3/4, Front, Low hero, High 45°, Label macro, Overhead. Poses glide over about 0.95 s with a shortest-path azimuth. **[built, Phase 2]** The poses in `SHOTS` are for the reference bottle; `shotPose` re-composes each for the product on the turntable (scaled to its size; the macro aims at its detail). Distance now goes down to 0.1.
 - Studio views: Wide, Set, Tether, Plan, and an auto tour; the camera is clamped inside the room.
 
 ## 7. Lighting [built; planned changes in ADR-002]
@@ -108,28 +123,51 @@ interface StudioDoc {
 - Exposure: `2^EV` scale applied to light and reflection intensities.
 - **[planned]** Two baked moods, Noir and Daylight, picked once on entry; one loaded per session.
 
-## 8. Products [planned, PRD-005, ADR-006]
+## 8. Products [presets and Import built, Phase 2; the rest planned; PRD-005, ADR-006]
+
+**[built, Phase 2]** Every product is described the same way (`src/studio/products/catalog.ts`, `productOf`):
 
 ```ts
 interface Product {
-  id: string;
+  id: "bottle" | "watch" | "ring" | "import";
   name: string;
-  rung: "preset" | "card" | "revolve" | "relief" | "import";
-  geometry: ...;               // built from code, or a validated GLB
-  materials: MaterialClass[];  // glass | metal | plastic | matte | paper | fabric | gem
-  heightCm: number;
+  rung: "preset" | "card" | "revolve" | "relief" | "import";   // only preset and import exist
+  geometry: "procedural" | "glb";                             // built from code, or a validated GLB
+  materials: MaterialClass[];   // glass | metal | plastic | matte | paper | fabric | gem
+  heightCm: number;             // real height
   pivot: "base";
-  collision: ...;
+  collision: { shape: "cylinder"; radiusCm: number; heightCm: number };
   category: "round" | "flat" | "tall" | "small";
-  credit?: string;             // e.g. the watch tribute credit
+  detailCm: number;             // what a macro looks at: height above the base,
+  detailSizeCm: number;         //   its size,
+  detailElevation: number;      //   and the angle it is best seen from (degrees above level)
+  focusCm: number;              // how far in front of the turntable's axis the camera focuses
+  credit?: string;              // the watch's tribute credit
 }
 ```
 
-- **Presets (procedural):** Bottle (exists, becomes parametric), Watch (case, bezel, crown, dial, hands at 10:10, strap), Jewellery (ring: band, setting, gem; gem needs a dedicated material).
-- **Rungs built in order:** presets and import, Card, Revolve, then Relief.
+- **Scale.** Products are in real centimetres. The set draws all of them at one magnification, `SET_SCALE` = 16 (`cmToSet`), so they are the right size relative to each other; the set as a whole is 16 times life size, as it always was (ADR-006 "Phase 2 notes"). The turntable's top is at y = 0.08 and its radius is 1.15 (7.2 cm of product).
+- **Presets (procedural):**
+
+| Preset | Real size | Parameters (in the scene document) | Draw calls | Triangles |
+| --- | --- | --- | --- | --- |
+| Bottle | 11.4 cm (10.5–15) | height, shoulder (sloping to square), glass tint, liquid colour. The label is the made-up "AURÉ" | 4 | 7,104 |
+| Watch | 6.5 cm standing on its strap; 40 mm case | case metal (steel, gold, black), dial colour, strap colour. Case, bezel, crown, dial, hands at 10:10:35, hour markers, minute track, one-piece strap with buckle. **No logo, no dial artwork, no writing** | 6 | 5,468 |
+| Jewellery | 2.55 cm; band 17.4 mm inside; 6.5 mm stone | metal (gold, platinum, rose), stone (diamond, ruby, emerald, sapphire). Band, six-prong setting, round brilliant | 3 | 8,382 |
+
+  Triangles are counted from the geometry (one pass; a frame draws shadow casters more than once). The bottle's default shape is exactly the bottle the studio had before (tested).
+- **The watch's credit** is `WATCH_TRIBUTE_CREDIT` in `products/credit.ts`: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." That file is the only place in the code that names the brand (a test enforces it). It is shown in the panel's Product section and stays on screen above the picture whenever the watch is on the turntable.
+- **Material library** (`materials.ts`, `materialsLib.tsx`): glass (bottle, crystal), metal (gold, rose gold, platinum, brushed and polished steel and gold, satin, black), plastic (acrylic, liquid), matte, paper, fabric (leather), gem (diamond, ruby, emerald, sapphire). Standard three.js materials only. The gem is two layers: mirrors with optical normals under a polished additive surface (ADR-006 "Phase 2 notes").
+- **Picker.** The panel's Product section: Bottle, Watch, Jewellery, the last import, and "Import 3D model…". It shows the rung (Preset or Import), what that rung can and cannot do, and the real height (RULES 7). A file can also be dropped anywhere on the studio.
+- **All products share** the turntable (and its spin), the reflection map, the key shadow, the baked contact shadow (re-baked per product) and the six shots, which are re-composed for each product (`shotPose`; §6).
+- **Import (local only).** `.glb` or `.gltf` from disk. Limits and the order of checks are in ADR-006 "Import as built": 25 MB, 200,000 triangles, 48 parts, textures refused above 8192 px and reduced above 2048 px, nothing outside the file, Draco and KTX2 refused, scale sanity. Stored in IndexedDB (`three-lab.studio.products`), referenced from the document by content key, re-validated when read back.
+- **Network:** none carries user content. Checked in Phase 2: during 16 imports the page made no HTTP request; the only requests were in-memory `blob:` reads of the file's own textures.
+
+**[planned]**
+- **Rungs still to build, in order:** Card, Revolve, then Relief.
 - **Revolve:** alpha mask → axis and symmetry score → radius-by-height profile of about 40–80 points → `LatheGeometry`; front texture from the image, mirrored on the back.
 - **Cut-out:** use alpha if present; otherwise flat-colour flood fill (tolerance) and a manual brush. No learned model.
-- **Network:** none carries user content.
+- Material picker for picture products; export of stored products; a library of several products; Draco and KTX2 decoders.
 
 ## 9. The Ghana flag [built, Phase 0b; ADR-007]
 
@@ -235,9 +273,10 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 5. With a product PNG loaded, the browser network panel shows no request carrying the image or model.
 
 **Products**
-6. Each preset (Bottle, Watch, Jewellery) loads and holds the Medium budget.
+6. Each preset (Bottle, Watch, Jewellery) loads and holds the Medium budget. **[measured, Phase 2]** PRD-002 "Phase 2 results".
 7. A synthetic set of studio-rendered product PNGs yields the expected best rung (round items → Revolve).
-8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page.
+8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page. **[built, Phase 2]** `npm test` (hand-made good and bad files, and 300 randomly damaged ones) and a browser run of 16 files.
+8a. **[built, Phase 2]** `npm test`: every preset is a valid product at a plausible real size that fits the turntable; all seven material classes exist and are used; the watch's credit is exactly the decided line and the brand is named in one source file; every preset survives every shot within the camera's limits; the reference bottle's shots and shape are unchanged; hands at 10:10; the brilliant cut has 57 flat facets and a closed surface.
 
 **Performance**
 9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL. **[built]** `npm run perf`.

@@ -40,6 +40,8 @@
  *   --idle             after the scenes, measures how many frames render per second with nothing moving
  *   --auto <ms>        instead of the scenes: one Walk run of <ms> on the Auto tier from a fresh load,
  *                      with the auto-quality decision log
+ *   --product <id>     the preset on the turntable for every run: bottle (default) | watch | ring.
+ *                      The shooting camera is framed for it (studio versions without products ignore it)
  *   --label <name>     added to the output file name and recorded in it
  *   --headless         run Chrome headless on the GPU (ANGLE Metal on macOS). Use when the machine is
  *                      in use: a visible window that is covered or on another Space stops getting frames.
@@ -75,6 +77,7 @@ const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 const TIER = opt("tier", null);
 const AUTO = Number(opt("auto", 0));
 const LABEL = opt("label", "");
+const PRODUCT = opt("product", null);
 const HEADLESS = flag("headless");
 const GLMEM = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "perf-glmem.js"), "utf8");
 
@@ -247,7 +250,7 @@ async function openStudio(extraFlags) {
 }
 
 async function measure(chrome, label, o) {
-  const opts = { ...(TIER ? { tier: TIER } : {}), ...o, durationMs: o.durationMs ?? DURATION, warmupMs: o.warmupMs ?? WARMUP };
+  const opts = { ...(TIER ? { tier: TIER } : {}), ...(PRODUCT ? { product: PRODUCT } : {}), ...o, durationMs: o.durationMs ?? DURATION, warmupMs: o.warmupMs ?? WARMUP };
   const run = await chrome.eval(`window.__perf.run(${JSON.stringify(opts)})`);
   const mem = await chrome.eval("window.__glmem ? window.__glmem() : null");
   if (mem) {
@@ -288,6 +291,7 @@ async function main() {
     label: LABEL || null,
     url: URL_,
     tier: TIER,
+    product: PRODUCT ?? "bottle",
     headless: HEADLESS,
     date: new Date().toISOString(),
     build: "development (next dev): the hook does not exist in production builds",
@@ -453,7 +457,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const slug = (result.gpu?.renderer ?? "unknown").replace(/ANGLE \(|\)$/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48).toLowerCase();
   const stamp = result.date.replace(/[:.]/g, "-").slice(0, 19);
-  const tag = [LABEL, TIER, AUTO ? "auto" : ""].filter(Boolean).join("-");
+  const tag = [LABEL, PRODUCT, TIER, AUTO ? "auto" : ""].filter(Boolean).join("-");
   const file = path.join(OUT, `perf-${stamp}-${tag ? tag + "-" : ""}${result.softwareGL ? "SOFTWARE-GL-excluded-" : ""}${slug}.json`);
   writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
 

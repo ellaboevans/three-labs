@@ -9,7 +9,9 @@ import { ABLATION_KEYS, DEFAULT_RUN_TIER, dragKeyLight, PERF_SCENES, type PerfSc
 import { rungName, type QualitySetting } from "../quality";
 import { qualityRuntime } from "../qualityRuntime";
 import { batchStats } from "../batch";
-import { SHOTS } from "../shots";
+import { reduce, type StudioDoc } from "../doc";
+import { PRESET_IDS, type PresetId } from "../products/catalog";
+import type { CamPose } from "../shots";
 
 /**
  * Development only. Lives inside the canvas and does two jobs:
@@ -33,6 +35,17 @@ export interface PerfRunOptions {
   tier?: QualitySetting;
   /** "max" pins the tier's top resolution (comparable runs); "adaptive" lets it adapt. Auto is always adaptive. */
   resolution?: "max" | "adaptive";
+  /** The preset on the turntable. Default: the bottle. The shooting camera is framed for it. */
+  product?: PresetId;
+}
+
+/** A scene's fixed state with a product, a shot and a lighting preset applied through the reducer. */
+function stateFor(base: StudioDoc, o: { product?: string; shot?: string; preset?: string }): StudioDoc {
+  let d = base;
+  if (o.product && (PRESET_IDS as readonly string[]).includes(o.product)) d = reduce(d, { type: "setProduct", id: o.product as PresetId });
+  if (o.preset) d = reduce(d, { type: "applyPreset", key: o.preset });
+  if (o.shot) d = reduce(d, { type: "goShot", shot: o.shot });
+  return d;
 }
 
 interface Spread {
@@ -46,6 +59,8 @@ interface Spread {
 
 export interface PerfRunResult {
   scene: PerfSceneKey;
+  /** The product on the turntable during the run. */
+  product: string;
   ablate: AblationKey[];
   lightDrag: boolean;
   durationMs: number;
@@ -101,7 +116,7 @@ export interface PerfHook {
    * Load a scene's fixed state and hold the camera exactly at the start of its path (for
    * screenshots that must line up pixel for pixel). Held until reset() or the next run.
    */
-  still: (scene: PerfSceneKey, opts?: { tier?: string; ablate?: AblationKey[]; shot?: string }) => Promise<void>;
+  still: (scene: PerfSceneKey, opts?: { tier?: string; ablate?: AblationKey[]; shot?: string; product?: string; preset?: string }) => Promise<void>;
   /** Auto quality's decisions since its controller started, with times from page load. */
   autoLog: () => ReturnType<typeof qualityRuntime.log>;
   /** Event counters so far (reflection rebuilds, total and by size). */
@@ -116,6 +131,8 @@ declare global {
 
 interface Active {
   scene: PerfScene;
+  /** The shooting camera's pose for the run's product. */
+  pose: CamPose;
   phase: "hold" | "warmup" | "measure";
   t0: number;
   spanMs: number;
@@ -141,7 +158,9 @@ let active: Active | null = null;
 /** The scene whose start pose is being held by still(), if any. */
 let held: PerfScene | null = null;
 /** With still({ shot }): the shooting camera's pose to hold instead of the path start. */
-let heldPose: { az: number; h: number; dist: number; ty: number } | null = null;
+let heldPose: CamPose | null = null;
+/** The pose for the held scene's product (its path may sweep around it). */
+let heldBase: CamPose | null = null;
 
 function spread(buf: Float64Array, n: number): Spread {
   const s = buf.slice(0, n).sort();
@@ -199,7 +218,8 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
   const tier = opts.tier ?? DEFAULT_RUN_TIER;
 
   held = null;
-  const a: Active = { scene, phase: "hold", t0: 0, spanMs: 0, u: 0, lightDrag: !!opts.lightDrag, hidden: false, finish: null };
+  const state = stateFor(scene.state, { product: opts.product });
+  const a: Active = { scene, pose: state.camera.pose, phase: "hold", t0: 0, spanMs: 0, u: 0, lightDrag: !!opts.lightDrag, hidden: false, finish: null };
   active = a;
   // The canvas renders on demand; a run needs every frame.
   let pumping = true;
@@ -211,7 +231,7 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
   requestAnimationFrame(pump);
   try {
     qualityRuntime.setFixedResolution(tier !== "auto" && opts.resolution !== "adaptive");
-    driver.apply({ ...scene.state, quality: tier });
+    driver.apply({ ...state, quality: tier });
     setAblations(Object.fromEntries(ablate.map((k) => [k, true])));
     if (a.lightDrag) driver.setDragging(true);
     // Let the mode switch, shader recompiles and the reflection bake land before any timing.
@@ -236,6 +256,7 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
     }
     return {
       scene: scene.key,
+      product: state.subject.id,
       ablate,
       lightDrag: a.lightDrag,
       durationMs,
@@ -260,7 +281,7 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
   } finally {
     if (a.lightDrag) {
       driver.setDragging(false);
-      driver.apply({ ...scene.state, quality: tier });
+      driver.apply({ ...state, quality: tier });
     }
     pumping = false;
     active = null;
@@ -368,12 +389,12 @@ export default function PerfProbe() {
         if (!sc || !d) throw new Error("__perf.still: unknown scene or no driver");
         const tier = (o.tier as QualitySetting | undefined) ?? DEFAULT_RUN_TIER;
         qualityRuntime.setFixedResolution(tier !== "auto");
-        const shot = o.shot ? SHOTS.find((x) => x.key === o.shot) : undefined;
-        const camera = shot ? { ...sc.state.camera, pose: { ...shot.pose }, shot: shot.key } : sc.state.camera;
-        d.apply({ ...sc.state, camera, quality: tier });
+        const state = stateFor(sc.state, o);
+        d.apply({ ...state, quality: tier });
         setAblations(Object.fromEntries((o.ablate ?? []).map((k) => [k, true])));
         held = sc;
-        heldPose = shot ? shot.pose : null;
+        heldBase = state.camera.pose;
+        heldPose = o.shot ? state.camera.pose : null;
         for (let i = 0; i < 90; i++) {
           get().invalidate();
           await nextFrame();
@@ -408,12 +429,12 @@ export default function PerfProbe() {
         const az = (heldPose.az * Math.PI) / 180;
         P.set(Math.sin(az) * heldPose.dist, heldPose.h, Math.cos(az) * heldPose.dist);
         T.set(0, heldPose.ty, 0);
-      } else held.camera(0, P, T);
+      } else held.camera(0, P, T, heldBase ?? held.state.camera.pose);
       state.camera.position.copy(P);
       state.camera.lookAt(T);
       return;
     }
-    a.scene.camera(0.5 - 0.5 * Math.cos(a.u * Math.PI * 2), P, T);
+    a.scene.camera(0.5 - 0.5 * Math.cos(a.u * Math.PI * 2), P, T, a.pose);
     state.camera.position.copy(P);
     state.camera.lookAt(T);
   });

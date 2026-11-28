@@ -1,0 +1,494 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "date": "2026-11-28T19:27:09.369Z",
+  "results": [
+    {
+      "file": "ok-vase-9cm.glb",
+      "accepted": true,
+      "ms": 229,
+      "message": null,
+      "notes": [],
+      "selected": "ok-vase-9cm.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 78,
+        "longTasks": [
+          78,
+          57,
+          51,
+          74,
+          73,
+          70
+        ],
+        "maxFrameGap": 117
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "blob:http://localhost:3100/af7ca213-0bfa-4318-afe5-960a7cdb4706",
+          "body": false,
+          "type": "Fetch"
+        }
+      ]
+    },
+    {
+      "file": "ok-statue-1p8m.glb",
+      "accepted": true,
+      "ms": 168,
+      "message": null,
+      "notes": [
+        "The file says the model is 1.80 m tall, too large for the tabletop set, so it is shown 12 cm tall. Change its height below."
+      ],
+      "selected": "ok-statue-1p8m.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 74,
+        "longTasks": [
+          68,
+          74,
+          65
+        ],
+        "maxFrameGap": 98
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "blob:http://localhost:3100/9ab614e2-8a01-48d4-b7c2-6086bd2eb244",
+          "body": false,
+          "type": "Fetch"
+        }
+      ]
+    },
+    {
+      "file": "ok-bigtexture-4096.glb",
+      "accepted": true,
+      "ms": 403,
+      "message": null,
+      "notes": [
+        "Textures larger than 2048 pixels were reduced to 2048."
+      ],
+      "selected": "ok-bigtexture-4096.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 140,
+        "longTasks": [
+          76,
+          94,
+          57,
+          59,
+          61,
+          140,
+          81,
+          81,
+          78
+        ],
+        "maxFrameGap": 168
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "blob:http://localhost:3100/e40a0124-a40d-4e1a-a00e-2ab603c637de",
+          "body": false,
+          "type": "Fetch"
+        }
+      ]
+    },
+    {
+      "file": "ok-heavy-190k.glb",
+      "accepted": true,
+      "ms": 391,
+      "message": null,
+      "notes": [],
+      "selected": "ok-heavy-190k.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 106,
+        "longTasks": [
+          106,
+          78,
+          70,
+          68,
+          74,
+          101,
+          74,
+          77
+        ],
+        "maxFrameGap": 150
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "blob:http://localhost:3100/4d2e7899-e5c1-4ef9-ab17-d20ae1fb4434",
+          "body": false,
+          "type": "Fetch"
+        }
+      ]
+    },
+    {
+      "file": "ok-near-cap.glb",
+      "accepted": true,
+      "ms": 703,
+      "message": null,
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 116,
+        "longTasks": [
+          116,
+          58,
+          67,
+          95,
+          71
+        ],
+        "maxFrameGap": 149
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "url": "blob:http://localhost:3100/a5d3bdf9-5681-4e8c-8a6d-632e58edbce9",
+          "body": false,
+          "type": "Fetch"
+        }
+      ]
+    },
+    {
+      "file": "bad-250k-triangles.glb",
+      "accepted": false,
+      "ms": 418,
+      "message": "Not imported. The model has 256,000 triangles. The limit is 200,000. Reduce it in your 3D program (in Blender: the Decimate modifier) and export again.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 121,
+        "longTasks": [
+          108,
+          60,
+          121,
+          59
+        ],
+        "maxFrameGap": 150
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-oversize-30mb.glb",
+      "accepted": false,
+      "ms": 163,
+      "message": "Not imported. The file is 30.1 MB. The limit is 25.0 MB.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 98,
+        "longTasks": [
+          98
+        ],
+        "maxFrameGap": 83
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-truncated.glb",
+      "accepted": false,
+      "ms": 131,
+      "message": "Not imported. The file is cut short: part of it is missing.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 55,
+        "longTasks": [
+          55
+        ],
+        "maxFrameGap": 50
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-garbage.glb",
+      "accepted": false,
+      "ms": 156,
+      "message": "Not imported. The file is damaged: it does not start like a glTF model.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 65,
+        "longTasks": [
+          65,
+          55
+        ],
+        "maxFrameGap": 50
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-external-image.glb",
+      "accepted": false,
+      "ms": 124,
+      "message": "Not imported. The model's textures are in separate files or on the internet, which are not loaded. Export it as a single .glb file with its textures inside.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 57,
+        "longTasks": [
+          57
+        ],
+        "maxFrameGap": 50
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-draco.glb",
+      "accepted": false,
+      "ms": 113,
+      "message": "Not imported. It is compressed with Draco, which this studio cannot open yet. Export it again with compression switched off.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 0,
+        "longTasks": [],
+        "maxFrameGap": 33
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-loader-chokes.glb",
+      "accepted": false,
+      "ms": 92,
+      "message": "Not imported. The file is damaged: the model inside it could not be opened.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 0,
+        "longTasks": [],
+        "maxFrameGap": 19
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-empty.glb",
+      "accepted": false,
+      "ms": 143,
+      "message": "Not imported. The file is empty.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 78,
+        "longTasks": [
+          78
+        ],
+        "maxFrameGap": 67
+      },
+      "requests": []
+    },
+    {
+      "file": "bad-zero-size.glb",
+      "accepted": false,
+      "ms": 118,
+      "message": "Not imported. The model has no measurable size (it is empty, flat to nothing, or its sizes are not numbers).✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 53,
+        "longTasks": [
+          53
+        ],
+        "maxFrameGap": 33
+      },
+      "requests": []
+    },
+    {
+      "file": "not-a-model.png",
+      "accepted": false,
+      "ms": 143,
+      "message": "Not imported. That is a picture. Turning pictures into products is not built yet; this version takes 3D models (.glb or .gltf).✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 80,
+        "longTasks": [
+          80
+        ],
+        "maxFrameGap": 67
+      },
+      "requests": []
+    },
+    {
+      "file": "notes.txt",
+      "accepted": false,
+      "ms": 139,
+      "message": "Not imported. Choose a .glb or .gltf file.✕",
+      "notes": [],
+      "selected": "ok-near-cap.glb",
+      "rung": "Import",
+      "stall": {
+        "longest": 74,
+        "longTasks": [
+          74
+        ],
+        "maxFrameGap": 67
+      },
+      "requests": []
+    }
+  ],
+  "afterReload": {
+    "busy": false,
+    "alert": null,
+    "notes": [],
+    "selected": "ok-near-cap.glb",
+    "rung": "Import",
+    "limits": "ImportYour own 3D model, shown as it was made. It stays on this device. Animations are not played. Real height: 10.0 cm.",
+    "stall": null,
+    "mem": null
+  },
+  "origins": [
+    "http://localhost:3100",
+    "(websocket frame)",
+    "blob://"
+  ],
+  "requestsWithBody": [
+    {
+      "t": 1795893993904,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 4223,
+      "type": "WebSocket",
+      "head": "{\"event\":\"browser-logs\",\"entries\":[{\"kind\":\"console\",\"consoleMethodStack\":\"    at console.info (http://localho"
+    },
+    {
+      "t": 1795893993909,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 91,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_1anvha4rlo79g._.js\",\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795893993909,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 91,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_20nhxkkc-5aoh._.js\",\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795893993914,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 106,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_1anvha4rlo79g._.js\",\"headers\":null,\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795893993914,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 106,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_20nhxkkc-5aoh._.js\",\"headers\":null,\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795893993920,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 51,
+      "type": "WebSocket",
+      "head": "{\"event\":\"client-success\",\"clientId\":1795893993903}"
+    },
+    {
+      "t": 1795893993954,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 51,
+      "type": "WebSocket",
+      "head": "{\"event\":\"client-success\",\"clientId\":1795893993903}"
+    },
+    {
+      "t": 1795893994344,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 7971,
+      "type": "WebSocket",
+      "head": "{\"event\":\"browser-logs\",\"entries\":[{\"kind\":\"console\",\"consoleMethodStack\":\"    at console.warn (http://localho"
+    },
+    {
+      "t": 1795894022714,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 4223,
+      "type": "WebSocket",
+      "head": "{\"event\":\"browser-logs\",\"entries\":[{\"kind\":\"console\",\"consoleMethodStack\":\"    at console.info (http://localho"
+    },
+    {
+      "t": 1795894022714,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 106,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_1anvha4rlo79g._.js\",\"headers\":null,\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795894022714,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 106,
+      "type": "WebSocket",
+      "head": "{\"type\":\"turbopack-subscribe\",\"path\":\"static/chunks/_20nhxkkc-5aoh._.js\",\"headers\":null,\"hmrVersion\":\"13\"}"
+    },
+    {
+      "t": 1795894022715,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 51,
+      "type": "WebSocket",
+      "head": "{\"event\":\"client-success\",\"clientId\":1795894022772}"
+    },
+    {
+      "t": 1795894022766,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 51,
+      "type": "WebSocket",
+      "head": "{\"event\":\"client-success\",\"clientId\":1795894022772}"
+    },
+    {
+      "t": 1795894022993,
+      "url": "(websocket frame)",
+      "method": "WS",
+      "hasPostData": true,
+      "postLen": 7971,
+      "type": "WebSocket",
+      "head": "{\"event\":\"browser-logs\",\"entries\":[{\"kind\":\"console\",\"consoleMethodStack\":\"    at console.warn (http://localho"
+    }
+  ],
+  "nonLocalRequests": [],
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    ]
+  }
+}

@@ -125,6 +125,17 @@ export function QualityDirector({ setting, context }: { setting: QualitySetting;
   const fixedV = useFixedVersion();
   const ctl = useRef<AutoQuality | null>(null);
 
+  // The canvas renders on demand (RULES 23). A new pixel ratio resizes the drawing buffer, which
+  // clears it, and a new MSAA setting rebuilds the effects chain; either can land after the last
+  // frame was drawn, leaving a black canvas until something else moved (found in Phase 2: picking
+  // High from Medium, or Auto stepping between tiers). So whenever the applied pixel ratio or the
+  // sample count changes, ask for a few frames: enough for the rebuilt effects chain to be in place.
+  const appliedDpr = useThree((s) => s.viewport.dpr);
+  const msaa = useQuality().spec.msaa;
+  useEffect(() => {
+    invalidate(3);
+  }, [appliedDpr, msaa, invalidate]);
+
   useEffect(() => {
     const c = startController(setting, context);
     ctl.current = c;

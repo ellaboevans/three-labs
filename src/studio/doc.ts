@@ -13,9 +13,31 @@
 import { DEFAULT_LIGHTS, PRESETS, type BoxShape, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { QUALITY_SETTINGS, type QualitySetting } from "./quality";
 import { DEFAULT_POSE, SHOTS, VIEWS, type CamPose } from "./shots";
+import {
+  DEFAULT_BOTTLE,
+  DEFAULT_RING,
+  DEFAULT_WATCH,
+  frameOf,
+  GEMS,
+  importMaxHeightCm,
+  POSE_LIMITS,
+  PRODUCT_IDS,
+  PRODUCT_LIMITS,
+  productOf,
+  RING_METALS,
+  shotPose,
+  WATCH_METALS,
+  type BottleParams,
+  type ImportRef,
+  type ProductId,
+  type RingParams,
+  type SubjectState,
+  type WatchParams,
+} from "./products/catalog";
 
-export const DOC_VERSION = 1;
-/** Saved documents larger than this are refused before parsing. A full document is about 1.2 KB. */
+/** Version 2 (Phase 2) added the product on the turntable. Version 1 documents are upgraded on load. */
+export const DOC_VERSION = 2;
+/** Saved documents larger than this are refused before parsing. A full document is about 1.5 KB. */
 export const DOC_MAX_BYTES = 32 * 1024;
 
 export type Mode = "studio" | "camera";
@@ -34,7 +56,8 @@ export interface StudioDoc {
   /** The Ghana flag is permanent studio identity (ADR-007); always visible in v1. */
   identity: { flag: { country: "GH"; visible: true } };
   backdrop: { color: string; kind: "cyc" };
-  subject: { id: "bottle"; spin: boolean };
+  /** The product on the turntable (SPEC §8): which one, each preset's parameters, and the turntable's spin. */
+  subject: SubjectState & { spin: boolean };
   lights: Record<LightId, DocLight>;
   /** The lighting preset the lights currently match, or null once anything is changed by hand. */
   preset: string | null;
@@ -57,6 +80,15 @@ export interface StudioDoc {
 
 const docLight = (l: LightCfg): DocLight => ({ pos: [...l.pos] as Vec3, intensity: l.intensity, temp: l.temp, size: l.size, shape: l.shape, on: l.on });
 
+export const defaultSubject = (): StudioDoc["subject"] => ({
+  id: "bottle",
+  spin: false,
+  bottle: { ...DEFAULT_BOTTLE },
+  watch: { ...DEFAULT_WATCH },
+  ring: { ...DEFAULT_RING },
+  import: null,
+});
+
 export function defaultDoc(): StudioDoc {
   const p = PRESETS.rembrandt;
   return {
@@ -64,7 +96,7 @@ export function defaultDoc(): StudioDoc {
     mood: "noir",
     identity: { flag: { country: "GH", visible: true } },
     backdrop: { color: p.backdrop, kind: "cyc" },
-    subject: { id: "bottle", spin: false },
+    subject: defaultSubject(),
     lights: { key: docLight(DEFAULT_LIGHTS.key), fill: docLight(DEFAULT_LIGHTS.fill), rim: docLight(DEFAULT_LIGHTS.rim) },
     preset: "rembrandt",
     set: { props: true, cards: p.flags },
@@ -88,7 +120,10 @@ export const LIMITS = {
     x: [-9.5, 9.5], y: [0.3, 3.6], z: [-2.6, 9],
     intensity: [0, 40], temp: [2500, 9000], size: [0.6, 3.2],
   },
-  pose: { az: [-180, 180], h: [0.2, 4.4], dist: [0.4, 9], focal: [24, 135], aperture: [1.4, 16], ty: [0, 3] },
+  // dist reaches 0.1 since Phase 2: small products are shot from close, and the overhead sits right above them
+  pose: POSE_LIMITS,
+  bottle: PRODUCT_LIMITS.bottle,
+  import: PRODUCT_LIMITS.import,
   ev: [-2, 2],
 } as const;
 const clamp = (v: number, [a, b]: readonly [number, number]) => Math.min(b, Math.max(a, v));
@@ -104,6 +139,13 @@ export type Command =
   | { type: "setBackdrop"; color: string }
   | { type: "setSet"; patch: Partial<StudioDoc["set"]> }
   | { type: "setSpin"; spin: boolean }
+  | { type: "setProduct"; id: ProductId }
+  | { type: "setBottle"; patch: Partial<BottleParams> }
+  | { type: "setWatch"; patch: Partial<WatchParams> }
+  | { type: "setRing"; patch: Partial<RingParams> }
+  /** Put a validated, stored import on the turntable. */
+  | { type: "setImport"; ref: ImportRef }
+  | { type: "setImportHeight"; heightCm: number }
   | { type: "setMode"; mode: Mode }
   | { type: "setView"; view: string }
   | { type: "goShot"; shot: string }
@@ -113,6 +155,33 @@ export type Command =
   | { type: "setQuality"; quality: QualitySetting };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+const IMPORT_KEY = /^[0-9a-f]{16}$/;
+
+/** A clean import reference, or null if any part of it is unusable. */
+function cleanImport(r: ImportRef | null | undefined): ImportRef | null {
+  if (!r || typeof r.key !== "string" || !IMPORT_KEY.test(r.key) || typeof r.name !== "string") return null;
+  if (!Number.isFinite(r.heightCm) || !Number.isFinite(r.aspect)) return null;
+  const aspect = clamp(r.aspect, LIMITS.import.aspect);
+  const name = r.name.slice(0, LIMITS.import.nameLength) || "Imported model";
+  return { key: r.key, name, aspect, heightCm: clamp(r.heightCm, [LIMITS.import.heightCm[0], importMaxHeightCm(aspect)]) };
+}
+
+/** The camera pose for a named shot of the product now on the turntable. */
+const poseFor = (subject: SubjectState, shotKey: string): CamPose | null => {
+  const s = SHOTS.find((x) => x.key === shotKey);
+  return s ? shotPose(s, frameOf(productOf(subject))) : null;
+};
+
+/**
+ * After the product or its size changes, the camera follows: a named shot is re-composed for the
+ * new product. A hand-set pose is kept when only a size changed, and replaced by the hero shot
+ * when the product itself changed (a pose made for a bottle means nothing for a ring).
+ */
+function reframe(doc: StudioDoc, subject: StudioDoc["subject"], productChanged: boolean): StudioDoc {
+  const shot = doc.camera.shot ?? (productChanged ? "hero" : null);
+  const pose = shot ? poseFor(subject, shot) : null;
+  return { ...doc, subject, camera: pose && shot ? { ...doc.camera, pose, shot } : doc.camera };
+}
 
 /**
  * Applies one command. Never throws and never produces an invalid document: values are clamped
@@ -161,13 +230,52 @@ export function reduce(doc: StudioDoc, cmd: Command): StudioDoc {
     }
     case "setSpin":
       return { ...doc, subject: { ...doc.subject, spin: !!cmd.spin } };
+    case "setProduct": {
+      if (!PRODUCT_IDS.includes(cmd.id) || cmd.id === doc.subject.id) return doc;
+      if (cmd.id === "import" && !doc.subject.import) return doc; // nothing imported yet
+      return reframe(doc, { ...doc.subject, id: cmd.id }, true);
+    }
+    case "setBottle": {
+      const b = { ...doc.subject.bottle };
+      const p = cmd.patch;
+      if (p.heightCm !== undefined && Number.isFinite(p.heightCm)) b.heightCm = clamp(p.heightCm, LIMITS.bottle.heightCm);
+      if (p.shoulder !== undefined && Number.isFinite(p.shoulder)) b.shoulder = clamp(p.shoulder, LIMITS.bottle.shoulder);
+      if (p.tint !== undefined && HEX.test(p.tint)) b.tint = p.tint;
+      if (p.liquid !== undefined && HEX.test(p.liquid)) b.liquid = p.liquid;
+      return reframe(doc, { ...doc.subject, bottle: b }, false);
+    }
+    case "setWatch": {
+      const w = { ...doc.subject.watch };
+      const p = cmd.patch;
+      if (p.metal !== undefined && WATCH_METALS.includes(p.metal)) w.metal = p.metal;
+      if (p.dial !== undefined && HEX.test(p.dial)) w.dial = p.dial;
+      if (p.strap !== undefined && HEX.test(p.strap)) w.strap = p.strap;
+      return { ...doc, subject: { ...doc.subject, watch: w } };
+    }
+    case "setRing": {
+      const r = { ...doc.subject.ring };
+      const p = cmd.patch;
+      if (p.metal !== undefined && RING_METALS.includes(p.metal)) r.metal = p.metal;
+      if (p.gem !== undefined && GEMS.includes(p.gem)) r.gem = p.gem;
+      return { ...doc, subject: { ...doc.subject, ring: r } };
+    }
+    case "setImport": {
+      const ref = cleanImport(cmd.ref);
+      return ref ? reframe(doc, { ...doc.subject, id: "import", import: ref }, true) : doc;
+    }
+    case "setImportHeight": {
+      const im = doc.subject.import;
+      if (!im || !Number.isFinite(cmd.heightCm)) return doc;
+      const heightCm = clamp(cmd.heightCm, [LIMITS.import.heightCm[0], importMaxHeightCm(im.aspect)]);
+      return reframe(doc, { ...doc.subject, import: { ...im, heightCm } }, false);
+    }
     case "setMode":
       return cmd.mode === "studio" || cmd.mode === "camera" ? { ...doc, camera: { ...doc.camera, mode: cmd.mode } } : doc;
     case "setView":
       return VIEWS.some((v) => v.key === cmd.view) ? { ...doc, camera: { ...doc.camera, view: cmd.view } } : doc;
     case "goShot": {
-      const s = SHOTS.find((x) => x.key === cmd.shot);
-      return s ? { ...doc, camera: { ...doc.camera, pose: { ...s.pose }, shot: s.key } } : doc;
+      const pose = poseFor(doc.subject, cmd.shot);
+      return pose ? { ...doc, camera: { ...doc.camera, pose, shot: cmd.shot } } : doc;
     }
     case "setPose": {
       const P = LIMITS.pose;
@@ -199,6 +307,10 @@ export function coalesceKey(cmd: Command): string | null {
       return `pose:${Object.keys(cmd.patch).sort().join(",")}`;
     case "setExposure":
       return "ev";
+    case "setBottle":
+      return `bottle:${Object.keys(cmd.patch).sort().join(",")}`;
+    case "setImportHeight":
+      return "importHeight";
     default:
       return null;
   }
@@ -272,6 +384,37 @@ const oneOf = <T extends string>(v: unknown, at: string, options: readonly T[]):
   typeof v === "string" && (options as readonly string[]).includes(v) ? (v as T) : fail(`${at} must be one of ${options.join(", ")}`);
 const nullableOneOf = <T extends string>(v: unknown, at: string, options: readonly T[]): T | null => (v === null ? null : oneOf(v, at, options));
 
+const hex = (v: unknown, at: string): string => (typeof v === "string" && HEX.test(v) ? v : fail(`${at} must be a colour like #3a3a40`));
+
+/** The product part of a version 2 document. */
+function readSubject(sub: Record<string, unknown>): SubjectState {
+  const id = oneOf(sub.id, "subject.id", PRODUCT_IDS);
+  const b = obj(sub.bottle, "subject.bottle");
+  const w = obj(sub.watch, "subject.watch");
+  const r = obj(sub.ring, "subject.ring");
+  let im: ImportRef | null = null;
+  if (sub.import !== null) {
+    const i = obj(sub.import, "subject.import");
+    const key = typeof i.key === "string" && IMPORT_KEY.test(i.key) ? i.key : fail("subject.import.key is not a product key");
+    const name = typeof i.name === "string" && i.name.length > 0 && i.name.length <= LIMITS.import.nameLength ? i.name : fail("subject.import.name must be a short name");
+    const aspect = num(i.aspect, "subject.import.aspect", LIMITS.import.aspect);
+    im = { key, name, aspect, heightCm: num(i.heightCm, "subject.import.heightCm", [LIMITS.import.heightCm[0], importMaxHeightCm(aspect)]) };
+  }
+  if (id === "import" && !im) fail("subject.id is import but there is no imported model");
+  return {
+    id,
+    bottle: {
+      heightCm: num(b.heightCm, "subject.bottle.heightCm", LIMITS.bottle.heightCm),
+      shoulder: num(b.shoulder, "subject.bottle.shoulder", LIMITS.bottle.shoulder),
+      tint: hex(b.tint, "subject.bottle.tint"),
+      liquid: hex(b.liquid, "subject.bottle.liquid"),
+    },
+    watch: { metal: oneOf(w.metal, "subject.watch.metal", WATCH_METALS), dial: hex(w.dial, "subject.watch.dial"), strap: hex(w.strap, "subject.watch.strap") },
+    ring: { metal: oneOf(r.metal, "subject.ring.metal", RING_METALS), gem: oneOf(r.gem, "subject.ring.gem", GEMS) },
+    import: im,
+  };
+}
+
 /**
  * Checks a parsed JSON value and builds a clean document from it. Unknown extra fields are
  * dropped; anything missing, of the wrong type or out of range is an error naming the field.
@@ -279,7 +422,7 @@ const nullableOneOf = <T extends string>(v: unknown, at: string, options: readon
 export function validateDoc(raw: unknown): ParseResult {
   try {
     const d = obj(raw, "the setup");
-    if (d.v !== DOC_VERSION) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
+    if (d.v !== DOC_VERSION && d.v !== 1) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
     oneOf(d.mood, "mood", ["noir"] as const);
     const flag = obj(obj(d.identity, "identity").flag, "identity.flag");
     if (flag.country !== "GH" || flag.visible !== true) fail("identity.flag must be the Ghana flag, visible");
@@ -287,8 +430,10 @@ export function validateDoc(raw: unknown): ParseResult {
     const color = typeof bd.color === "string" && HEX.test(bd.color) ? bd.color : fail("backdrop.color must be a colour like #3a3a40");
     oneOf(bd.kind, "backdrop.kind", ["cyc"] as const);
     const sub = obj(d.subject, "subject");
-    oneOf(sub.id, "subject.id", ["bottle"] as const);
     const spin = bool(sub.spin, "subject.spin");
+    // Version 1 had only the bottle and no parameters: it is upgraded with the defaults.
+    const subject: StudioDoc["subject"] = d.v === 1 ? { ...defaultSubject(), spin } : { ...readSubject(sub), spin };
+    if (d.v === 1) oneOf(sub.id, "subject.id", ["bottle"] as const);
 
     const ls = obj(d.lights, "lights");
     const L = LIMITS.light;
@@ -315,7 +460,7 @@ export function validateDoc(raw: unknown): ParseResult {
       mood: "noir",
       identity: { flag: { country: "GH", visible: true } },
       backdrop: { color, kind: "cyc" },
-      subject: { id: "bottle", spin },
+      subject,
       lights,
       preset,
       set: { props: bool(set.props, "set.props"), cards: bool(set.cards, "set.cards") },

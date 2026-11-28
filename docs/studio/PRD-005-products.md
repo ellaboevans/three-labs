@@ -1,6 +1,6 @@
 # PRD-005 — Products: presets and "upload your own"
 
-Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003
+Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003 · **Presets and Import built in Phase 2 (2026-11-28), awaiting acceptance**; what was built against each requirement is under "Built so far".
 
 ## Problem
 
@@ -80,6 +80,23 @@ We expect **Revolve and Import to carry most of the value**, with Card as the al
 ### Presentation
 - R12. All product types plug into the same turntable, reflection setup and shot system.
 - R13. A product has a **category profile** (round, flat, tall, small) that sets sensible camera distances, lens and default lighting suggestions.
+
+## Built so far (Phase 2, 2026-11-28)
+
+| Requirement | State |
+| --- | --- |
+| Presets: Bottle, Watch, Jewellery | **Built**, procedural, at one real-world scale (ADR-006 "Phase 2 notes"). Bottle: height, shoulder, glass tint, liquid colour. Watch: case metal, dial colour, strap colour, hands at 10:10. Ring: metal and stone |
+| Bottle "label image", watch dial and strap "images", selectable hands pose | **Not built.** They take a picture from the user, which is Phase 3 (the owner asked for no PNG upload in Phase 2). The hands are fixed at 10:10 |
+| The watch's credit and one-place brand mention | **Built** and tested |
+| A dedicated gem material | **Built** from standard materials; an approximation, described in ADR-006 |
+| R1–R5 (PNG, cut-out, classify, preview, material step) | Not started (Phase 3) |
+| R6 Scale | **Built for imports:** a real-height slider, with the starting value from the file when it is plausible |
+| R7 Placement | **Built:** every product stands on the turntable with its pivot at its base and has a collision cylinder (as data; nothing collides yet) |
+| R8 Import with validation | **Built** for size, triangles, parts, texture sizes, missing or outside resources and scale. Problems are reported in plain words. **Fixes offered:** oversized textures are reduced automatically; decimation is not offered |
+| R9 Stored locally | **Built** (IndexedDB), one import at a time. **Not built:** export |
+| R10 Library | Not started |
+| R12 Same turntable, reflections and shots | **Built** |
+| R13 Category profile | **Partly:** each product has a category and the shots are re-composed for its size and detail. Lighting suggestions per category are not built |
 
 ## Success measures
 

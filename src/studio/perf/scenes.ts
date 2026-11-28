@@ -20,8 +20,11 @@ export interface PerfScene {
   label: string;
   /** The whole scene document for the run. Quality comes from the run's `tier` option. */
   state: StudioDoc;
-  /** Writes the camera position and look-at point for path position k. Must not allocate. */
-  camera: (k: number, pos: Vector3, target: Vector3) => void;
+  /**
+   * Writes the camera position and look-at point for path position k. Must not allocate.
+   * `pose` is the shooting camera's pose for the product in the run (Shoot sweeps around it).
+   */
+  camera: (k: number, pos: Vector3, target: Vector3, pose: CamPose) => void;
   /** Ablations that would change nothing here because the effect is not active in this scene. */
   inactive: AblationKey[];
 }
@@ -69,10 +72,10 @@ export const PERF_SCENES: PerfScene[] = [
     key: "shoot",
     label: "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
     state: doc("camera", WIDE),
-    camera: (k, pos, target) => {
-      const a = ((HERO.az + SWEEP_DEG * k) * Math.PI) / 180;
-      pos.set(Math.sin(a) * HERO.dist, HERO.h, Math.cos(a) * HERO.dist);
-      target.set(0, HERO.ty, 0);
+    camera: (k, pos, target, pose) => {
+      const a = ((pose.az + SWEEP_DEG * k) * Math.PI) / 180;
+      pos.set(Math.sin(a) * pose.dist, pose.h, Math.cos(a) * pose.dist);
+      target.set(0, pose.ty, 0);
     },
     inactive: [],
   },

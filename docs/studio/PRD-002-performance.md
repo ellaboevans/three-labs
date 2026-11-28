@@ -189,6 +189,32 @@ p50 / p99 ms, two alternated rounds each.
 
 Auto chose Low because the shared GPU made every frame slow, and timer queries on a shared GPU include time spent waiting. On a quiet machine it would be expected to settle higher; that is not measured.
 
+## Phase 2 results (measured 2026-11-28)
+
+Each preset against the Medium budget. Apple M3 (integrated GPU, 8 GB), Chrome, `ANGLE Metal Renderer: Apple M3`, development build, Medium tier at 1.5× (1920 × 1200), `npm run perf -- --tier medium --no-ablations --product <id>`, six runs in the order bottle, watch, ring, ring, watch, bottle, then one more for the watch and the ring after a memory fix. Raw JSON and screenshots: `perf/phase2-2026-11-28-apple-m3/`. The harness gained `--product`; the Shoot scene sweeps round the product's own hero shot.
+
+### Draw calls, triangles and GPU memory (exact; the same in every run)
+
+| Preset | Draw calls Walk / Set / Shoot | Triangles Walk / Set / Shoot | GPU memory Walk / Set / Shoot | Medium budget (placeholder) |
+| --- | --- | --- | --- | --- |
+| Bottle | 181 / 142 / 98 | 57,141 / 50,673 / 56,370 | 140.2 / 140.2 / 251.5 MB | ≤ 200 calls, ≤ 400k triangles, ≤ 300 MB |
+| Watch | 183 / 153 / 62 | 55,933 / 50,867 / 34,578 | 140.5 / 140.5 / 217.4 MB | same |
+| Jewellery | 179 / 149 / 52 | 62,659 / 57,483 / 31,788 | 140.2 / 140.2 / 217.1 MB | same |
+
+- **All three are inside the Medium budget for draw calls, triangles and memory in all three scenes.** The tightest is the watch in Walk: 183 of 200 draw calls.
+- The bottle is one draw call lighter than Phase 1 (cap and collar merged) and about 1,340 triangles heavier per frame (the collar now casts a shadow with the cap). Memory is unchanged.
+- The watch and the ring use 34 MB less than the bottle in Camera view and far fewer draw calls: neither has refracting glass, so the transmission pass and its buffer are never made.
+- **A leak found and fixed during this measurement.** The first six runs showed the watch and ring 4.0–4.3 MB above the bottle. Cause: the baked contact shadow was re-created for each product and its buffers were not freed. It is now re-baked in place; the re-check runs give the figures above, and four rounds of bottle → watch → ring → bottle leave the allocation ledger unchanged (116.10 MB each time, in a different window size).
+- Idle: 0 frames rendered per second with each preset.
+
+### Frame time: not a valid measurement
+
+**Medium's 60 fps target is not verified for any preset.** The machine was under very heavy load from other work for the whole session (1-minute load average 12 to 133), far worse than in Phase 1. For the record only, vsync p50 across the runs: Bottle 17–32 / 32–33 / 66–100 ms (Walk / Set / Shoot), Watch 18–50 / 32–33 / 35–68 ms, Jewellery 17–50 / 32–50 / 49–100 ms. The same preset moved by a factor of two or three between its own runs, so these cannot rank the presets or be compared with Phase 1. What can be said from the exact counters: the watch and the ring draw less than the bottle in every scene and skip the transmission pass, the largest single cost in Phase 0's ablations, so there is no reason to expect them to be slower. A quiet-machine run is still owed, for Phase 1 and Phase 2 alike.
+
+### Import
+
+16 test files through the real file input (5 valid, 11 broken), development build: every broken file refused with a plain sentence in 92–418 ms; valid files on the turntable in 168–703 ms (a 17 MB file near the cap: 703 ms). Longest single main-thread task during any import: 140 ms. Longest gap between frames: 168 ms. An imported model's cost is bounded by its limits: at most 200,000 triangles, 48 draw calls and 24 textures of 2048 px.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -210,6 +236,7 @@ Written before anything was measured. The "Cost" column is how each feature cost
 
 - R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key. **Built (Phase 0):** the backtick key (`` ` ``) toggles it; it is absent from production builds.
 - R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count. **Built (Phase 0):** `npm run perf`; it refuses software GL.
+- R3a. **Each product preset holds the Medium budget.** **Built (Phase 2):** draw calls, triangles and memory measured and inside the budget for Bottle, Watch and Jewellery; frame rate not verified (busy machine).
 - R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance. **Built (Phase 1, ADR-009).** Medium meets its draw-call, triangle and memory budget in all three scenes; its frame rate is not yet verified on a quiet machine.
 - R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one. **Built (Phase 1, ADR-009):** Auto uses GPU timer queries where available; the current tier and resolution show under the Quality buttons.
 - R5. **Mode-aware cost (and product-aware):** Walk mode never pays for DOF, mirror or transmission. **Built (Phase 1):** Studio view never pays for transmission, mirror, depth of field or bloom, at any tier.

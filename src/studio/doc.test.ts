@@ -68,7 +68,7 @@ describe("reducer", () => {
     assert.equal(d.lights.key.intensity, 40);
     assert.equal(d.lights.key.temp, 2500);
     assert.equal(d.lights.key.size, 0.6);
-    assert.equal(d.camera.pose.dist, 0.4);
+    assert.equal(d.camera.pose.dist, 0.1);
     assert.equal(d.camera.pose.focal, 135);
     assert.equal(d.camera.pose.aperture, 1.4);
     assert.equal(d.camera.ev, 2);
@@ -181,7 +181,7 @@ describe("validation of saved data", () => {
     rejects(validateDoc(undefined), /not an object/);
   });
   it("rejects other versions", () => {
-    rejects(bad((d) => (d.v = 2)), /version 2/);
+    rejects(bad((d) => (d.v = 3)), /version 3/);
     rejects(bad((d) => delete d.v), /version/);
   });
   it("names the field that is wrong", () => {

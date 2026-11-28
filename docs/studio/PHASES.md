@@ -1,6 +1,6 @@
 # PHASES — what "finished" means, and the prompt for each
 
-Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Phase 1 is built and awaiting acceptance (2026-11-28); one item is not done (Medium's frame rate). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
+Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Phase 1 is built and awaiting acceptance (2026-11-28); one item is not done (Medium's frame rate). Phase 1b has reported (ADR-002, awaiting acceptance). Phase 2 is built and awaiting acceptance (2026-11-28); one item is partly done (Medium's frame rate, again) and two rest on decisions that need the owner (the set's scale; the gem's look). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
 
 ## How this works
 
@@ -182,13 +182,15 @@ Phase 1b: Baking spike. Read RULES.md, ADR-002. In a throwaway branch of the cod
 **Out of scope.** PNG upload, Revolve, Relief, new room work.
 
 **Definition of Done**
-- [ ] Bottle, Watch and Jewellery each load, sit on the turntable at a correct real-world scale, and survive all six shots and all six lighting presets.
-- [ ] Each preset holds the Medium budget (measured, real hardware).
-- [ ] The watch shows exactly: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place; no logo, dial artwork or case copy exists.
-- [ ] The gem looks like a gem (facets, sparkle) in a macro shot, not like plain glass; judged by screenshot and described honestly.
-- [ ] A valid GLB imports and is placed on the turntable; broken, oversized and malformed files are rejected with a plain message and never freeze the page.
-- [ ] No network request carries any imported file (checked in the network panel).
-- [ ] Flag unaffected and still correct.
+- [x] Bottle, Watch and Jewellery each load, sit on the turntable at a correct real-world scale, and survive all six shots and all six lighting presets. **Done and verified, on one reading of "real-world scale" that needs the owner's agreement.** Products are in real centimetres (bottle 11.4, watch 6.5, ring 2.55) and all drawn at one magnification, so they are right relative to each other; the set itself was never life size and still is not (ADR-006 "Phase 2 notes"). All 36 combinations screenshotted at Medium and looked at: the product is framed in every one. Not flattering: the watch from Overhead (seen edge-on, as an upright watch is), and for the ring the High 45° shot has a softbox in the background. Under High-key the watch's dial is pale from glare.
+- [ ] Each preset holds the Medium budget (measured, real hardware). **Partly.** Draw calls, triangles and memory: measured, all inside the budget in all three scenes (PRD-002 "Phase 2 results"). **Frame rate: not verified**; the machine was under very heavy load all session.
+- [x] The watch shows exactly: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place; no logo, dial artwork or case copy exists. **Done and verified:** read back from the page (in the panel and above the picture, with the watch only); a test checks the exact line and that one source file names the brand. The watch has hour markers, a minute track and hands, and no writing or emblem anywhere.
+- [x] The gem looks like a gem (facets, sparkle) in a macro shot, not like plain glass; judged by screenshot and described honestly. **Done, with a stated limit.** In the macro it reads as a cut stone: crisp triangular and kite facets, bright next to dark, a few flashes that bloom, faint colour in some facets; bright white under High-key, smoky with flashes on the dark Rembrandt set, deep red with white flashes as a ruby. It is not physically exact: nothing behind the stone is seen through it, and the first attempt did look like grey glass before it was reworked (ADR-006 "Gem material"). Sparkle while the turntable turns was not captured on video.
+- [x] A valid GLB imports and is placed on the turntable; broken, oversized and malformed files are rejected with a plain message and never freeze the page. **Done and verified** with 16 files through the real file input: 5 valid placed (one fitted from 1.8 m with an explanation, one with a 4096 px texture reduced), 11 refused, each with one plain sentence. Longest stall 168 ms between frames (development build). The import survives a reload. Not built: Draco and KTX2 files (refused with a message), decimation, drag-and-drop was built but only the file input was exercised.
+- [x] No network request carries any imported file (checked in the network panel). **Done and verified** through the browser's network events: during the 16 imports the page made no HTTP request at all, only in-memory `blob:` reads of each file's own texture. The development server's own socket carried 14 small messages at page load (hot-reload subscriptions and console forwarding), none mentioning a file; a production build has no such socket (not separately checked).
+- [x] Flag unaffected and still correct. **Done and verified:** no flag code changed, the flag tests pass, and crops of both flags in the Wide view are byte-identical with the bottle, the watch and the ring on the turntable. Noir only, as before.
+
+Also done, outside the checklist: a Phase 1 fault found and fixed (changing quality tier could leave the canvas black; ADR-009 "Correction"). Changed slightly: the bottle's cap and collar share one metal (cap a touch glossier), and the turntable's top uses the same acrylic as its side.
 
 **Prompt**
 ```

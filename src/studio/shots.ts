@@ -27,10 +27,10 @@ export function poseToPos(p: CamPose): Vec3 {
   return [Math.sin(a) * p.dist, p.h, Math.cos(a) * p.dist];
 }
 
-/** Distance from the lens to the plane of focus: the near face of the bottle. */
-export function focusDistance(p: CamPose): number {
+/** Distance from the lens to the plane of focus: the near face of the product (`radius` in set units). */
+export function focusDistance(p: CamPose, radius = 0.45): number {
   const [x, y, z] = poseToPos(p);
-  return Math.max(0.3, Math.hypot(x, y - p.ty, z) - 0.45);
+  return Math.max(0.1, Math.hypot(x, y - p.ty, z) - radius);
 }
 
 export interface Shot {

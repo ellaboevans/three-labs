@@ -1,0 +1,58 @@
+"use client";
+
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import type { Group } from "three";
+import { Plastic } from "./materialsLib";
+import { TURNTABLE_RADIUS, TURNTABLE_TOP, type SubjectState } from "./products/catalog";
+import { ProductView } from "./products/ProductView";
+
+/** The product on a mirror-like acrylic turntable. Every product stands on it the same way. */
+export function Subject({
+  subject, spin, mirror, mirrorSize = 512, transmission = true,
+}: { subject: SubjectState; spin: boolean; mirror: boolean; mirrorSize?: number; transmission?: boolean }) {
+  const turntable = useRef<Group>(null);
+  useFrame((state, dt) => {
+    if (!spin || !turntable.current) return;
+    // dt is clamped: after an idle spell (on-demand rendering) the first delta can be seconds long.
+    turntable.current.rotation.y += Math.min(dt, 0.1) * 0.5;
+    // The canvas renders on demand; a spinning turntable needs the next frame.
+    state.invalidate();
+  });
+  const R = TURNTABLE_RADIUS;
+  return (
+    <group>
+      {/* acrylic disc: glossy sides, mirror top that reflects the product */}
+      <mesh position={[0, TURNTABLE_TOP / 2, 0]} castShadow>
+        <cylinderGeometry args={[R, R, TURNTABLE_TOP, 96]} />
+        <Plastic kind="acrylic" />
+      </mesh>
+      <mesh position={[0, TURNTABLE_TOP + 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[R, 96]} />
+        {mirror ? (
+          // A planar reflection re-renders the whole scene, so it's the most expensive thing here.
+          <MeshReflectorMaterial
+            key={mirrorSize}
+            resolution={mirrorSize}
+            blur={[260, 80]}
+            mixBlur={0.6}
+            mixStrength={4}
+            mirror={1}
+            depthScale={0.3}
+            minDepthThreshold={0.4}
+            maxDepthThreshold={1.2}
+            color="#0a0a0c"
+            metalness={0}
+            roughness={0.5}
+          />
+        ) : (
+          <Plastic kind="acrylic" />
+        )}
+      </mesh>
+      <group ref={turntable} position={[0, TURNTABLE_TOP, 0]}>
+        <ProductView subject={subject} transmission={transmission} />
+      </group>
+    </group>
+  );
+}

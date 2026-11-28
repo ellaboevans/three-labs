@@ -10,7 +10,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 4. **The Ghana flag is permanent studio identity** (ADR-007). It is on the back wall in both moods and is not gated, removed or restyled.
 5. **Respect the flag.** Correct colours and band order (red over gold over green), black star upright and centred, 2:3 proportion. Never mirror, tilt, recolour, stretch, overlay with text or logos, put it on the floor, use it as a rug or backdrop, or put it on products. Colours come from the one constants module (`GHANA_FLAG`); never hard-code them elsewhere.
 5a. **Respect the US flag** (ADR-008). 1.9:1 proportion, 13 stripes red at top and bottom, 50 stars, union at the observer's left on the wall; same hoist and height as the Ghana flag. Same prohibitions as rule 5. Colours come from `US_FLAG`; never hard-code them elsewhere.
-6. **The watch is an unofficial fan tribute.** Generic design, no brand logo, dial artwork or case copy. Credit line: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place so it can be removed in one edit.
+6. **The watch is an unofficial fan tribute.** Generic design, no brand logo, dial artwork or case copy. Credit line: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place so it can be removed in one edit: `src/studio/products/credit.ts` (a test fails if any other source file names the brand).
 7. **Honest about what the product can do.** A PNG is one view. Always show which fidelity rung a product got (Card, Revolve, Relief, Import) and what its limits are.
 8. **Sandbox first.** No failure states, no money that runs out, no timers that punish. Briefs are optional invitations; core play is never locked.
 9. **Moods are picked once on entry** (Noir or Daylight). No live switching.
@@ -33,7 +33,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 20. **Static things are merged or instanced.** No new per-prop meshes for repeated objects. Share materials from the material library.
 21. **Effects belong to the mode that needs them.** Depth of field, mirror turntable, transmission and bloom run in Camera view only (or the tier that allows them).
 22. **No allocation in per-frame code.** Preallocate vectors in refs; no `new` inside `useFrame`.
-23. **The canvas renders on demand** (`frameloop="demand"`, since Phase 1). Anything that animates must call `invalidate()` for as long as it moves (camera glides, the tour, the turntable); never leave an unconditional heavy loop. Clamp `dt` in per-frame code: after an idle spell the first delta can be seconds long.
+23. **The canvas renders on demand** (`frameloop="demand"`, since Phase 1). Anything that animates must call `invalidate()` for as long as it moves (camera glides, the tour, the turntable); never leave an unconditional heavy loop. Clamp `dt` in per-frame code: after an idle spell the first delta can be seconds long. **A change that resizes or rebuilds what is drawn into (the pixel ratio, the MSAA sample count) must also ask for frames afterwards:** the resize clears the canvas, and with nothing moving it stayed black (found in Phase 2). Check a change of this kind with the canvas idle, not through the harness, which keeps frames coming.
 23a. **Never re-create a camera to switch modes** (no `key` swaps on cameras). three.js keeps one transmission buffer per camera object and never frees it; re-creating the camera on every Studio↔Camera switch leaked about 515 MB per round trip. Keep cameras mounted and switch `makeDefault`.
 23b. **Static meshes go under `StaticBatch`**; anything that moves or changes after mount stays out (or is marked `userData={{ noBatch: true }}`).
 24. Light moves must not trigger full-resolution reflection rebuilds during a drag (ADR-002).
@@ -42,7 +42,8 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 
 ### State and data
 27. **One scene document is the source of truth** (ADR-004, built in Phase 1). UI state is ephemeral; changes go through commands (`store.dispatch`), never by editing the document. New document fields need a reducer case, a range in `LIMITS`, a check in `validateDoc` and tests.
-28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files.
+28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files. Imports go through `inspectGlb` before any loader sees them, and stored files go through it again when read back (ADR-006 "Import as built").
+28a. **Products are in real centimetres.** Everything on the turntable is drawn at the one magnification `SET_SCALE` (ADR-006 "Phase 2 notes"); never scale a product by hand. A product's materials come from the material library (`materials.ts`), never from numbers written into the product. *Proposed with ADR-006's Phase 2 notes.*
 29. Determinism: the same scene document renders the same image. Use seeded randomness (`mulberry32`), never `Math.random`, in anything visible.
 
 ## 3. Quality and verification rules
