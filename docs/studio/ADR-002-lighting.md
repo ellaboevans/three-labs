@@ -1,6 +1,6 @@
 # ADR-002 — Lighting: a baked room, a few live lights on the set
 
-Status: **Accepted** (owner, 2026-11-28): **script bake** of the whole room shell, point lights removed. See "Spike result". **Built in Phase 4 (2026-11-28)**; how it was built, and where it differs from the decision, is in "Phase 4 notes", which are Proposed until the owner accepts them.
+Status: **Accepted** (owner, 2026-11-28): **script bake** of the whole room shell, point lights removed. See "Spike result". Built in Phase 4 (2026-11-28, accepted); how it was built, and where it differs from the decision, is in "Phase 4 notes", which are Proposed until the owner accepts them.
 
 ## Context
 

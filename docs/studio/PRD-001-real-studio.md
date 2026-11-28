@@ -1,6 +1,6 @@
 # PRD-001 — A real studio
 
-Status: Proposed · Owner: you · Depends on: ADR-002, ADR-003 · **The two moods and the entry screen were built in Phase 4 (2026-11-28), awaiting acceptance**; see "Built so far".
+Status: Proposed · Owner: you · Depends on: ADR-002, ADR-003 · The two moods and the entry screen were built in Phase 4 (2026-11-28, accepted); see "Built so far".
 
 ## Problem
 
