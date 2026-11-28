@@ -86,7 +86,6 @@ export const ABLATION_KEYS: AblationKey[] = [
   "mirror",
   "dof",
   "bloom",
-  "pointLights",
   "shadows",
   "envRebuild",
 ];

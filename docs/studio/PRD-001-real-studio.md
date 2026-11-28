@@ -1,6 +1,6 @@
 # PRD-001 — A real studio
 
-Status: Proposed · Owner: you · Depends on: ADR-002, ADR-003
+Status: Proposed · Owner: you · Depends on: ADR-002, ADR-003 · **The two moods and the entry screen were built in Phase 4 (2026-11-28), awaiting acceptance**; see "Built so far".
 
 ## Problem
 
@@ -97,6 +97,20 @@ The user picks the look. We ship two moods of the same room:
 - R12. Each mood has its own baked light (ADR-002) and its own work-light and window state. Only the chosen mood is loaded, to save memory.
 - R13. The choice is made **once on entry** and remembered for next time. Changing it returns to the entry screen and reloads the room; the current setup is preserved (ADR-004). No live switching, so there is no mid-session performance cost.
 - R14. Backdrops and presets must look good in both moods; the lighting presets are tested in each.
+
+## Built so far (Phase 4, 2026-11-28)
+
+| Requirement | State |
+| --- | --- |
+| R1 Room shell from Blender with a baked lightmap | **Built differently, as decided:** the shell stays procedural and its lightmap is baked from code (ADR-002) |
+| R3 Window light that reads as daylight; blinds | **Built** in Daylight: glowing windows and baked window light across the floor and walls. **Blinds: not built** |
+| R4 A lighting grid that carries real, movable fixtures | Not built (the grid is set dressing) |
+| R5–R8 Lighting realism | Unchanged by Phase 4. R8: reflections now show the mood's windows and wall brightness |
+| R12 Each mood has its own baked light; only the chosen one is loaded | **Built and checked:** one lightmap per mood; the browser requests only the chosen mood's |
+| R13 Chosen once on entry, remembered; changing returns to the entry screen and keeps the setup | **Built and checked:** entry screen on the first visit; later visits go straight in; "Change mood…" saves the setup, reloads and returns to the entry screen. With storage blocked, the entry screen shows every visit and a change of mood starts from the default setup (the panel says so) |
+| R14 Backdrops and presets look good in both moods | **Checked by screenshot:** all six presets in both moods, Camera view and Set view |
+| R15–R19 The Ghana flag, in both moods | **Checked in both moods** (ADR-007 "Phase 4") |
+| Props (P0–P2) | **No new props in Phase 4.** All props remain procedural |
 
 ## Open questions
 

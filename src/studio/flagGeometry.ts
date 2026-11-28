@@ -25,6 +25,13 @@ export const FLAG_TEX = { w: 2048, h: 1365 } as const;
  */
 export const CLOTH_SEGMENTS = { x: 48, y: 20 } as const;
 
+/**
+ * The picture light over each flag: a slim bar above and in front of the cloth. Metres from the
+ * flag's centre; the bar's half-length is `halfPerWidth` times the flag's width. The fixture is
+ * emissive geometry; its light on the cloth is baked into the room's lightmap (ADR-002, Phase 4).
+ */
+export const PICTURE_LIGHT = { y: 1.27, z: 0.3, halfPerWidth: 0.3 } as const;
+
 export type BandKey = "red" | "gold" | "green";
 export interface Band {
   key: BandKey;

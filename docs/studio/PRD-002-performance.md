@@ -215,6 +215,39 @@ Each preset against the Medium budget. Apple M3 (integrated GPU, 8 GB), Chrome, 
 
 16 test files through the real file input (5 valid, 11 broken), development build: every broken file refused with a plain sentence in 92–418 ms; valid files on the turntable in 168–703 ms (a 17 MB file near the cap: 703 ms). Longest single main-thread task during any import: 140 ms. Longest gap between frames: 168 ms. An imported model's cost is bounded by its limits: at most 200,000 triangles, 48 draw calls and 24 textures of 2048 px.
 
+## Phase 4 results (measured 2026-11-28)
+
+The baked room in both moods against the Medium budget. Apple M3 (integrated GPU, 8 GB), Chrome, `ANGLE Metal Renderer: Apple M3`, development build, Medium tier at 1.5× (1920 × 1200), bottle on the turntable, `npm run perf -- --tier medium --no-ablations --idle --mood <m>`. Raw JSON: `perf/phase4-2026-11-28-apple-m3/`. The harness gained `--mood` (it cannot click the entry screen, so it asks the development build for a mood). The `pointLights` ablation is gone, with the lights.
+
+### Draw calls, triangles and GPU memory (exact; the same in every run)
+
+| Mood | Draw calls Walk / Set / Shoot | Triangles | GPU memory Walk / Set / Shoot | Medium budget (placeholder) |
+| --- | --- | --- | --- | --- |
+| Before Phase 4 (live room lights) | 181 / 142 / 98 | 57,141 / 50,609 / 56,370 | 140.2 / 140.2 / 251.5 MB | ≤ 200 calls, ≤ 400k triangles, ≤ 300 MB |
+| **Noir** | 181 / 142 / 98 | unchanged | **156.2 / 156.2 / 267.5 MB** | same |
+| **Daylight** | 181 / 142 / 98 | unchanged | **156.2 / 156.2 / 267.5 MB** | same |
+
+- **Both moods are inside the Medium budget on every counter.** The only change is the lightmap: one 2048² texture without mipmaps, **16.0 MB**. Only one mood's is ever loaded.
+- **A waste found and fixed during this measurement.** The first runs showed 176.2 / 287.5 MB. An environment map I had added so baked surfaces could ignore the fill light cost 4 MB a copy (this three.js makes every such map at least 256 px), and development mode made five copies. Baked surfaces now reuse the studio's reflection map at zero intensity; the figures above are after the fix.
+- Idle: 0 frames rendered per second in both moods.
+
+### Frame time
+
+**Both moods, four runs in the order Noir, Daylight, Daylight, Noir, while the machine was very busy (load 26–190).** Vsync p50 was 16.7 / 16.7 / 33.4 ms (Walk / Set / Shoot) in all four; p95 33–50 ms and p99 34–100 ms. Uncapped p50: Noir 11.1 / 11.7 / 27.5 and 10.7 / 12.2 / 29.1 ms; Daylight 11.7 / 12.4 / 28.8 and 10.6 / 12.3 / 34.0 ms. The moods do not differ, as expected: they run the same shaders on the same geometry.
+
+**Before and after, alternated in one session at load 5–30** (previous commit, Noir, previous commit, Noir):
+
+| Run | Vsync p50 / p95 / p99 ms: Walk | Set | Shoot | Uncapped p50: Walk / Set / Shoot |
+| --- | --- | --- | --- | --- |
+| before 1 | 16.7 / 18.1 / 18.5 | 16.7 / 18.1 / 18.4 | 16.7 / 49.9 / 187.5 | 11.6 / 15.2 / 42.1 |
+| after 1 | 16.8 / 66.4 / 96.9 | 16.8 / 33.9 / 49.4 | 33.4 / 50.5 / 50.9 | 12.2 / 12.8 / 29.0 |
+| before 2 | 16.7 / 17.3 / 17.6 | 16.7 / 17.4 / 17.6 | 33.4 / 50.4 / 66.7 | 14.8 / 15.5 / 33.2 |
+| after 2 | 16.7 / 17.4 / 17.6 | 16.7 / 17.5 / 17.6 | 16.7 / 66.6 / 199.6 | 12.5 / 14.7 / 34.4 |
+
+- **No measurable change from baking the room.** Neither frame intervals nor GPU timer queries show a consistent difference; the run-to-run spread is as large as any gap. The saving ADR-002 expected from removing the five point lights and the hemisphere light is not seen at Medium on this machine.
+- **Medium in Studio view (Walk and Set) held 60 fps in the two quietest runs**, one before and one after: p50 16.7 ms with p99 17.6 ms. This is the first time that has been shown (it was open since Phase 1); the machine was quieter than in any earlier run but still not idle (load 5–15), so treat it as likely, not settled.
+- **Medium in Camera view (Shoot) does not hold 60 fps:** p50 is 16.7 or 33.4 ms from run to run, with p99 from 50 to 200 ms. Still open.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -236,6 +269,7 @@ Written before anything was measured. The "Cost" column is how each feature cost
 
 - R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key. **Built (Phase 0):** the backtick key (`` ` ``) toggles it; it is absent from production builds.
 - R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count. **Built (Phase 0):** `npm run perf`; it refuses software GL.
+- R3b. **Each mood holds the Medium budget with one mood loaded.** **Built (Phase 4):** draw calls, triangles and memory measured and inside the budget in Noir and Daylight; Studio view held 60 fps in the quietest runs; Camera view does not.
 - R3a. **Each product preset holds the Medium budget.** **Built (Phase 2):** draw calls, triangles and memory measured and inside the budget for Bottle, Watch and Jewellery; frame rate not verified (busy machine).
 - R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance. **Built (Phase 1, ADR-009).** Medium meets its draw-call, triangle and memory budget in all three scenes; its frame rate is not yet verified on a quiet machine.
 - R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one. **Built (Phase 1, ADR-009):** Auto uses GPU timer queries where available; the current tier and resolution show under the Quality buttons.

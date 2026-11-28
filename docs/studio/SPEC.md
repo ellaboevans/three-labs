@@ -20,7 +20,7 @@ A browser-only (desktop) photography studio: one room, many setups, many product
 | --- | --- |
 | Room | x −12…12, z −3…13, height 7 (`ROOM` in `src/studio/shots.ts`) |
 | Cyc wall | half-width 4.5, floor runs to z = 9, fillet radius 2, wall to the ceiling (`CYC`) |
-| Windows | 5 on the left wall (x = −12), z = −0.6, 2.4, 5.4, 8.4, 11.4; 2.2 × 3.6 m, centre y 2.9 |
+| Windows | 5 on the left wall (x = −12), z = −0.6, 2.4, 5.4, 8.4, 11.4; 2.2 × 3.6 m, centre y 2.9. **[built, Phase 4]** Night blue in Noir; glowing sky, and the source of the room's baked window light, in Daylight |
 | Roll-up door | right wall, z = 5.2, 4.4 × 4.2 m |
 | Side door and exit sign | right wall, z = 10.8 |
 | Studio sign "SMALL GOD’S STUDIO" | back wall, centre x = 8.0, y = 4.3; Geist, font size 0.38 m, about 5.4 m wide (`STUDIO_SIGN` in `identity.ts`). *Changed 2026-11-28 from "AURÉ STUDIO" at 0.62 m: the owner renamed the studio; the longer name keeps the old footprint, since at 0.62 m it would be 8.8 m and overrun the 7.4 m of wall.* |
@@ -39,6 +39,11 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 
 | Path | Responsibility |
 | --- | --- |
+| `src/components/StudioApp.tsx`, `MoodEntry.tsx` | **[Phase 4]** The front door: creates the store, shows the entry screen when no mood is chosen, fetches the chosen mood's room, then shows the studio |
+| `src/studio/mood.ts` | **[Phase 4]** The two moods as data: windows, fill light, reflection colours, and how each mood's lightmap is mixed. Unit-tested |
+| `src/studio/roomLight.tsx` | **[Phase 4]** Loads one mood's lightmap; `useBaked()` and `withChart()` for baked surfaces |
+| `src/studio/bake/atlas.ts`, `bakeMeta.ts` | **[Phase 4]** The lightmap's layout (unit-tested), and the baked files' scale and version (written by the bake) |
+| `src/studio/bake/BakeProbe.tsx`, `scripts/bake-room.mjs` | **[Phase 4]** Dev only. The room bake (`npm run bake`): four light components, mixed per mood |
 | `src/components/StudioScene.tsx` | Canvas (on demand), `Stage`, rig, UI panel (collapsible; Undo, Redo, Reset setup; Quality tiers), floor-plan diagram. Reads the document from the store; holds only UI state |
 | `src/studio/shots.ts` | `ROOM`, `CYC`, `TETHER`, `CamPose`, `SHOTS`, `VIEWS`, pose maths |
 | `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
@@ -79,12 +84,12 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 
 ## 5. Scene document [built, Phase 1; ADR-004]
 
-Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). **Version 3** (Phase 2 added the product, Phase 3 the product from a picture; saved version 1 and 2 setups are upgraded on load, not rejected), as built:
+Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). **Version 4** (Phase 2 added the product, Phase 3 the product from a picture, Phase 4 the Daylight mood; saved version 1 to 3 setups are upgraded on load, not rejected, and count as not having chosen a mood yet), as built:
 
 ```ts
 interface StudioDoc {
-  v: 3;
-  mood: "noir";                                          // Daylight does not exist yet
+  v: 4;
+  mood: "noir" | "daylight";                             // fixed for the session; set only on the entry screen
   identity: { flag: { country: "GH"; visible: true } };  // always, ADR-007
   backdrop: { color: string; kind: "cyc" };              // "#rrggbb"
   subject: {                                             // the product on the turntable (§8)
@@ -107,7 +112,7 @@ interface StudioDoc {
 
 *Changed 2026-11-28 from the planned shape:* `props: PropInstance[]` and `shots: SavedShot[]` are not in the document because neither exists yet; `subject`, `set` and `preset` hold what does. *Changed 2026-11-28 (Phase 2):* `subject` carries the product and its parameters, and the version is 2. A light's name and colour coding are constants, not document fields.
 
-- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setPicture`, `setPictureOptions`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
+- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setPicture`, `setPictureOptions`, `setMood` (from the entry screen only), `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
 - **Undo and redo.** Whole-document history, 100 steps. Consecutive slider changes to the same control within 1 s are one step. Quality is a device setting: not an undo step, and undo keeps the current choice. Keys: ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y. "Reset setup" is itself undoable.
 - **Drags.** While a light is dragged, its position is a preview drawn on top of the document; release commits one `moveLight` (one undo step).
 - **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file, share links.
@@ -125,10 +130,11 @@ interface StudioDoc {
 
 - Three softboxes (key, fill, rim), each `RectAreaLight`; shapes rectangle, strip, octa.
 - One shadow-casting spotlight for the key.
-- Room: a hemisphere light and five point lights (to be replaced by baked light in Phase 4).
+- Room **[built, Phase 4; ADR-002 "Phase 4 notes"]**: no live room lights. One baked lightmap per mood (2048², 2.0 cm per texel, 16.0 MB) on the floor, the four walls, the cyc and both flags' cloth, read through `uv1` and scaled by exposure. It holds the work lights, window light (Daylight), a shadowed fill and the flags' picture lights, mixed per mood from four baked components. Baked surfaces take no other room light. Everything not baked is lit by the softboxes and an image-based fill of three soft panels set by the mood.
+- **Moods [built, Phase 4]:** Noir and Daylight. The entry screen (`MoodEntry`) shows when no mood has been chosen on this device or after "Change mood…"; otherwise the studio opens straight in the remembered mood. Only that mood's lightmap is fetched (`/studio/bake/<mood>.webp`, lossless, about 2.5 MB). The mood is fixed for the session: the store ignores any attempt to change it. "Change mood…" saves the setup, reloads and returns to the entry screen; the setup is kept (with storage blocked it is not, and the panel says so). In development only, `?mood=noir|daylight` starts in a mood without the entry screen (for the harness and the bake).
 - Reflections: PMREM map built from a stand-in scene (room, windows, LED battens, cyc, softboxes, black cards), rebuilt on change, centred at the subject. **[built, Phase 1]** At 64 px while a light is dragged or while changes come in a burst; one full-size rebuild (the tier's size, 256 or 128 at Low) on release or after 250 ms of quiet.
 - Exposure: `2^EV` scale applied to light and reflection intensities.
-- **[planned]** Two baked moods, Noir and Daylight, picked once on entry; one loaded per session.
+
 
 ## 8. Products [presets and Import built, Phase 2; Card and Revolve from a picture built, Phase 3; Relief planned; PRD-005, ADR-006]
 
@@ -193,7 +199,7 @@ interface Product {
 | Geometry | subdivided plane, **48 × 20 quads (1,920 triangles)**, with static sine drapes from the top rod; no simulation. Folds move depth only (0.8–6.1 cm), so the outline stays exactly 3 × 2 m. *Changed 2026-11-28 from "about 48 × 32": 48 × 32 is 3,072 triangles and breaks the 2k cloth budget below; folds run vertically, so the rows were cut, not the columns.* |
 | Hardware | dark wood rod with two finials, two cords to wall hooks at 5.70 m; slim picture light (1.8 m bar on two arms at 5.57 m, clear of the ceiling duct) with an emissive strip (not a real light). Merged by material: 4 meshes in total |
 | Budget | ≤ 4 draw calls, ≤ 2k triangles for the cloth, one 2048 texture, no per-frame work |
-| Lighting | room only: hemisphere and point lights. The picture light is not a light. Neither casts nor receives shadows. Roughness 0.9, so the softboxes give no visible highlight |
+| Lighting | **[changed, Phase 4; ADR-007 "Phase 4"]** baked: the cloth is in the room's lightmap, lit by the room and by its picture light (which is still not a live light). Never in the set lights' shadow pass. Nothing shadows it: its hardware casts no baked shadow; the cloth is shaded by its own folds and leaves a soft shadow on the wall. Roughness 0.9, so the softboxes give no visible highlight |
 | Behaviour | present in both moods; not removable in v1 |
 | Measured cost (2026-11-28) | 4 meshes, 3,202 triangles (cloth 1,920, wood 768, hardware 512, strip 2), 2 textures, no per-frame work. Per frame: Walk +2 draw calls / +3,840 triangles; Set +2 to +6 / +5,768; Shoot no change (not in frame). Frame time: no difference detectable above run-to-run noise. Details in PRD-002 |
 | Not in the reflection map | The baked reflection scene (`envmap.tsx`) does not include the flag, so glossy products do not reflect it |
@@ -212,7 +218,7 @@ Respect rules: RULES.md §1.5.
 | Colours (`US_FLAG`) | red `#B31942`, white `#FFFFFF`, blue `#0A3161`. State Department values, found second-hand (weak source); change only this object |
 | Texture | canvas-drawn vector, 2470 × 1300 px (stripes of exactly 100 px), hem stitching; plus the shared 128 px weave bump |
 | Geometry | 48 × 20 quads (1,920 triangles), 8 swags, folds in depth only; same builder as the Ghana flag |
-| Hardware and lighting | as §9, scaled to the width: rod, finials, cords, emissive picture light; room light only, no shadows |
+| Hardware and lighting | as §9, scaled to the width: rod, finials, cords, emissive picture light; baked room and picture light as §9 |
 | Measured cost (2026-11-28) | Walk +7 draw calls (median; +8 at min and max) and +5,636 triangles; Set and Shoot no change (not in frame); +2 textures and +4 geometries in every scene. Details in PRD-002 |
 | Accessibility | screen-reader text in the panel's scene note (`US_FLAG_DESCRIPTION`) |
 
@@ -266,7 +272,7 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 - **Overlay.** Development only; the backtick key (`` ` ``) toggles it. Shows fps, frame time, worst frame, main-thread time, draw calls, triangles, textures, geometries, shader programs, JS heap and the GPU renderer string. Counters cover the whole frame, all passes.
 - **`window.__perf`.** Development only. `run({ scene, ablate?, lightDrag?, durationMs?, warmupMs? })` pins the scene state, flies the fixed camera path out and back once unrecorded and once recorded, and resolves with frame-time percentiles and counters. `info()` returns the renderer string and canvas size; `reset()` hands the camera back.
 - **Scenes.** Walk tracks 4.6 m along the front of the room from the Wide view. Set cranes across the set from the Set view. Shoot is Camera view on the hero shot with a 38° azimuth sweep. All use the app's default state.
-- **Ablations.** `transmission`, `mirror`, `dof`, `bloom`, `pointLights`, `shadows`, `envRebuild`. Each is a switch read by the scene that is permanently off outside development.
+- **Ablations.** `transmission`, `mirror`, `dof`, `bloom`, `shadows`, `envRebuild` (`pointLights` went with the lights in Phase 4). Each is a switch read by the scene that is permanently off outside development.
 - **`npm run perf`.** Runs a vsync pass (baselines) and an uncapped pass (baselines, ablations, light drag), and writes JSON to `perf-results/`. Refuses software GL. Uses the installed Chrome through the DevTools pipe; no added dependency. **[built, Phase 1]** Options `--tier`, `--drag`, `--idle`, `--auto <ms>`, `--headless`, `--label`.
 - **WebGL allocation ledger [built, Phase 1].** `scripts/perf-glmem.js`, injected before the app loads, counts every texture and renderbuffer allocation (format × size, until deleted) and frames that issued draw calls. Works on any version of the studio. Every harness run records it as `gpuMemory`.
 - **`window.__perf` additions [built, Phase 1].** `run({ tier, resolution })`; `still(scene, { shot, ablate })` holds a scene's exact start pose (pixel-comparable screenshots); `autoLog()`; `counters()` (reflection rebuilds by size). Results add `tier`, `pixelRatio`, `gpuMs`, `envRebuildsBySize` and `batches`.
@@ -275,9 +281,10 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 ## 11. Acceptance tests [planned]
 
 **Identity**
-1. The flag exists in the scene in Noir and Daylight, at the position in §3.
+1. The flag exists in the scene in Noir and Daylight, at the position in §3. **[built, Phase 4]**
 2. **[built]** `npm test`: band boundaries at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants match.
-3. Screenshot test of the Wide view in both moods: flag visible, colours recognisably red, gold, green, not shifted toward other hues, star legible.
+3. Screenshot test of the Wide view in both moods: flag visible, colours recognisably red, gold, green, not shifted toward other hues, star legible. **[checked, Phase 4]** Straight-on screenshots of both flags in both moods under all six presets, pixels measured (ADR-007 "Phase 4"). The Wide view itself still shows only the flag's edge.
+3a. **[built, Phase 4]** `npm test`: two moods fully specified; the lightmap's charts are real size, inside the square and a gutter apart; the document takes Daylight and upgrades older setups; the store shows the entry screen on a first visit, remembers the choice, never changes mood in a session (command, undo, redo, reset, harness) and keeps the setup across a change of mood.
 4. The flag is never inside the set lights' shadow pass and does not glare under any of the six lighting presets.
 4a. **[built]** `npm test`: US flag proportion 1.9, 13 stripes, union size and corner, 50 stars in rows of 6 and 5, same hoist and height as the Ghana flag, union at the observer's left. Both flags: same shadow and glare checks as item 4.
 

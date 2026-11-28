@@ -1,0 +1,9 @@
+1. first visit: entry screen shown; heading "Choose your studio"; room files asked for so far: []; canvas present: false
+2. chose Daylight: studio shown; panel {"mood":"Daylight","product":"Bottle","preset":"Rembrandt"}; room files asked for: ["daylight.webp"]
+3. reload: straight into the studio, no entry screen; panel {"mood":"Daylight","product":"Bottle","preset":"Rembrandt"}; room files: ["daylight.webp"]
+4. Change mood…: back on the entry screen after a reload; heading "Change the mood"; marked current: Daylight; room files: []; canvas present: false
+5. chose Noir: panel {"mood":"Noir","product":"Watch","preset":"High-key"}; saved setup: mood noir, product watch, preset highkey, shot low, mode camera; room files: ["noir.webp"]
+6. reload: {"mood":"Noir","product":"Watch","preset":"High-key"}; room files: ["noir.webp"]
+7. after undo ×6: {"mood":"Noir","product":"Watch","preset":"High-key"}
+network: 200 requests, all to localhost:3300; non-GET 0; with a body 0
+console: 0 errors []; warnings ["THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."]

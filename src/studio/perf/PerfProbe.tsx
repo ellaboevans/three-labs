@@ -116,7 +116,10 @@ export interface PerfHook {
    * Load a scene's fixed state and hold the camera exactly at the start of its path (for
    * screenshots that must line up pixel for pixel). Held until reset() or the next run.
    */
-  still: (scene: PerfSceneKey, opts?: { tier?: string; ablate?: AblationKey[]; shot?: string; product?: string; preset?: string }) => Promise<void>;
+  still: (
+    scene: PerfSceneKey,
+    opts?: { tier?: string; ablate?: AblationKey[]; shot?: string; product?: string; preset?: string; look?: { pos: [number, number, number]; target: [number, number, number] } },
+  ) => Promise<void>;
   /** Auto quality's decisions since its controller started, with times from page load. */
   autoLog: () => ReturnType<typeof qualityRuntime.log>;
   /** Event counters so far (reflection rebuilds, total and by size). */
@@ -161,6 +164,8 @@ let held: PerfScene | null = null;
 let heldPose: CamPose | null = null;
 /** The pose for the held scene's product (its path may sweep around it). */
 let heldBase: CamPose | null = null;
+/** With still({ look }): a free camera position and aim to hold (for example, straight at a flag). */
+let heldLook: { pos: [number, number, number]; target: [number, number, number] } | null = null;
 
 function spread(buf: Float64Array, n: number): Spread {
   const s = buf.slice(0, n).sort();
@@ -380,6 +385,7 @@ export default function PerfProbe() {
         active = null;
         held = null;
         heldPose = null;
+        heldLook = null;
         setAblations({});
         qualityRuntime.setFixedResolution(false);
       },
@@ -395,6 +401,7 @@ export default function PerfProbe() {
         held = sc;
         heldBase = state.camera.pose;
         heldPose = o.shot ? state.camera.pose : null;
+        heldLook = o.look ?? null;
         for (let i = 0; i < 90; i++) {
           get().invalidate();
           await nextFrame();
@@ -425,7 +432,10 @@ export default function PerfProbe() {
     const a = active;
     if (!a) {
       if (!held) return;
-      if (heldPose) {
+      if (heldLook) {
+        P.set(heldLook.pos[0], heldLook.pos[1], heldLook.pos[2]);
+        T.set(heldLook.target[0], heldLook.target[1], heldLook.target[2]);
+      } else if (heldPose) {
         const az = (heldPose.az * Math.PI) / 180;
         P.set(Math.sin(az) * heldPose.dist, heldPose.h, Math.cos(az) * heldPose.dist);
         T.set(0, heldPose.ty, 0);

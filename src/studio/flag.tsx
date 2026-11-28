@@ -17,7 +17,9 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "@/dataviz/rng";
+import type { ChartId } from "./bake/atlas";
 import { GHANA_FLAG, US_FLAG } from "./identity";
+import { useBaked, withChart } from "./roomLight";
 import {
   clothGeometry,
   CLOTH_SEGMENTS,
@@ -26,6 +28,7 @@ import {
   FLAG_TEX,
   FLAG_W,
   flagBands,
+  PICTURE_LIGHT,
   starPoints,
   starPolygon,
   US_CLOTH,
@@ -46,7 +49,9 @@ import {
  *
  * Cost per flag: four meshes (cloth, wood, dark hardware, the picture light's glowing
  * strip), one face texture plus a small tiling weave bump, no per-frame work. Nothing
- * casts or receives shadows. The picture light is emissive geometry only, not a real light.
+ * casts or receives shadows from the set lights. The picture light is emissive geometry; its
+ * light on the cloth, and the room's, is baked into the room's lightmap (ADR-002, Phase 4),
+ * which the cloth reads through its second UV set. No live light is added for the flags.
  */
 
 function canvas2d(w: number, h: number) {
@@ -147,12 +152,14 @@ function at<T extends BufferGeometry>(geo: T, x: number, y: number, z: number) {
 // Hardware heights, in metres from the flag's centre; the wall is about 7 cm behind the cloth.
 const ROD_Z = 0.03;
 const HOOK_Y = 1.4; // 5.70 m: below the ceiling
-const LIGHT_Y = 1.27; // 5.57 m
-const LIGHT_Z = 0.3;
+const LIGHT_Y = PICTURE_LIGHT.y; // 5.57 m
+const LIGHT_Z = PICTURE_LIGHT.z;
 const STRIP_COLOR = new Color(2.2, 2.0, 1.65);
+/** Read by the room bake: a mesh with this on its material is left out of the baked shadows. */
+const NO_BAKED_SHADOW = { noBakedShadow: true };
 
 /** Cloth and hardware for a flag of size w × h. The rod, cords and lamp scale with the width. */
-function buildFlag(spec: ClothSpec) {
+function buildFlag(spec: ClothSpec, chart: ChartId) {
   const { w, h } = spec;
   const c = clothGeometry(CLOTH_SEGMENTS.x, CLOTH_SEGMENTS.y, spec);
   const cloth = new BufferGeometry();
@@ -160,6 +167,7 @@ function buildFlag(spec: ClothSpec) {
   cloth.setAttribute("uv", new BufferAttribute(c.uvs, 2));
   cloth.setIndex(new BufferAttribute(c.indices, 1));
   cloth.computeVertexNormals();
+  withChart(cloth, chart);
 
   const rodY = h / 2 + 0.028; // the rod sits just above the cloth, never over its face
   const rodHalf = w / 2 + 0.12;
@@ -172,7 +180,7 @@ function buildFlag(spec: ClothSpec) {
 
   const cordX = w / 2 + 0.06;
   const hookX = w / 2 - 0.05;
-  const lightHalf = 0.3 * w;
+  const lightHalf = PICTURE_LIGHT.halfPerWidth * w;
   const armX = 0.2 * w;
   const barGeo = new CylinderGeometry(0.03, 0.03, lightHalf * 2, 20).rotateZ(Math.PI / 2);
   const hardware = mergeGeometries([
@@ -196,29 +204,33 @@ function buildFlag(spec: ClothSpec) {
 }
 
 function WallFlag({
-  name, position, yaw = 0, spec, face,
+  name, position, yaw = 0, spec, face, chart,
 }: {
   name: string;
   position: [number, number, number];
   yaw?: number;
   spec: ClothSpec;
   face: () => CanvasTexture;
+  chart: ChartId;
 }) {
-  // `spec` and `face` are module constants for each flag, so this builds once per flag.
-  const f = useMemo(() => ({ ...buildFlag(spec), map: face() }), [spec, face]);
+  // `spec`, `face` and `chart` are module constants for each flag, so this builds once per flag.
+  const f = useMemo(() => ({ ...buildFlag(spec, chart), map: face() }), [spec, face, chart]);
+  const baked = useBaked();
   return (
     <group position={position} rotation={[0, yaw, 0]} name={name}>
       <mesh geometry={f.cloth} castShadow={false} receiveShadow={false}>
-        <meshStandardMaterial map={f.map} bumpMap={f.weave} bumpScale={0.35} roughness={0.9} metalness={0} />
+        <meshStandardMaterial map={f.map} bumpMap={f.weave} bumpScale={0.35} roughness={0.9} metalness={0} {...baked} />
       </mesh>
+      {/* The rod, cords and lamp cast no shadow, live or baked: nothing shadows a flag (SPEC §9).
+          The mark is on the material because the two flags' hardware is merged into one mesh. */}
       <mesh geometry={f.wood} castShadow={false} receiveShadow={false}>
-        <meshStandardMaterial color="#3b2617" roughness={0.55} metalness={0} />
+        <meshStandardMaterial color="#3b2617" roughness={0.55} metalness={0} userData={NO_BAKED_SHADOW} />
       </mesh>
       <mesh geometry={f.hardware} castShadow={false} receiveShadow={false}>
-        <meshStandardMaterial color="#1c1b1a" roughness={0.5} metalness={0.5} />
+        <meshStandardMaterial color="#1c1b1a" roughness={0.5} metalness={0.5} userData={NO_BAKED_SHADOW} />
       </mesh>
       <mesh geometry={f.strip} castShadow={false} receiveShadow={false}>
-        <meshBasicMaterial color={STRIP_COLOR} toneMapped />
+        <meshBasicMaterial color={STRIP_COLOR} toneMapped userData={NO_BAKED_SHADOW} />
       </mesh>
     </group>
   );
@@ -228,10 +240,10 @@ const GHANA_CLOTH: ClothSpec = { w: FLAG_W, h: FLAG_H, swags: 6 };
 
 /** Back wall, left of the cyc. Permanent studio identity (ADR-007). */
 export function GhanaFlag() {
-  return <WallFlag name="ghana-flag" position={FLAG_CENTRE} spec={GHANA_CLOTH} face={ghanaTexture} />;
+  return <WallFlag name="ghana-flag" position={FLAG_CENTRE} spec={GHANA_CLOTH} face={ghanaTexture} chart="flagGH" />;
 }
 
 /** Right wall, between the back corner and the roll-up door (ADR-008). */
 export function UsFlag() {
-  return <WallFlag name="us-flag" position={US_FLAG_CENTRE} yaw={US_FLAG_YAW} spec={US_CLOTH} face={usTexture} />;
+  return <WallFlag name="us-flag" position={US_FLAG_CENTRE} yaw={US_FLAG_YAW} spec={US_CLOTH} face={usTexture} chart="flagUS" />;
 }

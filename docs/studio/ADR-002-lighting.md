@@ -1,6 +1,6 @@
 # ADR-002 — Lighting: a baked room, a few live lights on the set
 
-Status: **Accepted** (owner, 2026-11-28): **script bake** of the whole room shell, point lights removed. See "Spike result". Conditions in "Conditions and follow-ups" carry into Phase 4.
+Status: **Accepted** (owner, 2026-11-28): **script bake** of the whole room shell, point lights removed. See "Spike result". **Built in Phase 4 (2026-11-28)**; how it was built, and where it differs from the decision, is in "Phase 4 notes", which are Proposed until the owner accepts them.
 
 ## Context
 
@@ -122,6 +122,97 @@ Each 2048² map costs 21.3 MB with mipmaps (5.3 MB at 1024²). Lightmap + AO at 
 - Size the atlas for Medium: 1024², or one combined light-and-AO map. Re-check Shoot's memory against 300 MB.
 - Decide in Phase 4 whether the bake runs at build time (saved PNGs, as in the spike) or on first entry in the user's browser. The bake takes seconds, so both are possible; saved images are the deterministic choice.
 
+## Phase 4 notes (2026-11-28): the room as built
+
+Built as the spike recommended: three's `ProgressiveLightMap`, run from code, saved as one image per mood. Code: `src/studio/bake/` (layout, baker), `src/studio/mood.ts` (the two moods), `src/studio/roomLight.tsx` (loading and applying), `scripts/bake-room.mjs` (`npm run bake`).
+
+### What is baked
+
+- **One lightmap per mood, 2048 × 2048**, shared layout. It covers the floor, the four walls, the cyc (sweep and both end caps) and **both flags' cloth**. Charts are laid out by real size in a 41.2 m square with 0.4 m gutters: **2.0 cm per texel** (the flags at 1.5 times that density, 1.3 cm). 67.5% of the texture is used.
+- **Four components, baked once for the room's shape**, each as plain white light with soft shadows (1,024 jittered samples):
+
+| Component | What it is |
+| --- | --- |
+| work | The five room work lights, exactly as they were when they were live point lights, each jittered in a 0.25 m ball |
+| windows | Skylight from the five windows: a source jittered over each pane, shining into the room, brightest straight ahead |
+| dome | Even fill from above (one direction per sample), shadowed by the props, the cyc and the floor but not by the walls. It stands in for light bouncing round the room |
+| picture | The picture light over each flag: a source jittered along its bar, thrown down the cloth |
+
+- **A mood is a mix of the four** (weights and colours in `mood.ts`), so a mood's balance can be changed without baking again:
+
+| | work | windows | dome | picture | Windows | Fill for unbaked things |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Noir** | 1.0, warm | 0 | 2.0, cool grey | 1.0 | night blue, dim | 0.5 |
+| **Daylight** | 0.35, near white | 1.4, cool white | 4.0, near white | 0.6 | glowing sky | 1.0, strongest from the window side |
+
+- **Shadow casters:** everything that never moves (the room and set-dressing batches, the cyc): 56 meshes. Nothing that moves or can be switched off is in the bake (rule 25): no product, turntable, props, cards, stands or softboxes. The flags' rod, cords and lamp cast nothing, so nothing shadows a flag.
+- **Deterministic** (seeded): baking again gives a byte-identical file (checked for Noir).
+- **Bake time** for both moods together: 14 s on a quiet machine, 33 s on a busy one (Apple M3).
+
+### At runtime
+
+- **No room lights at all.** The five point lights, the hemisphere light and the ambient light are gone. Live lights are the three softboxes and the key's shadow spotlight, as decision 2 says.
+- **Baked surfaces take all their room light from the lightmap** (through a second UV set, scaled by exposure) and none from the fill light: their materials carry the studio's reflection map at zero intensity, which makes three.js ignore the scene's environment for them.
+- **Everything not baked** (products, props, stands, set dressing, the camera) is lit by the softboxes and by an image-based fill of three soft panels (overhead, window side, far side), set by the mood. This fill is even across the room: it does not know where the work lights or windows are.
+- **Reflections** (decision 3): the reflection map's stand-in scene takes its windows and wall brightness from the mood, so glass and chrome show bright windows in Daylight and night in Noir. This is not taken from the bake itself.
+- **Only the chosen mood's lightmap is ever requested** (checked in the browser's network events; PRD-001 R12).
+
+### The spike's follow-ups, answered
+
+| Follow-up | Outcome |
+| --- | --- |
+| Light the flags explicitly | **In the bake**: both cloths are baked surfaces, lit by the room and by their picture lights. Checked in both moods under all six presets (below) |
+| Size the atlas for Medium | **One combined map at 2048², no mipmaps: 16.0 MB.** No separate AO map: occlusion is in the dome component. Camera view at Medium is 267.5 MB of the 300 MB budget |
+| Build time or first entry? | **Build time**: saved images, made by `npm run bake` |
+| Re-run the A/B on a quiet machine | Done in one session at load 5–30 (previous commit, new, previous, new): **no consistent difference** in frame time or GPU time. See "Cost" |
+
+### Encoding
+
+- 8-bit, sRGB-encoded, one scale per mood (`lightMapIntensity = π × max × exposure`).
+- **Highlights are compressed.** One work light is 1 m from the front wall and lights that patch many times more brightly than the floor (about 26 units against under 1); scaled to hold that, 8 bits left too few levels for the floor and cyc. Light above 3 units is compressed smoothly toward 6 (3.7% of texels in Noir, 16% in Daylight, all within about 2.5 m of a work light or a window; they end near white after tone mapping either way).
+- **Dithered** by up to half a level (seeded), so the remaining steps never line up into bands on the cyc.
+- **File format: lossless WebP, 2.5 MB per mood** (PNG: 4.1 MB). Lossy WebP at quality 0.99 is 150 KB and differs by at most 3 levels on screen, but at ten times the contrast it shows blocky colour patches on a white cyc, so it was not used (`shots/lossless-vs-lossy-10x-contrast.jpg`).
+- **Not GPU-compressed.** KTX2 needs an encoder the project does not have; the lightmap is uncompressed RGBA8 in memory. Not evaluated further.
+
+### Look (Medium tier, same camera poses, mean luminance against the previous commit)
+
+| | Noir | Daylight |
+| --- | --- | --- |
+| Wide view, whole frame | 96% | 213% |
+| Brick walls | 104–107% | 156–191% |
+| Concrete floor | 87% | 444% |
+| Camera view, hero shot, whole frame | 95% | 112% |
+| Bottle label (lit by the key) | 96% | 99% |
+| Backdrop behind the product | 97% | 293% (still dark: 0.011 → 0.032) |
+| A V-flat by the back wall (not baked) | **54%** | 203% |
+
+- **Noir is close to the look before Phase 4**, with soft baked shadows added under the road cases, lounge, desk and stands, and night outside the windows instead of daylight.
+- **Daylight** is a bright room: glowing windows, window light across the floor, light walls. On the set the softboxes still dominate, so every preset keeps its character.
+
+### What limits quality (beyond the spike's list, which still holds)
+
+- **Things that are not baked lost their local light.** Props near a work light (the V-flats, road cases, lounge) used to be lit by it; now they get the same even fill as everything else. In Noir the V-flats are at 54% of their former brightness.
+- **Brick loses its relief under room light.** A lightmap has no direction, so the bump on the walls now shows only under the softboxes.
+- **The bake goes stale.** Changing anything static (the room's shape, a prop under `StaticBatch`, a flag, the cyc) needs `npm run bake` again, or shadows and light no longer match. Nothing checks this automatically (rule 25a).
+- **No bounce**, as the spike said: the dome is a stand-in. The cyc still does not light the product from behind (decision 5, the fake bounce card, is **not built**).
+- For the first frame or two, before the reflection map exists, baked surfaces also take the fill light.
+
+### Cost
+
+Exact, both moods identical (Apple M3, Medium, Walk / Set / Shoot): **181 / 142 / 98 draw calls** (unchanged), 57k / 51k / 56k triangles (unchanged), **156.2 / 156.2 / 267.5 MB** of GPU memory (+16.0 MB, the lightmap). Idle: 0 frames per second.
+
+Frame time: **no measurable change.** In the same-session A/B, uncapped p50 was 11.6 / 15.2 / 42.1 and 14.8 / 15.5 / 33.2 ms before, 12.2 / 12.8 / 29.0 and 12.5 / 14.7 / 34.4 ms after; GPU timer queries agree. This ADR's expected "big drop in per-pixel cost" from removing the room lights is **not seen** at Medium on this machine. Full numbers in PRD-002 "Phase 4 results".
+
+### Where the build differs from the decisions above
+
+- Decision 1's irradiance probes: not used.
+- Decision 3's "static room reflections from the baked room": the reflection scene is mood-aware, but is not made from the bake.
+- Decision 4's `static` / `dynamic` tags in the scene document: not built. Static is what sits under `StaticBatch`, plus the cyc.
+- Decision 5 (fake bounce for the set): not built.
+- Open question on blinds: not built; two moods only.
+
+Evidence: `docs/studio/perf/phase4-2026-11-28-apple-m3/` (bake report, harness runs, flag measurements, screenshots).
+
 ## Moods (decided): Noir and Daylight
 
 Users choose a dark or bright studio (PRD-001). That multiplies the baking work, so:
@@ -154,4 +245,4 @@ Users choose a dark or bright studio (PRD-001). That multiplies the baking work,
 - Beyond Noir and Daylight, do we also bake blinds-open and blinds-closed, or just two moods?
 - Lightmap vs probe volume for dynamic props that walk through the room (the character)?
 - ~~Which bake route survives the spike (script, in-browser, or none)?~~ *Answered 2026-11-28 by the Phase 1b spike: script bake from code with `ProgressiveLightMap`, covering the room shell (see "Spike result"). Accepted 2026-11-28.*
-- The Ghana flag (ADR-007) is a static prop: it can be baked into the room or lit live by its picture light only. Decide after the spike; either way its colours must be checked in both moods.
+- ~~The Ghana flag (ADR-007) is a static prop: it can be baked into the room or lit live by its picture light only. Decide after the spike; either way its colours must be checked in both moods.~~ *Answered in Phase 4 (2026-11-28): baked, with its picture light; checked in both moods ("Phase 4 notes").*

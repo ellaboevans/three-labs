@@ -27,6 +27,10 @@ Facts, from the sources listed at the end:
 6. **Respect rules** (RULES.md §1.5a): correct proportion, colours and orientation; nothing drawn over it; never on the floor, as a rug, backdrop or on products.
 7. **Accessibility:** described in the panel's screen-reader scene note.
 
+## Phase 4 (2026-11-28): the flag's light is baked
+
+As for the Ghana flag (ADR-007 "Phase 4"): the cloth is a baked surface lit by the room and by its picture light; its hardware casts no baked shadow. Checked straight on in both moods under all six presets: red stripe (222, 2, 57) in Noir and (209, 0, 65) in Daylight, white stripe (237, 232, 224) and (232, 231, 230), union (38, 54, 81) and (39, 61, 106); no pixel reaches white; at most 2 levels of change across the presets. Proposed until the owner accepts it.
+
 ## Consequences
 
 - Cost (PRD-002 "Flag cost"): Walk +7 to +8 draw calls and +5,636 triangles, because the glass's transmission pass draws it a second time; nothing in Set or Shoot. +2 textures (by calculation about 17 MB for the face with mipmaps; not measured).

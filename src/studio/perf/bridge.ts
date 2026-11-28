@@ -22,8 +22,6 @@ export interface Ablations {
   dof: boolean;
   /** No bloom pass. */
   bloom: boolean;
-  /** The five room point lights are removed. */
-  pointLights: boolean;
   /** The key spotlight stops casting (no VSM shadow pass); contact shadows are baked once and unaffected. */
   shadows: boolean;
   /** The reflection map is frozen: light changes no longer rebuild it. */
@@ -36,7 +34,6 @@ export const NO_ABLATIONS: Readonly<Ablations> = Object.freeze({
   mirror: false,
   dof: false,
   bloom: false,
-  pointLights: false,
   shadows: false,
   envRebuild: false,
 });

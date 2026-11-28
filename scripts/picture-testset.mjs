@@ -91,7 +91,8 @@ class Chrome {
 
 const c = new Chrome();
 try {
-  await c.open(URL_);
+  // the test set is rendered in the Noir room; the development build takes the mood from the address
+  await c.open(/[?&]mood=/.test(URL_) ? URL_ : `${URL_}${URL_.includes("?") ? "&" : "?"}mood=noir`);
   await sleep(2000);
   const gpu = await c.eval("window.__perf.info().renderer");
   if (/swiftshader|llvmpipe|software/i.test(gpu)) throw new Error(`Software GL (${gpu}): refusing (RULES 18)`);

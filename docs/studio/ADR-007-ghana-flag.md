@@ -63,6 +63,23 @@ Built in `src/studio/identity.ts`, `flagGeometry.ts` and `flag.tsx`, tested by `
 - **Tone mapping shifts gold.** Under ACES the gold renders at hue 40–42° against 49° for `#FCD20F`, about 8° toward amber. Red (355° vs 353°) and green (147° vs 154°) stay close. It reads as gold; recheck in Daylight (Phase 4).
 - **The Wide view does not show the flag** (see open questions).
 
+## Phase 4 (2026-11-28): the flag's light is baked
+
+Proposed until the owner accepts it; decided with ADR-002's Phase 4 notes.
+
+- **Changed, with reason.** Until Phase 4 the flag was lit by the room's live hemisphere and point lights, and the picture light was emissive geometry only. Those live lights no longer exist (ADR-002), and the spike showed the flags going dark without them. Now the cloth is a baked surface: the room's light **and the picture light's** are in the room's lightmap, which the cloth reads through a second UV set. The picture light is still not a live light.
+- **Shadows.** Nothing shadows the flag: its rod, cords and lamp are left out of the baked shadows, and nothing else static is near it. The cloth is shaded by its own folds and leaves a soft shadow on the wall behind it. It is still never in the set lights' shadow pass.
+- **Checked in both moods under all six presets** (straight-on screenshots, pixels measured; `perf/phase4-2026-11-28-apple-m3/flags-*.json`):
+
+| | Red | Gold | Green | Star | Specified hue |
+| --- | --- | --- | --- | --- | --- |
+| Noir | (168, 0, 11), hue 356° | (205, 168, 31), 47° | (0, 53, 17), 139° | (6, 5, 1) | 353° / 49° / 154° |
+| Daylight | (223, 0, 32), 351° | (233, 218, 94), 54° | (0, 123, 63), 151° | (8, 7, 2) | |
+
+  No pixel on the cloth reaches white in any preset in either mood. Across the six presets the colours change by at most 6 levels (Noir) and 3 (Daylight): the set lights do not make it glare.
+- **Noir's green is dark and 15° toward yellow**, because the work lights are warm. It was the same before Phase 4 (hue 140° in the Wide view then, 139° now; 7% brighter now). Daylight is within 3–5° of the specified hues.
+- **Still open:** the Wide view shows only the flag's edge (the question below).
+
 ## Open questions
 
 - **Wide view framing (raised 2026-11-28).** At the SPEC position, the Wide view as currently framed shows only a sliver of the flag's right edge, and the control panel covers that. The Set view shows its lower two-thirds. Either the Wide view is reframed (which changes the Phase 0 Walk scene and needs its baseline re-measured) or the acceptance test moves to another view. Owner to decide.

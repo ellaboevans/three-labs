@@ -13,7 +13,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 6. **The watch is an unofficial fan tribute.** Generic design, no brand logo, dial artwork or case copy. Credit line: "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand." The brand mention lives in one place so it can be removed in one edit: `src/studio/products/credit.ts` (a test fails if any other source file names the brand).
 7. **Honest about what the product can do.** A PNG is one view. Always show which fidelity rung a product got (Card, Revolve, Relief, Import) and what its limits are.
 8. **Sandbox first.** No failure states, no money that runs out, no timers that punish. Briefs are optional invitations; core play is never locked.
-9. **Moods are picked once on entry** (Noir or Daylight). No live switching.
+9. **Moods are picked once on entry** (Noir or Daylight). No live switching. The store enforces it: only the entry screen sets the mood (`chooseMood`); commands, undo, redo, reset and the harness cannot change it. Changing mood means "Change mood…", which saves the setup, reloads and returns to the entry screen.
 10. **Respect brand and copyright.** No real logos or trademarks without permission. Fictional brands only (the bottle's "AURÉ" is made up).
 
 ## 2. Engineering rules
@@ -38,6 +38,8 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 23b. **Static meshes go under `StaticBatch`**; anything that moves or changes after mount stays out (or is marked `userData={{ noBatch: true }}`).
 24. Light moves must not trigger full-resolution reflection rebuilds during a drag (ADR-002).
 25. Everything that moves carries no baked light; everything baked never moves (ADR-002).
+25a. **Re-bake after changing anything static.** The room's light is a saved lightmap per mood. If the room's shape, a prop under `StaticBatch`, the cyc, a flag or a mood's mix in `mood.ts` changes, run `npm run bake` (with `next dev` running) and commit the new files in `public/studio/bake/` and `src/studio/bake/bakeMeta.ts`. Nothing detects a stale bake. *Proposed with ADR-002's Phase 4 notes.*
+25b. **No live room lights.** The room is lit by its lightmap; things that are not baked get the mood's fill light. Do not add point, hemisphere or ambient lights for the room (ADR-002). A new baked surface needs a chart in `bake/atlas.ts` and `useBaked()` on its material. *Proposed with ADR-002's Phase 4 notes.*
 26. Keep the studio WebGPU-ready: no new raw GLSL in studio code; isolate light and post setup in small modules (ADR-001).
 
 ### State and data
@@ -54,7 +56,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 32. Do **not** run `npm run build` while the dev server is running; it overwrites `.next` and breaks the running server. Stop the server first.
 33. Never fabricate numbers. If something is unmeasured, say so and label any target as a placeholder. When the GPU is shared with other work, frame times are only comparable within the same session (alternate before and after); counters and the memory ledger are exact regardless.
 34. Report what was and was not verified, plainly, including failures.
-35. Keep the flag verified in **both moods** after any lighting, tone-mapping or colour change (SPEC §11).
+35. Keep the flag verified in **both moods** after any lighting, tone-mapping or colour change (SPEC §11), **and after every re-bake**: the flags' light is in the lightmap.
 
 ## 4. Documentation rules
 

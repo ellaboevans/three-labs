@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "perf": "node scripts/perf.mjs",
+    "bake": "node scripts/bake-room.mjs",
     "test": "rm -rf node_modules/.cache/studio-tests && tsc -p tsconfig.test.json && node --test node_modules/.cache/studio-tests"
   },
   "dependencies": {

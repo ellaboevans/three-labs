@@ -64,15 +64,19 @@ import {
   type RoomView,
 } from "@/studio/shots";
 import { ASPECTS, LIGHT_IDS, defaultDoc, lightCfg, type Aspect, type Command, type StudioDoc } from "@/studio/doc";
-import { createStudioStore, useStudio, type StudioStore } from "@/studio/store";
+import { useStudio, type StudioStore } from "@/studio/store";
+import { RoomContext, type RoomAssets, type RoomValue } from "@/studio/roomLight";
+import { MOOD_SPECS } from "@/studio/mood";
 import { QUALITY_SETTINGS, TIERS, type QualitySetting } from "@/studio/quality";
-import { primeQuality, QualityDirector, useQuality } from "@/studio/qualityRuntime";
+import { QualityDirector, useQuality } from "@/studio/qualityRuntime";
 
 // Dev-only measurement tools (PRD-002 R1, R2). The condition is a build-time constant,
 // so production builds drop both imports and never emit the chunks.
 const PerfProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfProbe")) : null;
 // Dev-only: renders objects to transparent PNGs for the picture test set (ADR-006 §10).
 const CaptureProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/CaptureProbe")) : null;
+// Dev-only: bakes the room's lightmaps (ADR-002). `npm run bake` drives it.
+const BakeProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/bake/BakeProbe")) : null;
 const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfOverlay")) : null;
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
@@ -165,10 +169,12 @@ function StudioRig({
 
 /** Everything that lives inside the canvas. */
 function Stage({
-  doc, lights, sel, pose, start, dest, tour, dragging,
+  doc, room, lights, sel, pose, start, dest, tour, dragging,
   onSelect, onMove, onDrag, onTourStop,
 }: {
   doc: StudioDoc;
+  /** The session's room: its mood and that mood's lightmap. */
+  room: RoomAssets;
   /** The document's lights with any drag in progress applied. */
   lights: Record<LightId, LightCfg>;
   sel: LightId;
@@ -205,8 +211,11 @@ function Stage({
   const focusRange = 0.5 + aperture * 0.22;
 
   // Bake what the glossy things reflect: the actual softboxes, backdrop and cards.
-  const map = useStudioEnv(lights, doc.backdrop.color, doc.set.cards, { size: spec.envSize, dragging });
+  const map = useStudioEnv(lights, doc.backdrop.color, doc.set.cards, { size: spec.envSize, dragging, mood: room.mood });
   const env = useMemo(() => ({ map, exposure }), [map, exposure]);
+
+  const mood = MOOD_SPECS[room.mood];
+  const roomValue = useMemo<RoomValue>(() => ({ ...room, spec: MOOD_SPECS[room.mood] }), [room]);
   // Costs the dev perf harness has switched off; always none outside development.
   const ab = useAblations();
 
@@ -225,8 +234,9 @@ function Stage({
   }, [camMode, start]);
 
   return (
+    <RoomContext.Provider value={roomValue}>
     <EnvContext.Provider value={env}>
-      <color attach="background" args={["#08080a"]} />
+      <color attach="background" args={[mood.background]} />
 
       <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={45} near={0.15} far={80} position={start.pos} />
       <PerspectiveCamera makeDefault={camMode} fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
@@ -243,15 +253,16 @@ function Stage({
       {!camMode && <StudioRig dest={dest} tour={tour} onTourStop={onTourStop} />}
       <QualityDirector setting={doc.quality} context={camMode ? "camera" : "studio"} />
 
-      {/* a dim room so shadows aren't pitch black; the softboxes do the real work */}
-      <Environment resolution={256} frames={1} environmentIntensity={0.14 * exposure}>
-        <Lightformer form="rect" intensity={2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
-        <Lightformer form="rect" intensity={0.8} position={[-7, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 4, 1]} />
-        <Lightformer form="rect" intensity={0.8} position={[7, 2, 2]} rotation-y={-Math.PI / 2} scale={[8, 4, 1]} />
+      {/* Fill light for everything that is not baked (products, props, stands): three soft panels,
+          overhead, the window side and the far side, set by the mood. The room's own light is in
+          the lightmap; there are no room lights, hemisphere or ambient light any more (ADR-002). */}
+      <Environment resolution={256} frames={1} environmentIntensity={mood.fill.intensity * exposure}>
+        <Lightformer form="rect" intensity={mood.fill.top} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+        <Lightformer form="rect" intensity={mood.fill.windowSide} position={[-7, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 4, 1]} />
+        <Lightformer form="rect" intensity={mood.fill.farSide} position={[7, 2, 2]} rotation-y={-Math.PI / 2} scale={[8, 4, 1]} />
       </Environment>
-      <ambientLight intensity={0.03 * exposure} />
 
-      <Room exposure={exposure} />
+      <Room />
       <Ceiling />
       <SetDressing lights={lights} />
       <Backdrop color={doc.backdrop.color} />
@@ -281,6 +292,7 @@ function Stage({
         <Suspense fallback={null}>
           <PerfProbe />
           {CaptureProbe && <CaptureProbe />}
+          {BakeProbe && <BakeProbe />}
         </Suspense>
       )}
 
@@ -292,6 +304,7 @@ function Stage({
         {camMode ? <Noise opacity={0.045} blendFunction={BlendFunction.SOFT_LIGHT} /> : <></>}
       </EffectComposer>
     </EnvContext.Provider>
+    </RoomContext.Provider>
   );
 }
 
@@ -371,13 +384,11 @@ const SHAPES: { key: BoxShape; label: string }[] = [
 
 const QUALITY_LABEL: Record<QualitySetting, string> = { auto: "Auto", low: "Low", medium: "Medium", high: "High", cinema: "Cinema" };
 
-export default function StudioScene() {
-  // The scene document lives in the store (ADR-004). Everything else here is UI state.
-  const [store] = useState<StudioStore>(() => {
-    const s = createStudioStore();
-    primeQuality(s.get().history.present.quality);
-    return s;
-  });
+/**
+ * The studio, once a mood has been chosen and its room loaded (`StudioApp` does both).
+ * The scene document lives in the store (ADR-004). Everything else here is UI state.
+ */
+export default function StudioScene({ store, room }: { store: StudioStore; room: RoomAssets }) {
   const st = useStudio(store);
   const doc = st.history.present;
   const quality = useQuality();
@@ -538,6 +549,11 @@ export default function StudioScene() {
     setSweep(false);
     store.redo();
     follow(before, true);
+  };
+  /** Back to the entry screen (PRD-001 R13): the setup is written to this device, then the room reloads. */
+  const changeMood = () => {
+    store.prepareMoodChange();
+    window.location.reload();
   };
   const reset = () => {
     const before = store.get().history.present;
@@ -748,6 +764,7 @@ export default function StudioScene() {
       >
         <Stage
           doc={doc}
+          room={room}
           lights={lights}
           sel={sel}
           pose={pose}
@@ -1155,6 +1172,24 @@ export default function StudioScene() {
           </div>
           <p className="text-[11px] leading-snug text-white/40">
             {st.saved === "unavailable" ? "Not saved: this browser blocks storage." : "Your setup is saved on this device automatically."}
+          </p>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-white/60">
+            <span>
+              Mood: <strong className="font-medium text-white/85">{MOOD_SPECS[room.mood].label}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={changeMood}
+              title="Back to the entry screen to pick Noir or Daylight. The room reloads; your setup is kept."
+              className={`${pill(false)} border border-white/10`}
+            >
+              Change mood…
+            </button>
+          </div>
+          <p className="text-[11px] leading-snug text-white/40">
+            {st.saved === "unavailable"
+              ? "Changing mood reloads the room. This browser blocks storage, so your setup would start again from the default."
+              : "Changing mood goes back to the entry screen and reloads the room. Your setup is kept."}
           </p>
           {st.notice && (
             <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">

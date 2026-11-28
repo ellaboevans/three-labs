@@ -42,6 +42,8 @@
  *                      with the auto-quality decision log
  *   --product <id>     the preset on the turntable for every run: bottle (default) | watch | ring.
  *                      The shooting camera is framed for it (studio versions without products ignore it)
+ *   --mood <m>         the room for every run: noir (default) | daylight. The harness cannot click the
+ *                      entry screen, so it asks the development build for a mood directly
  *   --label <name>     added to the output file name and recorded in it
  *   --headless         run Chrome headless on the GPU (ANGLE Metal on macOS). Use when the machine is
  *                      in use: a visible window that is covered or on another Space stops getting frames.
@@ -65,7 +67,11 @@ const opt = (name, fallback) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
 };
 
-const URL_ = opt("url", "http://localhost:3000/studio");
+const MOOD = opt("mood", "noir");
+if (!["noir", "daylight"].includes(MOOD)) throw new Error("--mood must be noir or daylight");
+const BASE_URL = opt("url", "http://localhost:3000/studio");
+// Development builds take the mood from the address; a URL that already names one is left alone.
+const URL_ = /[?&]mood=/.test(BASE_URL) ? BASE_URL : `${BASE_URL}${BASE_URL.includes("?") ? "&" : "?"}mood=${MOOD}`;
 const DURATION = Number(opt("duration", 8000));
 const WARMUP = Number(opt("warmup", 2000));
 const SOAK = Number(opt("soak", 60000));
@@ -291,6 +297,7 @@ async function main() {
     label: LABEL || null,
     url: URL_,
     tier: TIER,
+    mood: (URL_.match(/[?&]mood=(\w+)/) ?? [])[1] ?? MOOD,
     product: PRODUCT ?? "bottle",
     headless: HEADLESS,
     date: new Date().toISOString(),
@@ -457,7 +464,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const slug = (result.gpu?.renderer ?? "unknown").replace(/ANGLE \(|\)$/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48).toLowerCase();
   const stamp = result.date.replace(/[:.]/g, "-").slice(0, 19);
-  const tag = [LABEL, PRODUCT, TIER, AUTO ? "auto" : ""].filter(Boolean).join("-");
+  const tag = [LABEL, result.mood, PRODUCT, TIER, AUTO ? "auto" : ""].filter(Boolean).join("-");
   const file = path.join(OUT, `perf-${stamp}-${tag ? tag + "-" : ""}${result.softwareGL ? "SOFTWARE-GL-excluded-" : ""}${slug}.json`);
   writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
 

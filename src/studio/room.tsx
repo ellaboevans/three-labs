@@ -9,6 +9,7 @@ import {
   Color,
   DoubleSide,
   Group,
+  PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
   TubeGeometry,
@@ -18,8 +19,8 @@ import { mulberry32 } from "@/dataviz/rng";
 import { Rod } from "./softbox";
 import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";
-import { useAblations } from "./perf/bridge";
 import { GhanaFlag, UsFlag } from "./flag";
+import { useBaked, useRoom, withChart } from "./roomLight";
 import { StaticBatch } from "./batch";
 import { STUDIO_SIGN } from "./identity";
 
@@ -246,10 +247,28 @@ function Window({ z, sky, glow }: { z: number; sky: CanvasTexture; glow: Color }
 /* The room shell                                                      */
 /* ------------------------------------------------------------------ */
 
-export function Room({ exposure }: { exposure: number }) {
-  // Dev perf harness only: removes the five point lights. Always false otherwise.
-  const noPointLights = useAblations().pointLights;
-  const { brickW, brickD, concrete, rough, sky, door, glow } = useMemo(() => {
+/**
+ * The room's own light is baked (ADR-002): one lightmap per mood on the floor, the walls, the cyc
+ * and the flags, read through `uv1`. There are no room lights here any more; the windows differ
+ * by mood.
+ */
+export function Room() {
+  const { spec } = useRoom();
+  const baked = useBaked();
+  const glow = useMemo(() => new Color(...spec.windowGlow), [spec]);
+  // the shell's surfaces, each with its place in the lightmap
+  const shell = useMemo(() => {
+    const wallW = ROOM.x1 - ROOM.x0;
+    const wallD = ROOM.z1 - ROOM.z0;
+    return {
+      floor: withChart(new PlaneGeometry(wallW, wallD), "floor"),
+      back: withChart(new PlaneGeometry(wallW, ROOM.h), "wallBack"),
+      front: withChart(new PlaneGeometry(wallW, ROOM.h), "wallFront"),
+      left: withChart(new PlaneGeometry(wallD, ROOM.h), "wallLeft"),
+      right: withChart(new PlaneGeometry(wallD, ROOM.h), "wallRight"),
+    };
+  }, []);
+  const { brickW, brickD, concrete, rough, sky, door } = useMemo(() => {
     const bc = brickCanvas();
     const cc = concreteCanvas();
     const wallW = ROOM.x1 - ROOM.x0;
@@ -262,41 +281,35 @@ export function Room({ exposure }: { exposure: number }) {
       rough: tex(cc, wallW / 4, wallD / 4, false),
       sky: new CanvasTexture(skyCanvas()),
       door: tex(doorCanvas(), 1, 4.2 / 1, true),
-      glow: new Color(1.7, 1.8, 2.0),
     };
   }, []);
 
   const cx = (ROOM.x0 + ROOM.x1) / 2;
   const cz = (ROOM.z0 + ROOM.z1) / 2;
   const wallMat = (t: CanvasTexture[]) => (
-    <meshStandardMaterial map={t[0]} bumpMap={t[1]} bumpScale={1.2} color="#e9e6df" roughness={0.88} />
+    <meshStandardMaterial map={t[0]} bumpMap={t[1]} bumpScale={1.2} color="#e9e6df" roughness={0.88} {...baked} />
   );
   const doorZ = 5.2;
 
   return (
-    // Static: merged by material into a few draw calls (RULES 20). The lights below are not meshes.
+    // Static: merged by material into a few draw calls (RULES 20).
     <StaticBatch name="room">
       {/* floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, -0.012, cz]} receiveShadow>
-        <planeGeometry args={[ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0]} />
-        <meshStandardMaterial map={concrete} roughnessMap={rough} roughness={0.9} metalness={0.05} />
+      <mesh geometry={shell.floor} rotation={[-Math.PI / 2, 0, 0]} position={[cx, -0.012, cz]} receiveShadow>
+        <meshStandardMaterial map={concrete} roughnessMap={rough} roughness={0.9} metalness={0.05} {...baked} />
       </mesh>
 
       {/* walls, all facing inward */}
-      <mesh position={[cx, ROOM.h / 2, ROOM.z0 - 0.03]}>
-        <planeGeometry args={[ROOM.x1 - ROOM.x0, ROOM.h]} />
+      <mesh geometry={shell.back} position={[cx, ROOM.h / 2, ROOM.z0 - 0.03]}>
         {wallMat(brickW)}
       </mesh>
-      <mesh position={[cx, ROOM.h / 2, ROOM.z1]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[ROOM.x1 - ROOM.x0, ROOM.h]} />
+      <mesh geometry={shell.front} position={[cx, ROOM.h / 2, ROOM.z1]} rotation={[0, Math.PI, 0]}>
         {wallMat(brickW)}
       </mesh>
-      <mesh position={[ROOM.x0, ROOM.h / 2, cz]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[ROOM.z1 - ROOM.z0, ROOM.h]} />
+      <mesh geometry={shell.left} position={[ROOM.x0, ROOM.h / 2, cz]} rotation={[0, Math.PI / 2, 0]}>
         {wallMat(brickD)}
       </mesh>
-      <mesh position={[ROOM.x1, ROOM.h / 2, cz]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[ROOM.z1 - ROOM.z0, ROOM.h]} />
+      <mesh geometry={shell.right} position={[ROOM.x1, ROOM.h / 2, cz]} rotation={[0, -Math.PI / 2, 0]}>
         {wallMat(brickD)}
       </mesh>
 
@@ -356,20 +369,6 @@ export function Room({ exposure }: { exposure: number }) {
       {/* the flag of the United States, on the right wall (ADR-008) */}
       <UsFlag />
 
-      {/* The room's work lights. They only reach the walls and floor around the edges, so
-          they light the room without washing out the lighting you're building on the set. */}
-      <hemisphereLight args={["#c7cfe0", "#2a2824", 0.45 * exposure]} />
-      {[
-        [-10, 4.8, 1],
-        [-10, 4.8, 8.5],
-        [10, 4.8, 1],
-        [10, 4.8, 8.5],
-        [0, 4.8, 12],
-      ].map(([x, y, z], i) =>
-        noPointLights ? null : (
-          <pointLight key={i} position={[x, y, z]} intensity={26 * exposure} distance={10.5} decay={2} color="#ffe4c4" />
-        ),
-      )}
     </StaticBatch>
   );
 }

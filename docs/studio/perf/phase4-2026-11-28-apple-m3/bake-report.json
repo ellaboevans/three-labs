@@ -1,0 +1,281 @@
+{
+  "date": "2026-11-28T22:47:53.619Z",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "res": 2048,
+  "samples": 1024,
+  "format": "webp",
+  "quality": 1,
+  "components": {
+    "res": 2048,
+    "samples": 1024,
+    "ms": {
+      "work": 9133.4,
+      "windows": 10295,
+      "dome": 6839.7,
+      "picture": 4393.2
+    },
+    "totalMs": 32710.4,
+    "casters": 56,
+    "triangles": {
+      "solid": 4006,
+      "wall": 8
+    },
+    "coverage": 0.6751,
+    "charts": {
+      "floor": {
+        "work": 0.4626,
+        "windows": 0.8665,
+        "dome": 0.4191,
+        "picture": 0.0022
+      },
+      "wallLeft": {
+        "work": 1.5562,
+        "windows": 0.0015,
+        "dome": 0.2005,
+        "picture": 0.0002
+      },
+      "wallRight": {
+        "work": 1.4555,
+        "windows": 0.7506,
+        "dome": 0.2149,
+        "picture": 0.0007
+      },
+      "wallBack": {
+        "work": 0.4402,
+        "windows": 0.7165,
+        "dome": 0.1907,
+        "picture": 0.0007
+      },
+      "wallFront": {
+        "work": 1.1411,
+        "windows": 0.9865,
+        "dome": 0.2278,
+        "picture": 0.0002
+      },
+      "sweep": {
+        "work": 0.0938,
+        "windows": 0.7069,
+        "dome": 0.3795,
+        "picture": 0.0004
+      },
+      "capL": {
+        "work": 0.0441,
+        "windows": 0.1504,
+        "dome": 0.2477,
+        "picture": 0.1678
+      },
+      "capR": {
+        "work": 0.0877,
+        "windows": 0.1113,
+        "dome": 0.1974,
+        "picture": 0.1205
+      },
+      "flagGH": {
+        "work": 1.0521,
+        "windows": 2.1329,
+        "dome": 0.2469,
+        "picture": 0.084
+      },
+      "flagUS": {
+        "work": 3.7856,
+        "windows": 0.7587,
+        "dome": 0.2464,
+        "picture": 0.0669
+      }
+    }
+  },
+  "moods": {
+    "noir": {
+      "file": "noir.webp",
+      "bytes": 2590966,
+      "max": 1.80145,
+      "error": {
+        "max": 0,
+        "mean": 0
+      },
+      "highlightsCompressed": 0.03678,
+      "charts": {
+        "floor": [
+          1.1186,
+          1.0482,
+          1.0281
+        ],
+        "wallLeft": [
+          1.766,
+          1.4547,
+          1.1669
+        ],
+        "wallRight": [
+          1.7124,
+          1.4197,
+          1.1523
+        ],
+        "wallBack": [
+          0.7383,
+          0.6549,
+          0.5943
+        ],
+        "wallFront": [
+          1.2505,
+          1.0661,
+          0.9085
+        ],
+        "sweep": [
+          0.6863,
+          0.6956,
+          0.7504
+        ],
+        "capL": [
+          0.5983,
+          0.5915,
+          0.6043
+        ],
+        "capR": [
+          0.5162,
+          0.5003,
+          0.5009
+        ],
+        "flagGH": [
+          1.5212,
+          1.2969,
+          1.0971
+        ],
+        "flagUS": [
+          3.4728,
+          2.7945,
+          2.1388
+        ]
+      },
+      "formats": {
+        "png": {
+          "bytes": 4216519,
+          "error": null
+        },
+        "webp-lossless": {
+          "bytes": 2590966,
+          "error": {
+            "max": 0,
+            "mean": 0
+          }
+        },
+        "webp-0.99": {
+          "bytes": 154738,
+          "error": {
+            "max": 16,
+            "mean": 0.4873356024424235
+          }
+        },
+        "webp-0.95": {
+          "bytes": 83016,
+          "error": {
+            "max": 15,
+            "mean": 0.5262320041656494
+          }
+        },
+        "webp-0.9": {
+          "bytes": 53324,
+          "error": {
+            "max": 23,
+            "mean": 0.5596435070037842
+          }
+        }
+      }
+    },
+    "daylight": {
+      "file": "daylight.webp",
+      "bytes": 2623958,
+      "max": 1.649805,
+      "error": {
+        "max": 0,
+        "mean": 0
+      },
+      "highlightsCompressed": 0.16003,
+      "charts": {
+        "floor": [
+          2.5217,
+          2.6,
+          2.7437
+        ],
+        "wallLeft": [
+          1.2926,
+          1.2542,
+          1.2291
+        ],
+        "wallRight": [
+          2.206,
+          2.2354,
+          2.3014
+        ],
+        "wallBack": [
+          1.7018,
+          1.7607,
+          1.8588
+        ],
+        "wallFront": [
+          2.2565,
+          2.3144,
+          2.4168
+        ],
+        "sweep": [
+          2.2827,
+          2.3686,
+          2.5187
+        ],
+        "capL": [
+          1.2031,
+          1.2236,
+          1.2713
+        ],
+        "capR": [
+          0.9706,
+          0.9854,
+          1.0221
+        ],
+        "flagGH": [
+          3.4779,
+          3.6167,
+          3.8257
+        ],
+        "flagUS": [
+          3.0961,
+          3.0463,
+          3.0183
+        ]
+      },
+      "formats": {
+        "png": {
+          "bytes": 4256270,
+          "error": null
+        },
+        "webp-lossless": {
+          "bytes": 2623958,
+          "error": {
+            "max": 0,
+            "mean": 0
+          }
+        },
+        "webp-0.99": {
+          "bytes": 151426,
+          "error": {
+            "max": 9,
+            "mean": 0.4751393000284831
+          }
+        },
+        "webp-0.95": {
+          "bytes": 85650,
+          "error": {
+            "max": 10,
+            "mean": 0.5089735190073649
+          }
+        },
+        "webp-0.9": {
+          "bytes": 50644,
+          "error": {
+            "max": 14,
+            "mean": 0.5445074240366617
+          }
+        }
+      }
+    }
+  }
+}

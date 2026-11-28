@@ -11,6 +11,7 @@
  * the camera's glide between shots) is UI state and lives outside the document.
  */
 import { DEFAULT_LIGHTS, PRESETS, type BoxShape, type LightCfg, type LightId, type Vec3 } from "./lights";
+import { MOODS, type Mood } from "./mood";
 import { QUALITY_SETTINGS, type QualitySetting } from "./quality";
 import { DEFAULT_POSE, SHOTS, VIEWS, type CamPose } from "./shots";
 import {
@@ -40,9 +41,10 @@ import {
 
 /**
  * Version 2 (Phase 2) added the product on the turntable; version 3 (Phase 3) the product made from
- * a picture. Older documents are upgraded on load.
+ * a picture; version 4 (Phase 4) the Daylight mood. Older documents are upgraded on load, and count
+ * as not having chosen a mood yet (they predate the choice).
  */
-export const DOC_VERSION = 3;
+export const DOC_VERSION = 4;
 /** Saved documents larger than this are refused before parsing. A full document is about 1.5 KB. */
 export const DOC_MAX_BYTES = 32 * 1024;
 
@@ -57,8 +59,11 @@ export type DocLight = Pick<LightCfg, "pos" | "intensity" | "temp" | "size" | "s
 
 export interface StudioDoc {
   v: typeof DOC_VERSION;
-  /** Picked once on entry (ADR-002). Only Noir exists so far. */
-  mood: "noir";
+  /**
+   * Which room the setup is in (ADR-002). Picked once on the entry screen and fixed for the session
+   * (RULES 9): only `setMood`, sent from the entry screen, changes it; undo and redo leave it alone.
+   */
+  mood: Mood;
   /** The Ghana flag is permanent studio identity (ADR-007); always visible in v1. */
   identity: { flag: { country: "GH"; visible: true } };
   backdrop: { color: string; kind: "cyc" };
@@ -163,7 +168,9 @@ export type Command =
   | { type: "setPose"; patch: Partial<CamPose> }
   | { type: "setAspect"; aspect: Aspect }
   | { type: "setExposure"; ev: number }
-  | { type: "setQuality"; quality: QualitySetting };
+  | { type: "setQuality"; quality: QualitySetting }
+  /** From the entry screen only, before the room is loaded. Never sent while a room is showing. */
+  | { type: "setMood"; mood: Mood };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const IMPORT_KEY = /^[0-9a-f]{16}$/;
@@ -346,6 +353,8 @@ export function reduce(doc: StudioDoc, cmd: Command): StudioDoc {
       return cmd.aspect in ASPECTS ? { ...doc, camera: { ...doc.camera, aspect: cmd.aspect } } : doc;
     case "setExposure":
       return Number.isFinite(cmd.ev) ? { ...doc, camera: { ...doc.camera, ev: clamp(cmd.ev, LIMITS.ev) } } : doc;
+    case "setMood":
+      return MOODS.includes(cmd.mood) ? { ...doc, mood: cmd.mood } : doc;
     case "setQuality":
       return QUALITY_SETTINGS.includes(cmd.quality) ? { ...doc, quality: cmd.quality } : doc;
   }
@@ -394,14 +403,17 @@ export const COALESCE_MS = 1000;
 
 export const startHistory = (doc: StudioDoc): History => ({ past: [], present: doc, future: [], lastKey: null, lastAt: -Infinity });
 
-/** Settings that belong to the device rather than the scene; undo and redo keep their current value. */
+/**
+ * What undo and redo never change: quality (a setting of this device rather than of the scene) and
+ * the mood (fixed for the session; changing it means going back through the entry screen).
+ */
 const keepDeviceSettings = (restored: StudioDoc, current: StudioDoc): StudioDoc =>
-  restored.quality === current.quality ? restored : { ...restored, quality: current.quality };
+  restored.quality === current.quality && restored.mood === current.mood ? restored : { ...restored, quality: current.quality, mood: current.mood };
 
 export function apply(h: History, cmd: Command, now: number): History {
   const next = reduce(h.present, cmd);
   if (next === h.present || sameDoc(next, h.present)) return h;
-  if (cmd.type === "setQuality") return { ...h, present: next }; // not an undo step
+  if (cmd.type === "setQuality" || cmd.type === "setMood") return { ...h, present: next }; // not an undo step
   const key = coalesceKey(cmd);
   if (key !== null && key === h.lastKey && now - h.lastAt < COALESCE_MS && h.past.length > 0) {
     return { ...h, present: next, future: [], lastAt: now };
@@ -427,7 +439,8 @@ export function redo(h: History): History {
 /* Validation of saved or shared documents                             */
 /* ------------------------------------------------------------------ */
 
-export type ParseResult = { ok: true; doc: StudioDoc } | { ok: false; error: string };
+/** `from` is the version that was read: below DOC_VERSION means it was upgraded. */
+export type ParseResult = { ok: true; doc: StudioDoc; from: number } | { ok: false; error: string };
 
 class Invalid extends Error {}
 const fail = (msg: string): never => {
@@ -504,8 +517,9 @@ function readSubject(sub: Record<string, unknown>, v: number): SubjectState {
 export function validateDoc(raw: unknown): ParseResult {
   try {
     const d = obj(raw, "the setup");
-    if (d.v !== DOC_VERSION && d.v !== 1 && d.v !== 2) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
-    oneOf(d.mood, "mood", ["noir"] as const);
+    if (d.v !== DOC_VERSION && d.v !== 1 && d.v !== 2 && d.v !== 3) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
+    // before version 4 there was only Noir
+    const mood: Mood = d.v === DOC_VERSION ? oneOf(d.mood, "mood", MOODS) : oneOf(d.mood, "mood", ["noir"] as const);
     const flag = obj(obj(d.identity, "identity").flag, "identity.flag");
     if (flag.country !== "GH" || flag.visible !== true) fail("identity.flag must be the Ghana flag, visible");
     const bd = obj(d.backdrop, "backdrop");
@@ -539,7 +553,7 @@ export function validateDoc(raw: unknown): ParseResult {
     const P = LIMITS.pose;
     const doc: StudioDoc = {
       v: DOC_VERSION,
-      mood: "noir",
+      mood,
       identity: { flag: { country: "GH", visible: true } },
       backdrop: { color, kind: "cyc" },
       subject,
@@ -563,7 +577,7 @@ export function validateDoc(raw: unknown): ParseResult {
       },
       quality: oneOf(d.quality, "quality", QUALITY_SETTINGS),
     };
-    return { ok: true, doc };
+    return { ok: true, doc, from: d.v as number };
   } catch (e) {
     if (e instanceof Invalid) return { ok: false, error: e.message };
     return { ok: false, error: "the setup could not be read" };

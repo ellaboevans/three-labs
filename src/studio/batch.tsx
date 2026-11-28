@@ -147,5 +147,10 @@ export function StaticBatch({ name, children }: { name: string; children: ReactN
     invalidate();
     return () => unbatch(g, r);
   }, [name, invalidate]);
-  return <group ref={root}>{children}</group>;
+  // named so the room bake can find what never moves (its shadow casters)
+  return (
+    <group ref={root} name={`static:${name}`}>
+      {children}
+    </group>
+  );
 }

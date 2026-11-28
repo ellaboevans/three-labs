@@ -22,6 +22,7 @@ import { CYC, ROOM } from "./shots";
 import { kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type LightId } from "./lights";
 import { perfCounters, useAblations } from "./perf/bridge";
 import { ENV_SIZE_INTERACTIVE } from "./quality";
+import { MOOD_SPECS, type Mood } from "./mood";
 
 export interface EnvValue {
   /** The baked reflection map; null for the first frame or two. */
@@ -42,7 +43,8 @@ export const EnvContext = createContext<EnvValue>({ map: null, exposure: 1 });
  * Glossy materials use it as their envMap, so a strip box shows up as a crisp
  * vertical highlight on the bottle and a rough surface blurs it, as in real life.
  */
-function buildEnvScene(lights: Record<LightId, LightCfg>, backdrop: string, flags: boolean) {
+function buildEnvScene(lights: Record<LightId, LightCfg>, backdrop: string, flags: boolean, mood: Mood) {
+  const spec = MOOD_SPECS[mood];
   const scene = new Scene();
   const disposables: { dispose: () => void }[] = [];
   const add = (m: Mesh) => {
@@ -51,12 +53,12 @@ function buildEnvScene(lights: Record<LightId, LightCfg>, backdrop: string, flag
     return m;
   };
 
-  // the room: dim brick walls and a ceiling, with the tall windows down the left wall
+  // the room as the mood has it: brick walls and a ceiling, with the tall windows down the left wall
   const rw = ROOM.x1 - ROOM.x0, rd = ROOM.z1 - ROOM.z0;
-  const shell = add(new Mesh(new BoxGeometry(rw, ROOM.h, rd), new MeshBasicMaterial({ color: new Color(0.05, 0.05, 0.052), side: BackSide })));
+  const shell = add(new Mesh(new BoxGeometry(rw, ROOM.h, rd), new MeshBasicMaterial({ color: new Color(...spec.shellReflect), side: BackSide })));
   shell.position.set(0, ROOM.h / 2, (ROOM.z0 + ROOM.z1) / 2);
   for (const z of [-0.6, 2.4, 5.4, 8.4, 11.4]) {
-    const win = add(new Mesh(new PlaneGeometry(2.2, 3.6), new MeshBasicMaterial({ color: new Color(1.1, 1.2, 1.4), side: DoubleSide })));
+    const win = add(new Mesh(new PlaneGeometry(2.2, 3.6), new MeshBasicMaterial({ color: new Color(...spec.windowReflect), side: DoubleSide })));
     win.position.set(ROOM.x0 + 0.05, 2.9, z);
     win.rotation.y = Math.PI / 2;
   }
@@ -123,7 +125,7 @@ export function useStudioEnv(
   lights: Record<LightId, LightCfg>,
   backdrop: string,
   flags: boolean,
-  { size, dragging }: { size: number; dragging: boolean },
+  { size, dragging, mood }: { size: number; dragging: boolean; mood: Mood },
 ) {
   const gl = useThree((s) => s.gl);
   const [env, setEnv] = useState<Texture | null>(null);
@@ -142,6 +144,7 @@ export function useStudioEnv(
     (Object.values(lights) as LightCfg[]).map((l) => [l.pos, l.intensity, l.temp, l.size, l.shape, l.on]),
     backdrop,
     flags,
+    mood,
   ]);
 
   const lastKey = useRef("");
@@ -171,7 +174,7 @@ export function useStudioEnv(
         perfCounters.envBySize[build] = (perfCounters.envBySize[build] ?? 0) + 1;
       }
       pmrem.current ??= new PMREMGenerator(gl);
-      const { scene, disposables } = buildEnvScene(lights, backdrop, flags);
+      const { scene, disposables } = buildEnvScene(lights, backdrop, flags, mood);
       const rt = pmrem.current.fromScene(scene, 0, 0.1, 80, {
         size: build,
         position: new Vector3(0, SUBJECT_Y, 0),

@@ -19,6 +19,7 @@ import { EnvContext } from "./envmap";
 import { Rod } from "./softbox";
 import type { Vec3 } from "./lights";
 import { CYC, ROOM, TETHER, poseToPos, type CamPose } from "./shots";
+import { useBaked, withChart } from "./roomLight";
 
 /** Fine paper grain, deterministic. Used as a bump map so light rakes across it. */
 function paperGrain(): Texture {
@@ -96,11 +97,14 @@ function makeEndCap(): ShapeGeometry {
  * whatever colour the job needs. The rest of the room is concrete and brick.
  */
 export function Backdrop({ color }: { color: string }) {
-  const geo = useMemo(() => makeSweep(), []);
-  const cap = useMemo(() => makeEndCap(), []);
+  // the sweep and its two end caps take the room's light from the lightmap (ADR-002)
+  const geo = useMemo(() => withChart(makeSweep(), "sweep"), []);
+  const caps = useMemo(() => [withChart(makeEndCap(), "capL"), withChart(makeEndCap(), "capR")], []);
   const grain = useMemo(() => paperGrain(), []);
+  const baked = useBaked();
   return (
-    <group>
+    // named so the room bake can find it: it never moves, so it casts baked shadows
+    <group name="cyc">
       <mesh geometry={geo} receiveShadow>
         <meshStandardMaterial
           color={color}
@@ -109,12 +113,13 @@ export function Backdrop({ color }: { color: string }) {
           side={DoubleSide}
           bumpMap={grain}
           bumpScale={0.18}
+          {...baked}
         />
       </mesh>
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh geometry={cap} position={[s * CYC.halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <meshStandardMaterial color={color} roughness={0.92} side={DoubleSide} />
+          <mesh geometry={caps[s < 0 ? 0 : 1]} position={[s * CYC.halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <meshStandardMaterial color={color} roughness={0.92} side={DoubleSide} {...baked} />
           </mesh>
           {/* a vertical trim where the cyc meets the brick */}
           <mesh position={[s * (CYC.halfW + 0.05), ROOM.h / 2, -2.95]}>

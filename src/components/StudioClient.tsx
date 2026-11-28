@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 
-const StudioScene = dynamic(() => import("./StudioScene"), {
+// The entry screen and, once a mood is chosen, the studio itself. Client only (RULES 12).
+const StudioApp = dynamic(() => import("./StudioApp"), {
   ssr: false,
   loading: () => (
     <div className="grid h-screen place-items-center bg-neutral-950 text-white/50">
@@ -12,5 +13,5 @@ const StudioScene = dynamic(() => import("./StudioScene"), {
 });
 
 export default function StudioClient() {
-  return <StudioScene />;
+  return <StudioApp />;
 }
