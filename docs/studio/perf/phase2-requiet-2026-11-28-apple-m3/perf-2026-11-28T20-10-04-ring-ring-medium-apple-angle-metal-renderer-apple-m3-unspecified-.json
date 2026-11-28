@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "label": "ring",
+  "url": "http://localhost:3000/studio",
+  "tier": "medium",
+  "product": "ring",
+  "headless": true,
+  "date": "2026-11-28T20:10:04.501Z",
+  "build": "development (next dev): the hook does not exist in production builds",
+  "commit": "90b39e2+uncommitted",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3",
+    "cores": 8,
+    "memoryGB": 8,
+    "peakLoadAvg1m": 40.77
+  },
+  "gpu": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "softwareGL": false,
+  "valid": true,
+  "unstable": false,
+  "viewport": {
+    "css": [
+      1280,
+      800
+    ],
+    "devicePixelRatio": 2,
+    "rendererPixelRatio": 1.5,
+    "drawingBuffer": [
+      1920,
+      1200
+    ]
+  },
+  "settings": {
+    "durationMs": 8000,
+    "warmupMs": 2000,
+    "soakMs": 60000
+  },
+  "notes": [
+    "frameMs is the interval between animation frames. In the vsync pass it is quantised to the display refresh.",
+    "The uncapped pass disables Chrome's frame-rate limit; use it to compare costs, not as a user-facing frame rate.",
+    "The vsync pass runs first, from whatever state the machine is in. The uncapped pass runs after a soak, in the machine's sustained (possibly heat-limited) state, so its absolute times can be slower than the vsync pass.",
+    "cpuMs is main-thread time inside the frame and excludes GPU time. React runs in development mode.",
+    "drawCalls and triangles are per frame, summed over every pass, and vary along the path.",
+    "gpuMemory is the WebGL allocation ledger (scripts/perf-glmem.js): texture and renderbuffer bytes the page requested, sized from format and dimensions. Driver overhead and padding are not included; the canvas drawing buffer is estimated from its size."
+  ],
+  "three": "187",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "vsync": {
+    "chromeFlags": [
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--enable-precise-memory-info",
+      "--headless=new",
+      "--use-angle=metal",
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      "--enable-unsafe-webgpu"
+    ],
+    "scenes": {
+      "walk": {
+        "label": "Walk: Wide view, tracking 4.6 m along the front of the room",
+        "baseline": {
+          "scene": "walk",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 480,
+          "frameMs": {
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "mean": 16.67,
+            "min": 16.5,
+            "max": 16.8
+          },
+          "cpuMs": {
+            "p50": 2.2,
+            "p95": 4.1,
+            "p99": 4.52,
+            "mean": 2.39,
+            "min": 1,
+            "max": 5.2
+          },
+          "fps": 60,
+          "drawCalls": {
+            "min": 177,
+            "median": 179,
+            "max": 183
+          },
+          "triangles": {
+            "min": 62645,
+            "median": 62659,
+            "max": 63151
+          },
+          "textures": 33,
+          "geometries": 177,
+          "programs": 24,
+          "jsHeapMB": 55.76,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 11.505166,
+            "p95": 12.694025,
+            "p99": 13.521291139999997,
+            "mean": 11.423720070833326,
+            "min": 9.431249,
+            "max": 14.140541
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 104.81,
+            "renderbufferMB": 17.79,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 140.18,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 4.24
+        }
+      },
+      "set": {
+        "label": "Set: close view of the set, craning across it",
+        "baseline": {
+          "scene": "set",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 480,
+          "frameMs": {
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "mean": 16.67,
+            "min": 16.5,
+            "max": 16.8
+          },
+          "cpuMs": {
+            "p50": 2.9,
+            "p95": 4.4,
+            "p99": 4.88,
+            "mean": 2.8,
+            "min": 0.7,
+            "max": 6.1
+          },
+          "fps": 60,
+          "drawCalls": {
+            "min": 143,
+            "median": 149,
+            "max": 151
+          },
+          "triangles": {
+            "min": 55733,
+            "median": 57515,
+            "max": 58131
+          },
+          "textures": 33,
+          "geometries": 177,
+          "programs": 24,
+          "jsHeapMB": 61.78,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 11.237395,
+            "p95": 12.639807699999999,
+            "p99": 13.365874999999997,
+            "mean": 11.24028450833333,
+            "min": 8.873249,
+            "max": 13.634583
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 104.81,
+            "renderbufferMB": 17.79,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 140.18,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 3.74
+        }
+      },
+      "shoot": {
+        "label": "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
+        "baseline": {
+          "scene": "shoot",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 474,
+          "frameMs": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 33.3,
+            "mean": 16.88,
+            "min": 16.5,
+            "max": 33.4
+          },
+          "cpuMs": {
+            "p50": 1.1,
+            "p95": 3.2,
+            "p99": 3.63,
+            "mean": 1.52,
+            "min": 0.4,
+            "max": 4.8
+          },
+          "fps": 59.25,
+          "drawCalls": {
+            "min": 51,
+            "median": 52,
+            "max": 53
+          },
+          "triangles": {
+            "min": 31776,
+            "median": 31788,
+            "max": 39872
+          },
+          "textures": 44,
+          "geometries": 167,
+          "programs": 32,
+          "jsHeapMB": 50.81,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 23.1660825,
+            "p95": 29.593384749999977,
+            "p99": 57.42023031999998,
+            "mean": 23.88116571308018,
+            "min": 14.055791,
+            "max": 80.427208
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 190.5,
+            "renderbufferMB": 9,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 217.08,
+            "textures": 48,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 3.46
+        }
+      }
+    }
+  },
+  "uncapped": {
+    "chromeFlags": [
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--enable-precise-memory-info",
+      "--headless=new",
+      "--use-angle=metal",
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      "--enable-unsafe-webgpu",
+      "--disable-frame-rate-limit",
+      "--disable-gpu-vsync"
+    ],
+    "scenes": {
+      "walk": {
+        "label": "Walk: Wide view, tracking 4.6 m along the front of the room",
+        "baseline": {
+          "scene": "walk",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 448,
+          "frameMs": {
+            "p50": 16.05,
+            "p95": 37.49,
+            "p99": 52.56,
+            "mean": 17.9,
+            "min": 0.6,
+            "max": 54.4
+          },
+          "cpuMs": {
+            "p50": 16.2,
+            "p95": 36.65,
+            "p99": 40.2,
+            "mean": 16.97,
+            "min": 4.9,
+            "max": 48.5
+          },
+          "fps": 55.85,
+          "drawCalls": {
+            "min": 177,
+            "median": 179,
+            "max": 183
+          },
+          "triangles": {
+            "min": 62645,
+            "median": 62659,
+            "max": 63151
+          },
+          "textures": 33,
+          "geometries": 177,
+          "programs": 24,
+          "jsHeapMB": 70.77,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 28.865291,
+            "p95": 33.06704724999999,
+            "p99": 35.37341976999998,
+            "mean": 26.455239468749998,
+            "min": 12.222874,
+            "max": 35.768083
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 104.81,
+            "renderbufferMB": 17.79,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 140.18,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 7.45
+        }
+      },
+      "set": {
+        "label": "Set: close view of the set, craning across it",
+        "baseline": {
+          "scene": "set",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 373,
+          "frameMs": {
+            "p50": 20.9,
+            "p95": 39.02,
+            "p99": 52.27,
+            "mean": 21.5,
+            "min": 0.7,
+            "max": 55.2
+          },
+          "cpuMs": {
+            "p50": 20.2,
+            "p95": 37.28,
+            "p99": 45.81,
+            "mean": 20.76,
+            "min": 5,
+            "max": 49.9
+          },
+          "fps": 46.51,
+          "drawCalls": {
+            "min": 143,
+            "median": 149,
+            "max": 151
+          },
+          "triangles": {
+            "min": 55733,
+            "median": 57483,
+            "max": 58131
+          },
+          "textures": 33,
+          "geometries": 177,
+          "programs": 24,
+          "jsHeapMB": 78.54,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 36.909958,
+            "p95": 39.686375,
+            "p99": 40.496875,
+            "mean": 35.410427683646205,
+            "min": 17.283541,
+            "max": 40.496875
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 104.81,
+            "renderbufferMB": 17.79,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 140.18,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 19.03
+        }
+      },
+      "shoot": {
+        "label": "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
+        "baseline": {
+          "scene": "shoot",
+          "product": "ring",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 8000,
+          "frames": 186,
+          "frameMs": {
+            "p50": 42.7,
+            "p95": 54.55,
+            "p99": 112.97,
+            "mean": 43.37,
+            "min": 3.7,
+            "max": 125.5
+          },
+          "cpuMs": {
+            "p50": 41.8,
+            "p95": 50.82,
+            "p99": 111.09,
+            "mean": 42.39,
+            "min": 3.3,
+            "max": 116.3
+          },
+          "fps": 23.06,
+          "drawCalls": {
+            "min": 51,
+            "median": 52,
+            "max": 53
+          },
+          "triangles": {
+            "min": 31776,
+            "median": 32032,
+            "max": 39872
+          },
+          "textures": 44,
+          "geometries": 167,
+          "programs": 32,
+          "jsHeapMB": 66.59,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "medium@1.5",
+          "pixelRatio": 1.5,
+          "gpuMs": {
+            "p50": 120.455416,
+            "p95": 164.822374,
+            "p99": 168.489083,
+            "mean": 132.58768161290308,
+            "min": 89.414875,
+            "max": 169.307125
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 190.5,
+            "renderbufferMB": 9,
+            "drawingBufferMB_estimated": 17.58,
+            "totalMB": 217.08,
+            "textures": 48,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 40.77
+        }
+      }
+    }
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    ]
+  }
+}
