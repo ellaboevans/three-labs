@@ -18,7 +18,7 @@ Our code also depends on things that may not carry over cleanly: custom GLSL `Sh
 
 1. **The studio stays on `WebGLRenderer` for now.** The visual work that matters (props, baking, lighting, character) is renderer-independent.
 2. **Keep the studio WebGPU-ready:** no new raw GLSL in the studio; prefer built-in materials; isolate post-processing and light setup behind small modules so they can be swapped.
-3. **Run a time-boxed spike (Phase 1)** to try `WebGPURenderer` on the studio scene: does it load, what are the frame times, which effects break. The spike decides whether to migrate.
+3. **Run a time-boxed spike (Phase 1)** to try `WebGPURenderer` on the studio scene: does it load, what are the frame times, which effects break. The spike decides whether to migrate. *Not done in Phase 1 (2026-11-28): the Phase 1 scope in PHASES.md does not include it. Still open; it needs a phase of its own.*
 4. **Migrate only if** the spike shows a clear gain on real devices and every feature we use has a working equivalent on both backends.
 
 ## Consequences

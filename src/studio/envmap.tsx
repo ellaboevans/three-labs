@@ -21,6 +21,7 @@ import { buildBody, buildPanel, depthFor, diffuserTexture } from "./softboxGeo";
 import { CYC, ROOM } from "./shots";
 import { kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type LightId } from "./lights";
 import { perfCounters, useAblations } from "./perf/bridge";
+import { ENV_SIZE_INTERACTIVE } from "./quality";
 
 export interface EnvValue {
   /** The baked reflection map; null for the first frame or two. */
@@ -108,11 +109,31 @@ function buildEnvScene(lights: Record<LightId, LightCfg>, backdrop: string, flag
   return { scene, disposables };
 }
 
-export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string, flags: boolean) {
+/** A change this soon after the previous rebuild counts as part of a burst (a slider, a drag). */
+const BURST_MS = 200;
+/** After a burst, the full-size rebuild waits this long for quiet. */
+const SETTLE_MS = 250;
+
+/**
+ * The reflection map for the current setup (ADR-002 §3). While a light is being dragged, or while
+ * changes arrive in a burst, it is rebuilt at a small size (ENV_SIZE_INTERACTIVE); one full-size
+ * rebuild follows on release or after a short quiet spell. `size` is the tier's settled size.
+ */
+export function useStudioEnv(
+  lights: Record<LightId, LightCfg>,
+  backdrop: string,
+  flags: boolean,
+  { size, dragging }: { size: number; dragging: boolean },
+) {
   const gl = useThree((s) => s.gl);
   const [env, setEnv] = useState<Texture | null>(null);
   const pmrem = useRef<PMREMGenerator | null>(null);
   const current = useRef<WebGLRenderTarget | null>(null);
+  const lastBuild = useRef(-Infinity);
+  const lastSize = useRef(0);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped when a burst has gone quiet, to trigger the full-size rebuild.
+  const [settled, setSettled] = useState(0);
   // Dev perf harness only: keep the existing map instead of rebuilding. Always false otherwise.
   const frozen = useAblations().envRebuild;
 
@@ -123,15 +144,36 @@ export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string
     flags,
   ]);
 
+  const lastKey = useRef("");
   useEffect(() => {
-    // One frame of delay coalesces bursts (dragging a light changes this every pointer move).
     if (frozen && current.current) return;
+    const small = Math.min(size, ENV_SIZE_INTERACTIVE);
+    const changed = key !== lastKey.current;
+    const burst = performance.now() - lastBuild.current < BURST_MS;
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = null;
+    let buildSize: number | null;
+    if (dragging) buildSize = changed ? small : null; // full size waits for release
+    else if (changed && burst) {
+      buildSize = small;
+      settleTimer.current = setTimeout(() => setSettled((n) => n + 1), SETTLE_MS);
+    } else if (changed || lastSize.current !== size) buildSize = size;
+    else buildSize = null;
+    if (buildSize === null) return;
+    const build = buildSize;
+    // One frame of delay coalesces bursts (dragging a light changes this every pointer move).
     const raf = requestAnimationFrame(() => {
-      if (process.env.NODE_ENV === "development") perfCounters.envRebuilds++;
+      lastBuild.current = performance.now();
+      lastSize.current = build;
+      lastKey.current = key;
+      if (process.env.NODE_ENV === "development") {
+        perfCounters.envRebuilds++;
+        perfCounters.envBySize[build] = (perfCounters.envBySize[build] ?? 0) + 1;
+      }
       pmrem.current ??= new PMREMGenerator(gl);
       const { scene, disposables } = buildEnvScene(lights, backdrop, flags);
       const rt = pmrem.current.fromScene(scene, 0, 0.1, 80, {
-        size: 256,
+        size: build,
         position: new Vector3(0, SUBJECT_Y, 0),
       });
       disposables.forEach((d) => d.dispose());
@@ -143,11 +185,13 @@ export function useStudioEnv(lights: Record<LightId, LightCfg>, backdrop: string
     });
     return () => cancelAnimationFrame(raf);
     // `key` covers every input that matters; lights/backdrop/flags are read inside.
+    // `settled` re-runs it after a burst so the full-size map follows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, gl, frozen]);
+  }, [key, gl, frozen, size, dragging, settled]);
 
   useEffect(
     () => () => {
+      if (settleTimer.current) clearTimeout(settleTimer.current);
       current.current?.dispose();
       pmrem.current?.dispose();
       pmrem.current = null;

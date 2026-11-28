@@ -30,7 +30,9 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | **Studio name** (2026-11-28) | **SMALL GOD’S STUDIO** on the back-wall sign, replacing "AURÉ STUDIO" | The bottle's label brand stays "AURÉ" (made up) |
 | Control panel (2026-11-28) | **Collapsible** | A chevron hides it; "Show controls" brings it back. UI state only, not saved |
 | Baking spike | **Approved** | Phase 1b; settles ADR-002 before Phases 2–4 |
-| Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
+| Quality (2026-11-28) | **Low / Medium / High / Cinema tiers with Auto (the default)**; heavy effects in Camera view only | ADR-009. Studio view looks slightly different from before (glass, no bloom); Camera view at High is unchanged |
+| Saving (2026-11-28) | **Setups save on this device automatically**, with undo and redo | ADR-004, SPEC §5. No file export or share links yet |
+| Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question. Phase 1 (Fast and foundations) built, awaiting acceptance; Medium's frame rate is not verified on a quiet machine.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
 
@@ -38,11 +40,11 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | --- | --- |
 | Room | 24 × 16 × 7 m warehouse: brick, concrete, windows, roll-up door, ceiling grid, cyc wall |
 | Lighting | 3 `RectAreaLight` softboxes, 1 shadow spotlight, 1 hemisphere light, 5 point lights, plus a PMREM reflection map rebuilt from the real setup |
-| Subject | Procedural bottle (lathe, transmission glass), acrylic or mirror turntable |
+| Subject | Procedural bottle (lathe, transmission glass in Camera view, a cheap stand-in glass in Studio view), acrylic or mirror turntable |
 | Props | All procedural boxes and cylinders: C-stands, V-flats, cases, tether desk, lounge, paper rolls |
 | Camera | Studio view (orbit, named views, auto tour) and Camera view (6 shots, DOF, viewfinder, PNG capture) |
-| Verified | Types, lint, zero console errors, screenshots. **Phase 0 (2026-11-28):** real-GPU frame time, draw calls and triangles on one machine (Apple M3 MacBook) |
-| **Not** verified | Any other machine (integrated-GPU Windows laptop, discrete-GPU desktop), texture memory in MB, load time |
+| Verified | Types, lint, unit tests, zero console errors, screenshots. **Phase 0 (2026-11-28):** real-GPU frame time, draw calls and triangles on one machine (Apple M3 MacBook). **Phase 1 (2026-11-28):** before/after draw calls, triangles and GPU memory (allocation ledger), idle rate, reflection rebuilds, Auto log, save/load |
+| **Not** verified | Any other machine (integrated-GPU Windows laptop, discrete-GPU desktop), load time, **Phase 1 frame rates on a quiet machine** (the GPU was shared with other work throughout) |
 
 Measured on the M3 MacBook at 2560 × 1600 (full numbers in PRD-002 "Baseline"):
 
@@ -50,7 +52,9 @@ Measured on the M3 MacBook at 2560 × 1600 (full numbers in PRD-002 "Baseline"):
 - 508 draw calls in the Wide view, 351 in the Set view, 239 in Camera view; 72–80k triangles.
 - The limit is the GPU's per-pixel work. The main thread uses about 3 ms of each frame.
 
-Cost centres, from ablation runs (not guesses):
+After Phase 1 (PRD-002 "Phase 1 results"), at the Medium tier: 182 / 143 / 100 draw calls and 140 / 140 / 252 MB GPU memory in the Wide, Set and Camera views, all inside the placeholder Medium budget; 0 frames rendered when idle; a 515 MB-per-switch memory leak fixed. Frame rates improved 2–3× under the same contention, but Medium's 60 fps target is not yet verified.
+
+Cost centres before Phase 1, from ablation runs (not guesses):
 
 - Glass transmission is the largest: a third to almost half of every frame, in Studio view as well as Camera view.
 - Rebuilding the reflection map on every frame of a light drag is the largest part of a drag's cost.
@@ -86,6 +90,7 @@ Our recommendation: commit to T1 to T4 and treat T5 as a single opt-in feature.
 | [ADR-006 Product pipeline](./ADR-006-product-pipeline.md) | Ladder of fidelity, client-side first |
 | [ADR-007 Ghana flag](./ADR-007-ghana-flag.md) | Identity element: what, where, how, and respect rules |
 | [ADR-008 US flag](./ADR-008-us-flag.md) | The second national flag: where, how, and protocol |
+| [ADR-009 Quality tiers](./ADR-009-quality-tiers.md) | Low / Medium / High / Cinema, Auto quality, on-demand rendering |
 | [PHASES](./PHASES.md) | What "finished" means for each phase, and the prompt to send |
 | [SPEC](./SPEC.md) | Technical specification: layout, code map, schemas, acceptance tests |
 | [RULES](./RULES.md) | Standing project rules (also loaded via `CLAUDE.md`) |

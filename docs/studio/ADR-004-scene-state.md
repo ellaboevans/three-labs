@@ -1,6 +1,6 @@
 # ADR-004 — One serialisable scene document
 
-Status: **Proposed**
+Status: **Proposed**. Built in Phase 1 (2026-11-28), awaiting the owner's acceptance; see "Implementation notes".
 
 ## Context
 
@@ -51,7 +51,19 @@ Studio state lives in React `useState` inside `StudioScene.tsx`: lights, backdro
 | A full ECS (for example Miniplex, bitECS) | More structure than one room needs; revisit if the character grows complex |
 | Server-held state | Not needed; no accounts |
 
+## Implementation notes (Phase 1, 2026-11-28)
+
+Built in `src/studio/doc.ts` and `src/studio/store.ts`; schema in SPEC §5. Where the build differs from the decision above, and why:
+
+- **Custom store, not zustand.** About 150 lines over `useSyncExternalStore`; nothing a library would add was needed, and no dependency was added. (Answers the first open question.)
+- **Hand-written validation, not zod.** Strict per-field checks with messages naming the field, a 32 KB limit before parsing, and no exceptions escaping. No dependency.
+- **Schema v1 holds only what exists.** `subject`, `set` (props, black cards) and `preset` instead of `props: PropInstance[]`, `shots` and products, which do not exist yet. `mood` accepts only "noir".
+- **History is whole documents** (they are about 1 KB), 100 steps, with slider streams coalesced. Quality is in the document (SPEC §5) but treated as a device setting: changing it is not an undo step, and undo keeps the current value.
+- **Drags bypass the document until release** (as decided): a preview overlay, then one `moveLight` command.
+- **Persistence: local storage only so far.** Autosave and load on start. File export and import and share links are not built.
+- **Systems reading slices:** not yet. The scene still receives the document from `StudioScene` as props; splitting it into slice subscribers is left until a second writer (the character, briefs) exists.
+
 ## Open questions
 
-- zustand vs Jotai vs a custom store? (Any is fine; choose one.)
+- ~~zustand vs Jotai vs a custom store?~~ Custom (above).
 - URL size: do we need compression plus a short-link service for large setups?

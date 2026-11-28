@@ -39,7 +39,7 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 
 | Path | Responsibility |
 | --- | --- |
-| `src/components/StudioScene.tsx` | Canvas, `Stage`, rig, UI panel (collapsible: a chevron hides it, "Show controls" brings it back; the hidden panel is `inert`), floor-plan diagram |
+| `src/components/StudioScene.tsx` | Canvas (on demand), `Stage`, rig, UI panel (collapsible; Undo, Redo, Reset setup; Quality tiers), floor-plan diagram. Reads the document from the store; holds only UI state |
 | `src/studio/shots.ts` | `ROOM`, `CYC`, `TETHER`, `CamPose`, `SHOTS`, `VIEWS`, pose maths |
 | `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
 | `src/studio/softbox.tsx`, `softboxGeo.ts` | Softbox model, stand, drag, geometry |
@@ -51,6 +51,11 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/flagGeometry.ts` | Construction of both flags as plain numbers (bands, stripes, union, stars, cloth mesh, placement); no three.js, so it is unit-tested |
 | `src/studio/flag.tsx` | Both flags from one builder: canvas-drawn face, weave bump, cloth, rod, finials, cords, picture light |
 | `src/studio/flag.test.ts` | Construction tests for both flags and the sign text, run by `npm test` (Node's built-in runner, compiled with `tsconfig.test.json`) |
+| `src/studio/doc.ts` | Scene document v1: schema, defaults, command reducer, undo/redo history, validation of saved data |
+| `src/studio/store.ts` | The store over the document: commands, history, drag preview, autosave and load (local storage) |
+| `src/studio/quality.ts` | Quality tiers, the Auto ladder and controller (plain logic, unit-tested) |
+| `src/studio/qualityRuntime.tsx` | Current rung for the scene and UI; `QualityDirector` (GPU timer, pixel ratio, frames while calibrating) |
+| `src/studio/batch.tsx` | `StaticBatch`: merges static meshes by material after mount |
 | `src/studio/perf/bridge.ts` | The only perf module the scene imports: ablation switches (always off outside development) and the driver the scene registers so the harness can pin its state |
 | `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths |
 | `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
@@ -59,24 +64,32 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 
 **[planned]** `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets).
 
-## 5. Scene document [planned, ADR-004]
+## 5. Scene document [built, Phase 1; ADR-004]
+
+Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). Version 1, as built:
 
 ```ts
 interface StudioDoc {
-  v: number;
-  mood: "noir" | "daylight";                       // picked once on entry
-  identity: { flag: { country: "GH"; visible: true } };
-  backdrop: { color: string; kind: "cyc" | "paper" };
-  product: ProductRef;                             // preset id or local product id
-  lights: Record<string, LightCfg>;
-  props: PropInstance[];
-  camera: CamPose;
-  shots: SavedShot[];
-  quality: "low" | "medium" | "high" | "cinema" | "auto";
+  v: 1;
+  mood: "noir";                                          // Daylight does not exist yet
+  identity: { flag: { country: "GH"; visible: true } };  // always, ADR-007
+  backdrop: { color: string; kind: "cyc" };              // "#rrggbb"
+  subject: { id: "bottle"; spin: boolean };              // products come in Phase 2
+  lights: Record<"key" | "fill" | "rim", { pos: [x, y, z]; intensity; temp; size; shape; on }>;
+  preset: string | null;                                 // the preset the lights still match
+  set: { props: boolean; cards: boolean };               // props on/off, black cards
+  camera: { mode: "studio" | "camera"; view: string; pose: CamPose; shot: string | null; aspect: "1:1" | "4:5" | "3:2" | "16:9"; ev: number };
+  quality: "auto" | "low" | "medium" | "high" | "cinema";
 }
 ```
 
-All changes are commands applied by one reducer. The document is JSON-serialisable, versioned and validated on load. It never contains a user's image data (images live in local storage; the document references them by id).
+*Changed 2026-11-28 from the planned shape:* `product`, `props: PropInstance[]` and `shots: SavedShot[]` are not in v1 because none of them exist yet (Phase 2 onwards); `subject`, `set` and `preset` hold what does. A light's name and colour coding are constants, not document fields.
+
+- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
+- **Undo and redo.** Whole-document history, 100 steps. Consecutive slider changes to the same control within 1 s are one step. Quality is a device setting: not an undo step, and undo keeps the current choice. Keys: ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y. "Reset setup" is itself undoable.
+- **Drags.** While a light is dragged, its position is a preview drawn on top of the document; release commits one `moveLight` (one undo step).
+- **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file, share links.
+- **Not in the document:** selected light, panel open or closed, a drag in progress, the camera's glide between shots, the slow sweep (until it stops) and the auto tour.
 
 ## 6. Camera [built]
 
@@ -91,7 +104,7 @@ All changes are commands applied by one reducer. The document is JSON-serialisab
 - Three softboxes (key, fill, rim), each `RectAreaLight`; shapes rectangle, strip, octa.
 - One shadow-casting spotlight for the key.
 - Room: a hemisphere light and five point lights (to be replaced by baked light in Phase 4).
-- Reflections: PMREM map built from a stand-in scene (room, windows, LED battens, cyc, softboxes, black cards), rebuilt on change, centred at the subject.
+- Reflections: PMREM map built from a stand-in scene (room, windows, LED battens, cyc, softboxes, black cards), rebuilt on change, centred at the subject. **[built, Phase 1]** At 64 px while a light is dragged or while changes come in a burst; one full-size rebuild (the tier's size, 256 or 128 at Low) on release or after 250 ms of quiet.
 - Exposure: `2^EV` scale applied to light and reflection intensities.
 - **[planned]** Two baked moods, Noir and Daylight, picked once on entry; one loaded per session.
 
@@ -155,9 +168,9 @@ Respect rules: RULES.md §1.5.
 
 Respect rules: RULES.md §1.5a.
 
-## 10. Performance [measurement built; tiers planned, PRD-002]
+## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 
-Desktop tiers. **Still placeholders:** Phase 0 measured one machine, which is not enough to set them.
+Desktop tiers. **Still placeholders:** measured on one machine only, which is not enough to set them.
 
 | Tier | Device | fps | Draw calls | Triangles | Texture memory |
 | --- | --- | --- | --- | --- | --- |
@@ -166,7 +179,25 @@ Desktop tiers. **Still placeholders:** Phase 0 measured one machine, which is no
 | High | discrete GPU | 60 | ≤ 350 | ≤ 1M | ≤ 500 MB |
 | Cinema | any, on demand | none | n/a | n/a | n/a |
 
-Camera-mode-only effects **[planned]**: depth of field, mirror turntable, transmission glass, bloom. Adaptive quality steps resolution first, then effects, then tier, with hysteresis. Today **[built]** transmission and bloom also run in Studio view.
+**[built, Phase 1; ADR-009]** What each tier renders, Auto (the default), and the rules for heavy effects:
+
+| | Low | Medium | High | Cinema |
+| --- | --- | --- | --- | --- |
+| Pixel ratio (max → adaptive floor) | 1 → 0.75 | 1.5 → 1 | 2 → 1.25 | screen's, fixed |
+| MSAA | 0 | 0 | 4 | 4 |
+| Camera view: transmission glass | off | half-size buffer | on | on |
+| Camera view: mirror turntable | off | off | 512 | 1024 |
+| Camera view: bloom | off | off | on | on |
+| Camera view: depth of field | on | on | on | on |
+| Key shadow map / reflection map | 512 / 128 | 1024 / 256 | 1024 / 256 | 2048 / 256 |
+
+- **Studio view never draws** transmission, the mirror, depth of field or bloom, at any tier. The glass there is a cheap additive stand-in: same reflections and highlights, no refraction or tint.
+- **Auto** ladder (2× screen): High 2 → 1.25, Medium 1.5 → 1, Low 1 → 0.75; starts on Medium 1.5. Cost is GPU time from `EXT_disjoint_timer_query_webgl2` where available (frame interval otherwise, step-down only). Hysteresis rules in ADR-009 §4.
+- **On demand:** `frameloop="demand"`. Anything that animates calls `invalidate()`; idle is 0 frames per second.
+- **Memory:** no canvas antialiasing; both cameras stay mounted (three.js keeps a transmission buffer per camera object and never frees it).
+- **Static props** are merged by material (`StaticBatch`): 272 meshes → 73 draw calls.
+
+Phase 1 numbers (PRD-002 "Phase 1 results"): Medium is at or under the Medium budget for draw calls, triangles and memory in all three scenes (Walk 182 / 56k / 140 MB, Set 143 / 49k / 140 MB, Shoot 100 / 55k / 252 MB). Medium's frame rate is not verified on a quiet machine.
 
 ### 10.1 Measured baseline [built, Phase 0]
 
@@ -186,7 +217,9 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 - **`window.__perf`.** Development only. `run({ scene, ablate?, lightDrag?, durationMs?, warmupMs? })` pins the scene state, flies the fixed camera path out and back once unrecorded and once recorded, and resolves with frame-time percentiles and counters. `info()` returns the renderer string and canvas size; `reset()` hands the camera back.
 - **Scenes.** Walk tracks 4.6 m along the front of the room from the Wide view. Set cranes across the set from the Set view. Shoot is Camera view on the hero shot with a 38° azimuth sweep. All use the app's default state.
 - **Ablations.** `transmission`, `mirror`, `dof`, `bloom`, `pointLights`, `shadows`, `envRebuild`. Each is a switch read by the scene that is permanently off outside development.
-- **`npm run perf`.** Runs a vsync pass (baselines) and an uncapped pass (baselines, ablations, light drag), and writes JSON to `perf-results/`. Refuses software GL. Uses the installed Chrome through the DevTools pipe; no added dependency.
+- **`npm run perf`.** Runs a vsync pass (baselines) and an uncapped pass (baselines, ablations, light drag), and writes JSON to `perf-results/`. Refuses software GL. Uses the installed Chrome through the DevTools pipe; no added dependency. **[built, Phase 1]** Options `--tier`, `--drag`, `--idle`, `--auto <ms>`, `--headless`, `--label`.
+- **WebGL allocation ledger [built, Phase 1].** `scripts/perf-glmem.js`, injected before the app loads, counts every texture and renderbuffer allocation (format × size, until deleted) and frames that issued draw calls. Works on any version of the studio. Every harness run records it as `gpuMemory`.
+- **`window.__perf` additions [built, Phase 1].** `run({ tier, resolution })`; `still(scene, { shot, ablate })` holds a scene's exact start pose (pixel-comparable screenshots); `autoLog()`; `counters()` (reflection rebuilds by size). Results add `tier`, `pixelRatio`, `gpuMs`, `envRebuildsBySize` and `batches`.
 - **Production.** The overlay, the hook and the probe are loaded behind a build-time `NODE_ENV === "development"` check and are not emitted into production builds. Check after `npm run build`: searching `.next` for `__perf` finds nothing.
 
 ## 11. Acceptance tests [planned]
@@ -208,6 +241,9 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 
 **Performance**
 9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL. **[built]** `npm run perf`.
+
+**Scene document and quality [built, Phase 1]**
+- `npm test`: the reducer never mutates or produces an invalid document; undo/redo for light moves, backdrop and camera; slider drags coalesce; quality is not an undo step; validation names the bad field and never throws; Auto settles within 3 s and holds for 60 s on simulated fast, mid and weak GPUs, does not flip-flop at the edge, and ignores idle gaps.
 
 **Quality gate (every change)**
 10. `npx tsc --noEmit`, `npm run lint` and `npm test` clean; zero console errors by message type; screenshots of the changed views.

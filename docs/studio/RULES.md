@@ -33,22 +33,24 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 20. **Static things are merged or instanced.** No new per-prop meshes for repeated objects. Share materials from the material library.
 21. **Effects belong to the mode that needs them.** Depth of field, mirror turntable, transmission and bloom run in Camera view only (or the tier that allows them).
 22. **No allocation in per-frame code.** Preallocate vectors in refs; no `new` inside `useFrame`.
-23. **Render on demand when idle** once the performance phase lands; never leave an unconditional heavy loop.
+23. **The canvas renders on demand** (`frameloop="demand"`, since Phase 1). Anything that animates must call `invalidate()` for as long as it moves (camera glides, the tour, the turntable); never leave an unconditional heavy loop. Clamp `dt` in per-frame code: after an idle spell the first delta can be seconds long.
+23a. **Never re-create a camera to switch modes** (no `key` swaps on cameras). three.js keeps one transmission buffer per camera object and never frees it; re-creating the camera on every Studio↔Camera switch leaked about 515 MB per round trip. Keep cameras mounted and switch `makeDefault`.
+23b. **Static meshes go under `StaticBatch`**; anything that moves or changes after mount stays out (or is marked `userData={{ noBatch: true }}`).
 24. Light moves must not trigger full-resolution reflection rebuilds during a drag (ADR-002).
 25. Everything that moves carries no baked light; everything baked never moves (ADR-002).
 26. Keep the studio WebGPU-ready: no new raw GLSL in studio code; isolate light and post setup in small modules (ADR-001).
 
 ### State and data
-27. **One scene document is the source of truth** (ADR-004). UI state is ephemeral; changes go through commands.
+27. **One scene document is the source of truth** (ADR-004, built in Phase 1). UI state is ephemeral; changes go through commands (`store.dispatch`), never by editing the document. New document fields need a reducer case, a range in `LIMITS`, a check in `validateDoc` and tests.
 28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files.
 29. Determinism: the same scene document renders the same image. Use seeded randomness (`mulberry32`), never `Math.random`, in anything visible.
 
 ## 3. Quality and verification rules
 
-30. Before calling work done: `npx tsc --noEmit` and `npm run lint` are clean.
+30. Before calling work done: `npx tsc --noEmit`, `npm run lint` and `npm test` are clean.
 31. **Look at it.** Verify visual work with screenshots (Playwright) in the views and shots that changed, and check the browser console for errors **by message type**, not text matching. Report honestly which views were not checked.
 32. Do **not** run `npm run build` while the dev server is running; it overwrites `.next` and breaks the running server. Stop the server first.
-33. Never fabricate numbers. If something is unmeasured, say so and label any target as a placeholder.
+33. Never fabricate numbers. If something is unmeasured, say so and label any target as a placeholder. When the GPU is shared with other work, frame times are only comparable within the same session (alternate before and after); counters and the memory ledger are exact regardless.
 34. Report what was and was not verified, plainly, including failures.
 35. Keep the flag verified in **both moods** after any lighting, tone-mapping or colour change (SPEC §11).
 

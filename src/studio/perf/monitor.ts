@@ -19,9 +19,16 @@ export const live = {
   geometries: 0,
   programs: 0,
   renderer: "",
+  /** GPU time of a recent frame (timer queries), ms. */
+  gpuMs: null as number | null,
+  /** Quality rung, for example "medium@1.5". */
+  tier: "",
+  /** When the last RING frames were rendered (performance.now), for renders per second. */
+  frameAt: new Float64Array(RING),
 };
 
 export function pushFrame(ms: number) {
+  live.frameAt[live.head] = performance.now();
   live.frameMs[live.head] = ms;
   live.head = (live.head + 1) % RING;
   if (live.filled < RING) live.filled++;
@@ -39,4 +46,11 @@ export function percentile(sorted: ArrayLike<number>, n: number, p: number) {
 export function jsHeapMB(): number | null {
   const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
   return mem ? mem.usedJSHeapSize / 1048576 : null;
+}
+
+/** Frames actually rendered in the last second. With on-demand rendering this drops to 0 when idle. */
+export function rendersLastSecond(now: number): number {
+  let n = 0;
+  for (let i = 0; i < live.filled; i++) if (now - live.frameAt[i] <= 1000) n++;
+  return n;
 }

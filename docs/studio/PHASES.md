@@ -1,6 +1,6 @@
 # PHASES — what "finished" means, and the prompt for each
 
-Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
+Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Phase 1 is built and awaiting acceptance (2026-11-28); one item is not done (Medium's frame rate). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
 
 ## How this works
 
@@ -128,14 +128,16 @@ Phase 0b: Hang the flag. Read RULES.md, SPEC §3 and §9, ADR-007. Build the Gha
 **Out of scope.** New props or products, baking, new visual features.
 
 **Definition of Done**
-- [ ] Medium tier holds its target in all three Phase 0 scenes **on real hardware**, with p99 no worse than 2× p50.
-- [ ] Draw calls, triangles and texture memory are at or under the Medium budget, shown against the Phase 0 baseline in a before/after table.
-- [ ] Visual parity: before/after screenshots of Wide, Set, and three shots look the same to a reasonable eye; any visible change is listed.
-- [ ] Auto-tier settles within 3 s and does not flip-flop (logged over a 60 s run); the user can pin a tier.
-- [ ] Idle render rate drops when nothing moves (shown by the overlay).
-- [ ] A setup saves and reloads from local storage with identical results; invalid data is rejected with a message, never a crash.
-- [ ] Undo and redo work for light moves, backdrop and camera changes.
-- [ ] Dragging a light never rebuilds the reflection map at full resolution until release.
+- [ ] Medium tier holds its target in all three Phase 0 scenes **on real hardware**, with p99 no worse than 2× p50. **Not done.** On the M3 with its GPU shared by other work all session: 33 / 33 / 67 ms p50 (Walk / Set / Shoot), p99 within 2× p50. A quiet-machine run is still needed (PRD-002 "Phase 1 results").
+- [x] Draw calls, triangles and texture memory are at or under the Medium budget, shown against the Phase 0 baseline in a before/after table. Medium: 182 / 143 / 100 calls, 56k / 49k / 55k triangles, 140 / 140 / 252 MB (memory from the new allocation ledger).
+- [x] Visual parity: before/after screenshots of Wide, Set, and three shots, pixel-compared. Camera view at High (Hero, Low hero, Label macro) matches except film grain. Listed changes, Studio view only: cheap glass instead of refracting glass, no bloom (LED battens, highlights, US flag's white stripes).
+- [x] Auto-tier settles within 3 s and does not flip-flop (logged over a 60 s run); the user can pin a tier. One change 2.15 s after the studio started rendering (5.4 s after navigation in a dev build), none in the following 58 s.
+- [x] Idle render rate drops when nothing moves (shown by the overlay): 0 renders/s at idle, 45 while orbiting.
+- [x] A setup saves and reloads from local storage with identical results; invalid data is rejected with a message, never a crash. Identical with a pinned tier; with Auto, the tier can differ between sessions.
+- [x] Undo and redo work for light moves, backdrop and camera changes (unit tests; Ctrl+Z / Ctrl+Shift+Z on a real drag in the browser).
+- [x] Dragging a light never rebuilds the reflection map at full resolution until release (24 × 64 px during a real drag, 1 × 256 px on release).
+
+Ticked means built and checked; it is not accepted until you say so.
 
 **Prompt**
 ```

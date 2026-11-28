@@ -64,7 +64,7 @@ How to read it:
 | Frame rate | 30 / 28 / 21 fps (Walk / Set / Shoot) | 60 / 60 / 30 fps | Below Medium and High in every scene; Shoot is below Low |
 | Draw calls | 508 / 351 / 239 | ≤ 350 / ≤ 200 / ≤ 120 | Walk is over every tier; Set is just over High |
 | Triangles | 80k / 72k / 73k | ≤ 1M / ≤ 400k / ≤ 250k | Well inside every tier |
-| Texture memory | **not measured** (three.js reports a count, 45–64, not bytes) | ≤ 500 / ≤ 300 / ≤ 200 MB | Unknown; stays a placeholder |
+| Texture memory | **not measured** in Phase 0 (three.js reports a count, 45–64, not bytes). *Measured in Phase 1 with the WebGL allocation ledger: 768 MB in Studio view and 1,175 MB in Camera view for this code; see "Phase 1 results".* | ≤ 500 / ≤ 300 / ≤ 200 MB | Over every tier |
 | p99 no worse than 2× p50 | 1.5× / 1.5× / 1.3× | 2× | Holds, with the vsync snapping caveat above |
 
 Which tier this MacBook should count as (Medium or High) is not decided. The tier table above is unchanged and is still a placeholder.
@@ -100,7 +100,7 @@ Confidence: the Shoot results repeated in three runs and the Set results in two.
 ### Not measured
 
 - A Windows laptop with an integrated GPU, and a desktop with a discrete GPU (measurement plan step 3). Low and High tiers stay guesses until then.
-- Texture memory in MB, load times and transfer size.
+- Texture memory in MB (measured in Phase 1, see below), load times and transfer size.
 - A production build. The hook exists only in development; rendering is the same code, but React runs in development mode.
 - Other pixel ratios through the harness. While taking screenshots at pixel ratio 1 (1280 × 800 buffer) the overlay read 60 fps in both Wide and Camera view. That is an observation, not a harness run, but it fits the per-pixel conclusion above.
 - Browsers other than Chrome.
@@ -137,6 +137,58 @@ Same machine and settings, vsync pass only, one run with and one without the `<U
 - **Frame time is not resolved.** Shoot's p50 moved 66.7 → 133.2 ms between the two runs with identical counters, and the flag is not in that view: the machine changing heat state, as in the baseline caveats. No frame-time claim is made.
 - Raw files: [`perf/us-flag-ab-2026-11-28-apple-m3/`](./perf/us-flag-ab-2026-11-28-apple-m3/).
 
+## Phase 1 results (measured 2026-11-28)
+
+What changed (ADR-009): static props merged by material; heavy effects in Camera view only; Low / Medium / High / Cinema tiers with Auto; reflection map at 64 px while dragging; render on demand; no canvas antialiasing (unused under post-processing); cameras kept mounted (fixes a leak).
+
+**How it was measured.** Same Apple M3 MacBook and Chrome 158. "Before" is commit `75c2a1e` (Phase 0 plus both flags and the renamed sign), served unchanged from a separate git worktree, so before and after ran in the same session and could be alternated. Each tier is pinned at its top resolution. GPU memory comes from a new **WebGL allocation ledger** (`scripts/perf-glmem.js`, injected before the app loads): it counts every texture and renderbuffer the page asks WebGL for, sized from format and dimensions. Driver overhead is not included, and the canvas's own buffer is an estimate from its size. Raw files: [`perf/phase1-2026-11-28-apple-m3/`](./perf/phase1-2026-11-28-apple-m3/).
+
+**The machine was not quiet.** Throughout the session another application shared the GPU. The old code's Walk scene took 108–115 ms per frame against 33 ms in Phase 0, about 3× slower, at a system load of only 4–10. Counters and memory are exact regardless. Frame times are only comparable with each other (before and after were alternated, twice), not with Phase 0.
+
+### Draw calls, triangles and GPU memory (exact)
+
+| Scene | Before (old High) | After: High | After: Medium | After: Low | Medium budget (placeholder) |
+| --- | --- | --- | --- | --- | --- |
+| Walk: draw calls | 518 | 182 | **182** | 182 | ≤ 200 |
+| Walk: triangles | 90,563 | 55,797 | **55,797** | 55,797 | ≤ 400k |
+| Walk: GPU memory | 768 MB | 362 MB | **140 MB** | 104 MB | ≤ 300 MB |
+| Set: draw calls | 356 | 143 | **143** | 143 | ≤ 200 |
+| Set: triangles | 77,975 | 49,169–49,329 | **49,297** | 49,329 | ≤ 400k |
+| Set: GPU memory | 768 MB | 362 MB | **140 MB** | 104 MB | ≤ 300 MB |
+| Shoot: draw calls | 239 | 191 | **100** | 63 | ≤ 200 |
+| Shoot: triangles | 72,729 | 92,889 | **55,026** | 34,858 | ≤ 400k |
+| Shoot: GPU memory | 1,175 MB | 821 MB | **252 MB** | 138 MB | ≤ 300 MB |
+
+- **Medium is inside its placeholder budget in every scene.** Low is inside its memory budget (≤ 200 MB) but not its draw-call budget (≤ 120) in Walk and Set. High is over its 500 MB placeholder in Camera view (821 MB). Cinema: 410 MB in Studio view, 944 MB in Camera view (no budget).
+- Studio-view draw calls are the same at every tier: tiers only change Camera-view effects, resolution, MSAA and buffer sizes.
+- Merging: the room shell, ceiling and set dressing went from 272 meshes to 73 draw calls. Most of the remaining Studio-view calls are the three softboxes and stands (about 26 meshes each), the shadow pass and post-processing.
+- Shoot at High has *more* triangles than before (92,889 against 72,729): merged meshes span the room, so the narrow camera culls less. It is far inside every triangle budget.
+- **A leak fixed.** Before, every Studio↔Camera round trip added about 515 MB (2.8 GB after four, measured). After, memory stays flat (252 MB / 175 MB at Medium over four round trips). Cause: three.js keeps one transmission buffer per camera object, and the studio re-created its camera on every switch.
+
+### Frame time (vsync, visible window, contended machine)
+
+p50 / p99 ms, two alternated rounds each.
+
+| Scene | Before (old High) | After: High | After: Medium |
+| --- | --- | --- | --- |
+| Walk | 115.4 / 149.3 · 108.3 / 150.4 | 50.5 / 150.0 · 66.6 / 101.8 | **33.3 / 66.1 · 33.3 / 50.7** |
+| Set | 116.7 / 209.3 · 115.5 / 267.7 | 66.0 / 84.7 · 50.6 / 83.4 | **33.3 / 51.6 · 33.3 / 66.7** |
+| Shoot | 150.1 / 199.7 · 134.0 / 199.6 | 149.5 / 188.2 · 117.5 / 176.1 | **67.0 / 104.3 · 66.6 / 84.9** |
+
+- Under the same contention, Studio view is about 2× faster at High and 3× faster at Medium than before; Camera view is about the same at High and 2× faster at Medium.
+- **Medium's 60 fps target is not met on this contended machine** (33 ms in Studio view, 67 ms in Camera view). Whether it holds on a quiet machine is **not measured**. p99 stays within 2× p50 in every Medium run.
+- Main-thread time is 2–9 ms per frame in all runs: the GPU is the limit.
+
+### Reflection rebuilds, idle and Auto
+
+| | Before | After |
+| --- | --- | --- |
+| Reflection rebuilds during a light drag | all full size (256) | 64 px only; one 256 rebuild on release (a real mouse drag: 24 × 64 px during, 1 × 256 px on release) |
+| Frames rendered per second at idle | every frame the browser offers | **0** (out of about 300 animation frames in 5 s) |
+| Auto quality over 60 s (Walk, visible window) | — | one change, 2.15 s after the studio started rendering (5.4 s after navigation in a dev build): Medium 1.5× → Low 1×, median GPU 41.6 ms; no change in the remaining 58 s; p50 17.4 ms at Low 1× |
+
+Auto chose Low because the shared GPU made every frame slow, and timer queries on a shared GPU include time spent waiting. On a quiet machine it would be expected to settle higher; that is not measured.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -158,10 +210,10 @@ Written before anything was measured. The "Cost" column is how each feature cost
 
 - R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key. **Built (Phase 0):** the backtick key (`` ` ``) toggles it; it is absent from production builds.
 - R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count. **Built (Phase 0):** `npm run perf`; it refuses software GL.
-- R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance.
-- R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one.
-- R5. **Mode-aware cost (and product-aware):** Walk mode never pays for DOF, mirror or transmission.
-- R6. **Idle is cheap:** when nothing moves and the user is not interacting, render on demand (`frameloop="demand"` or lower rate), especially on laptops on battery.
+- R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance. **Built (Phase 1, ADR-009).** Medium meets its draw-call, triangle and memory budget in all three scenes; its frame rate is not yet verified on a quiet machine.
+- R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one. **Built (Phase 1, ADR-009):** Auto uses GPU timer queries where available; the current tier and resolution show under the Quality buttons.
+- R5. **Mode-aware cost (and product-aware):** Walk mode never pays for DOF, mirror or transmission. **Built (Phase 1):** Studio view never pays for transmission, mirror, depth of field or bloom, at any tier.
+- R6. **Idle is cheap:** when nothing moves and the user is not interacting, render on demand (`frameloop="demand"` or lower rate), especially on laptops on battery. **Built (Phase 1):** `frameloop="demand"`; 0 frames per second at idle (measured).
 - R7. **Budgets enforced in CI** where possible: asset size, triangle and draw-call ceilings per prop, checked by script.
 - R8. **Progressive loading:** room shell first, props streamed in by priority, textures at low resolution first.
 
@@ -174,7 +226,7 @@ Written before anything was measured. The "Cost" column is how each feature cost
 
 ### How to run it
 
-`npm run perf` on the machine to be measured (it needs Chrome; it starts a dev server if none is running). Leave the Chrome window it opens visible and do nothing else on the machine. It writes a JSON file to `perf-results/` with p50/p95/p99 frame time, draw calls, triangles, textures, geometries and the GPU renderer string, for the three scenes and for each ablation. Runs worth keeping are copied to `docs/studio/perf/`.
+`npm run perf` on the machine to be measured (it needs Chrome; it starts a dev server if none is running). Phase 1 options: `--tier low|medium|high|cinema|auto`, `--drag` (light drag in the vsync pass), `--idle` (renders per second at idle), `--auto 60000` (Auto's decision log over a run), `--headless` (GPU headless, when the machine is in use), `--label`. Every run records GPU memory from the allocation ledger. Leave the Chrome window it opens visible and do nothing else on the machine. It writes a JSON file to `perf-results/` with p50/p95/p99 frame time, draw calls, triangles, textures, geometries and the GPU renderer string, for the three scenes and for each ablation. Runs worth keeping are copied to `docs/studio/perf/`.
 
 - The camera path and scene state are fixed in code, so two runs render the same frames.
 - Ablations remove one cost at a time: transmission, mirror turntable, depth of field, bloom, point lights, shadows, reflection rebuild.

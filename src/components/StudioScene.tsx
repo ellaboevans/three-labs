@@ -1,8 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Vector3 } from "three";
+import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
   ContactShadows,
   Environment,
@@ -15,13 +15,11 @@ import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import {
   BACKDROPS,
-  DEFAULT_LIGHTS,
   PRESETS,
   panelDims,
   type BoxShape,
   type LightCfg,
   type LightId,
-  type Vec3,
 } from "@/studio/lights";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
@@ -31,7 +29,6 @@ import { Subject } from "@/studio/bottle";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
 import { Ceiling, Room, SetDressing } from "@/studio/room";
 import {
-  DEFAULT_POSE,
   focusDistance,
   poseToPos,
   ROOM,
@@ -41,6 +38,10 @@ import {
   type CamPose,
   type RoomView,
 } from "@/studio/shots";
+import { ASPECTS, LIGHT_IDS, defaultDoc, lightCfg, type Aspect, type Command, type StudioDoc } from "@/studio/doc";
+import { createStudioStore, useStudio, type StudioStore } from "@/studio/store";
+import { QUALITY_SETTINGS, TIERS, type QualitySetting } from "@/studio/quality";
+import { primeQuality, QualityDirector, useQuality } from "@/studio/qualityRuntime";
 
 // Dev-only measurement tools (PRD-002 R1, R2). The condition is a build-time constant,
 // so production builds drop both imports and never emit the chunks.
@@ -51,10 +52,9 @@ const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("
 RectAreaLightUniformsLib.init();
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const ASPECTS = { "1:1": 1, "4:5": 4 / 5, "3:2": 3 / 2, "16:9": 16 / 9 } as const;
-type Aspect = keyof typeof ASPECTS;
-type Mode = "studio" | "camera";
-type Quality = "fast" | "high";
+const viewOf = (key: string): RoomView => VIEWS.find((v) => v.key === key) ?? VIEWS[0];
+const samePose = (a: CamPose, b: CamPose) =>
+  a.az === b.az && a.h === b.h && a.dist === b.dist && a.focal === b.focal && a.aperture === b.aperture && a.ty === b.ty;
 
 function CameraLook({ ty }: { ty: number }) {
   useFrame(({ camera }) => camera.lookAt(0, ty, 0));
@@ -80,13 +80,20 @@ function StudioRig({
   onTourStop: () => void;
 }) {
   const controls = useThree((s) => s.controls) as unknown as Ctl | null;
+  const invalidate = useThree((s) => s.invalidate);
   const flying = useRef(false);
   const a = useRef(new Vector3());
   const b = useRef(new Vector3());
 
   useEffect(() => {
-    if (dest) flying.current = true;
-  }, [dest]);
+    if (dest) {
+      flying.current = true;
+      invalidate();
+    }
+  }, [dest, invalidate]);
+  useEffect(() => {
+    if (tour) invalidate();
+  }, [tour, invalidate]);
 
   useEffect(() => {
     if (!controls) return;
@@ -109,14 +116,17 @@ function StudioRig({
       cam.position.set(Math.sin(az) * r, 2.5 + Math.sin(t * 0.5 + 1) * 0.9, Math.cos(az) * r);
       c.target.set(0, 1.05, 0);
       c.update();
+      state.invalidate(); // on-demand canvas: the tour needs every frame
     } else if (flying.current && dest) {
-      const k = 1 - Math.exp(-dt * 3.5);
+      // dt is clamped: after an idle spell the first delta can be seconds long.
+      const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3.5);
       a.current.set(...dest.view.pos);
       b.current.set(...dest.view.target);
       cam.position.lerp(a.current, k);
       c.target.lerp(b.current, k);
       c.update();
       if (cam.position.distanceTo(a.current) < 0.03) flying.current = false;
+      else state.invalidate();
     }
     const p = cam.position;
     p.x = clamp(p.x, ROOM.x0 + 0.6, ROOM.x1 - 0.6);
@@ -128,48 +138,60 @@ function StudioRig({
 
 /** Everything that lives inside the canvas. */
 function Stage({
-  lights, sel, backdrop, flags, props, spin, camMode, pose, vfov, exposure,
-  focusDist, focusRange, bokeh, dragging, quality, start, dest, tour,
+  doc, lights, sel, pose, start, dest, tour, dragging,
   onSelect, onMove, onDrag, onTourStop,
 }: {
+  doc: StudioDoc;
+  /** The document's lights with any drag in progress applied. */
   lights: Record<LightId, LightCfg>;
   sel: LightId;
-  backdrop: string;
-  flags: boolean;
-  props: boolean;
-  spin: boolean;
-  camMode: boolean;
+  /** The pose being shown (it glides between shots). */
   pose: CamPose;
-  vfov: number;
-  exposure: number;
-  focusDist: number;
-  focusRange: number;
-  bokeh: number;
-  dragging: boolean;
-  quality: Quality;
   start: RoomView;
   dest: { id: number; view: RoomView } | null;
   tour: boolean;
+  dragging: boolean;
   onSelect: (id: LightId) => void;
   onMove: (id: LightId, x: number, z: number) => void;
-  onDrag: (d: boolean) => void;
+  onDrag: (id: LightId, d: boolean) => void;
   onTourStop: () => void;
 }) {
+  const camMode = doc.camera.mode === "camera";
+  const { spec } = useQuality();
+  const exposure = 2 ** doc.camera.ev;
+  const { focal, aperture } = pose;
+  const vfov = (2 * Math.atan(12 / focal) * 180) / Math.PI; // 24 mm sensor height
+  // focus on the front of the label (about a bottle radius toward the camera), not the bottle's axis
+  const focusDist = focusDistance(pose);
+  const bokeh = clamp((16 * (focal / 50)) / aperture, 0, 16);
+  const focusRange = 0.5 + aperture * 0.22;
+
   // Bake what the glossy things reflect: the actual softboxes, backdrop and cards.
-  const map = useStudioEnv(lights, backdrop, flags);
+  const map = useStudioEnv(lights, doc.backdrop.color, doc.set.cards, { size: spec.envSize, dragging });
   const env = useMemo(() => ({ map, exposure }), [map, exposure]);
   // Costs the dev perf harness has switched off; always none outside development.
   const ab = useAblations();
+
+  // Heavy effects belong to Camera view, and to the tiers that allow them (RULES 21).
+  const fx = spec.camera;
+  const transmission = camMode && fx.transmission;
+  const mirror = camMode && fx.mirror && !ab.mirror;
+  const dof = camMode && fx.dof && !ab.dof;
+  const bloom = camMode && fx.bloom && !ab.bloom;
+
+  // Both cameras stay mounted. three.js keeps a transmission buffer per camera object and never
+  // frees it, so re-creating the camera on every mode switch leaked one buffer each time.
+  const studioCam = useRef<PerspectiveCameraImpl>(null);
+  useLayoutEffect(() => {
+    if (!camMode) studioCam.current?.position.set(...start.pos);
+  }, [camMode, start]);
 
   return (
     <EnvContext.Provider value={env}>
       <color attach="background" args={["#08080a"]} />
 
-      {camMode ? (
-        <PerspectiveCamera key="cam" makeDefault fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
-      ) : (
-        <PerspectiveCamera key="studio" makeDefault fov={45} near={0.15} far={80} position={start.pos} />
-      )}
+      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={45} near={0.15} far={80} position={start.pos} />
+      <PerspectiveCamera makeDefault={camMode} fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
       {camMode ? <CameraLook ty={pose.ty} /> : null}
       <OrbitControls
         key={`orbit-${camMode ? "camera" : "studio"}`}
@@ -181,6 +203,7 @@ function Stage({
         maxPolarAngle={Math.PI / 2 - 0.02}
       />
       {!camMode && <StudioRig dest={dest} tour={tour} onTourStop={onTourStop} />}
+      <QualityDirector setting={doc.quality} context={camMode ? "camera" : "studio"} />
 
       {/* a dim room so shadows aren't pitch black; the softboxes do the real work */}
       <Environment resolution={256} frames={1} environmentIntensity={0.14 * exposure}>
@@ -193,15 +216,15 @@ function Stage({
       <Room exposure={exposure} />
       <Ceiling />
       <SetDressing lights={lights} />
-      <Backdrop color={backdrop} />
-      <Subject spin={spin} mirror={quality === "high" && camMode && !ab.mirror} />
-      {props && <Props />}
-      <Flags visible={flags && !camMode} />
+      <Backdrop color={doc.backdrop.color} />
+      <Subject spin={doc.subject.spin} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
+      {doc.set.props && <Props />}
+      <Flags visible={doc.set.cards && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
       {/* baked once: the subject and props are static, and re-rendering this every frame is wasted work */}
       <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={1} />
 
-      {(Object.keys(lights) as LightId[]).map((id) => (
+      {LIGHT_IDS.map((id) => (
         <SoftBox
           key={id}
           cfg={lights[id]}
@@ -209,9 +232,10 @@ function Stage({
           gizmo={!camMode}
           exposure={exposure}
           shadow={id === "key"}
+          shadowMapSize={spec.shadowMapSize}
           onSelect={() => onSelect(id)}
           onMove={(x, z) => onMove(id, x, z)}
-          onDrag={onDrag}
+          onDrag={(d) => onDrag(id, d)}
         />
       ))}
 
@@ -221,9 +245,9 @@ function Stage({
         </Suspense>
       )}
 
-      <EffectComposer multisampling={quality === "high" ? 4 : 0}>
-        {camMode && !ab.dof ? <DepthOfField focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
-        {quality === "high" && !ab.bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
+      <EffectComposer multisampling={spec.msaa}>
+        {dof ? <DepthOfField focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
+        {bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         {camMode ? <Vignette offset={0.28} darkness={0.55} /> : <></>}
         {camMode ? <Noise opacity={0.045} blendFunction={BlendFunction.SOFT_LIGHT} /> : <></>}
@@ -267,30 +291,129 @@ const SHAPES: { key: BoxShape; label: string }[] = [
   { key: "octa", label: "Octa" },
 ];
 
-export default function StudioScene() {
-  const [mode, setMode] = useState<Mode>("studio");
-  const [lights, setLights] = useState<Record<LightId, LightCfg>>(DEFAULT_LIGHTS);
-  const [sel, setSel] = useState<LightId>("key");
-  const [backdrop, setBackdrop] = useState(PRESETS.rembrandt.backdrop);
-  const [flags, setFlags] = useState(PRESETS.rembrandt.flags);
-  const [preset, setPreset] = useState<string | null>("rembrandt");
-  const [props, setProps] = useState(true);
-  const [spin, setSpin] = useState(false);
-  const [dragging, setDragging] = useState(false);
+const QUALITY_LABEL: Record<QualitySetting, string> = { auto: "Auto", low: "Low", medium: "Medium", high: "High", cinema: "Cinema" };
 
-  const [pose, setPose] = useState<CamPose>(DEFAULT_POSE);
-  const poseRef = useRef<CamPose>(DEFAULT_POSE);
-  const tween = useRef(0);
-  const [shot, setShot] = useState<string | null>("hero");
+export default function StudioScene() {
+  // The scene document lives in the store (ADR-004). Everything else here is UI state.
+  const [store] = useState<StudioStore>(() => {
+    const s = createStudioStore();
+    primeQuality(s.get().history.present.quality);
+    return s;
+  });
+  const st = useStudio(store);
+  const doc = st.history.present;
+  const quality = useQuality();
+
+  const [sel, setSel] = useState<LightId>("key");
+  const [dragging, setDragging] = useState(false);
   const [sweep, setSweep] = useState(false);
-  const [viewKey, setViewKey] = useState("wide");
-  const [start, setStart] = useState<RoomView>(VIEWS[0]);
-  const [dest, setDest] = useState<{ id: number; view: RoomView } | null>(null);
   const [tour, setTour] = useState(false);
-  const [ev, setEv] = useState(0);
-  const [aspect, setAspect] = useState<Aspect>("4:5");
   const [flash, setFlash] = useState(false);
-  const [quality, setQuality] = useState<Quality>("high");
+  const [dest, setDest] = useState<{ id: number; view: RoomView } | null>(null);
+  /** Where the Studio-view camera starts when entering Studio view. */
+  const [start, setStart] = useState<RoomView>(() => viewOf(doc.camera.view));
+
+  // The pose on screen. It follows the document's pose: gliding for shots and undo or redo,
+  // at once for sliders. The slow sweep moves it without touching the document until it stops.
+  const [pose, setShownPose] = useState<CamPose>(doc.camera.pose);
+  const poseRef = useRef<CamPose>(doc.camera.pose);
+  const tween = useRef(0);
+  const showPose = (p: CamPose) => {
+    poseRef.current = p;
+    setShownPose(p);
+  };
+  const glideTo = (to: CamPose) => {
+    const from = poseRef.current;
+    const dAz = ((to.az - from.az + 540) % 360) - 180;
+    let t0 = -1;
+    cancelAnimationFrame(tween.current);
+    const step = (now: number) => {
+      if (t0 < 0) t0 = now;
+      const t = Math.min(1, (now - t0) / 950);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      showPose(
+        t >= 1
+          ? to
+          : {
+              az: from.az + dAz * e,
+              h: lerp(from.h, to.h, e),
+              dist: lerp(from.dist, to.dist, e),
+              focal: lerp(from.focal, to.focal, e),
+              aperture: lerp(from.aperture, to.aperture, e),
+              ty: lerp(from.ty, to.ty, e),
+            },
+      );
+      if (t < 1) tween.current = requestAnimationFrame(step);
+    };
+    tween.current = requestAnimationFrame(step);
+  };
+
+  const viewSeq = useRef(0);
+  /** After any change to the document: move the camera to match it. */
+  const follow = (before: StudioDoc, glide: boolean) => {
+    const after = store.get().history.present;
+    if (!samePose(after.camera.pose, poseRef.current)) {
+      if (glide) glideTo(after.camera.pose);
+      else {
+        cancelAnimationFrame(tween.current);
+        showPose(after.camera.pose);
+      }
+    }
+    if (after.camera.mode !== before.camera.mode && after.camera.mode === "studio") {
+      setStart(viewOf(after.camera.view));
+      setDest(null);
+    } else if (after.camera.view !== before.camera.view && after.camera.mode === "studio") {
+      viewSeq.current += 1;
+      setDest({ id: viewSeq.current, view: viewOf(after.camera.view) });
+    }
+    if (after.camera.mode !== before.camera.mode) setTour(false);
+  };
+  const act = (cmd: Command) => {
+    const before = store.get().history.present;
+    if (cmd.type === "goShot" || cmd.type === "setPose") setSweep(false);
+    if (cmd.type === "setView") setTour(false);
+    store.dispatch(cmd);
+    follow(before, cmd.type === "goShot");
+  };
+  const undo = () => {
+    const before = store.get().history.present;
+    setSweep(false);
+    store.undo();
+    follow(before, true);
+  };
+  const redo = () => {
+    const before = store.get().history.present;
+    setSweep(false);
+    store.redo();
+    follow(before, true);
+  };
+  const reset = () => {
+    const before = store.get().history.present;
+    setSweep(false);
+    store.replace({ ...defaultDoc(), quality: before.quality }, { undoable: true });
+    follow(before, true);
+  };
+
+  // Keyboard undo and redo: Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y.
+  const keys = useRef({ undo, redo });
+  useEffect(() => {
+    keys.current = { undo, redo };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === "text") || el?.isContentEditable) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) keys.current.undo();
+      else if ((k === "z" && e.shiftKey) || (k === "y" && e.ctrlKey)) keys.current.redo();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // The control panel folds away to give the whole window to the scene. Ephemeral UI state.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -321,80 +444,26 @@ export default function StudioScene() {
     return () => ro.disconnect();
   }, []);
 
-  // Lets the dev perf harness pin a fixed scene state. Nothing registers outside development.
+  // Lets the dev perf harness load a fixed scene document. Nothing registers outside development.
+  const harness = useRef({ store, showPose, setStart });
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
     return registerDriver({
-      apply: (s) => {
+      apply: (d) => {
+        const h = harness.current;
         cancelAnimationFrame(tween.current);
-        poseRef.current = s.pose;
-        setPose(s.pose);
-        setShot(null);
         setSweep(false);
-        setMode(s.mode);
-        setStart(s.view);
-        setViewKey(s.view.key);
-        setDest(null);
         setTour(false);
-        setLights(s.lights);
-        setBackdrop(s.backdrop);
-        setFlags(s.flags);
-        setPreset(null);
-        setProps(s.props);
-        setSpin(s.spin);
-        setEv(s.ev);
-        setQuality(s.quality);
+        setDest(null);
         setDragging(false);
+        h.store.replace(d, { persist: false });
+        h.showPose(d.camera.pose);
+        h.setStart(viewOf(d.camera.view));
       },
-      moveLight: (id, x, z) =>
-        setLights((prev) => ({ ...prev, [id]: { ...prev[id], pos: [x, prev[id].pos[1], z] as Vec3 } })),
+      preview: (id, x, z) => harness.current.store.setPreview(id, x, z),
+      setDragging,
     });
   }, []);
-
-  const exposure = 2 ** ev;
-  const { focal, aperture } = pose;
-  const vfov = (2 * Math.atan(12 / focal) * 180) / Math.PI; // 24 mm sensor height
-  // focus on the front of the label (about a bottle radius toward the camera), not the bottle's axis
-  const focusDist = focusDistance(pose);
-  const bokeh = clamp((16 * (focal / 50)) / aperture, 0, 16);
-  const focusRange = 0.5 + aperture * 0.22;
-
-  const commit = (p: CamPose) => {
-    poseRef.current = p;
-    setPose(p);
-  };
-  /** A hand-set slider: the pose is now custom, and any glide or sweep stops. */
-  const setPoseField = (patch: Partial<CamPose>) => {
-    cancelAnimationFrame(tween.current);
-    setShot(null);
-    setSweep(false);
-    commit({ ...poseRef.current, ...patch });
-  };
-  /** Glide the camera to a shot over about a second, taking the short way round. */
-  const goShot = (key: string) => {
-    const to = SHOTS.find((s) => s.key === key)!.pose;
-    const from = poseRef.current;
-    const dAz = ((to.az - from.az + 540) % 360) - 180;
-    let t0 = -1;
-    cancelAnimationFrame(tween.current);
-    setShot(key);
-    setSweep(false);
-    const step = (now: number) => {
-      if (t0 < 0) t0 = now;
-      const t = Math.min(1, (now - t0) / 950);
-      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      commit({
-        az: from.az + dAz * e,
-        h: lerp(from.h, to.h, e),
-        dist: lerp(from.dist, to.dist, e),
-        focal: lerp(from.focal, to.focal, e),
-        aperture: lerp(from.aperture, to.aperture, e),
-        ty: lerp(from.ty, to.ty, e),
-      });
-      if (t < 1) tween.current = requestAnimationFrame(step);
-    };
-    tween.current = requestAnimationFrame(step);
-  };
 
   // slow camera sweep: a gentle arc either side of where the shot started
   useEffect(() => {
@@ -406,26 +475,47 @@ export default function StudioScene() {
       const az = clamp(centre + 38 * Math.sin(((now - t0) / 1000) * 0.4), -95, 95);
       const next = { ...poseRef.current, az };
       poseRef.current = next;
-      setPose(next);
+      setShownPose(next);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [sweep]);
+  /** Stopping the sweep keeps the camera where it is: that becomes the document's pose. */
+  const toggleSweep = (on: boolean) => {
+    if (!on) {
+      setSweep(false);
+      const before = store.get().history.present;
+      store.dispatch({ type: "setPose", patch: { az: Math.round(poseRef.current.az * 10) / 10 } });
+      follow(before, false);
+    } else setSweep(true);
+  };
 
-  const viewSeq = useRef(0);
-  const goView = (key: string) => {
-    const view = VIEWS.find((v) => v.key === key)!;
-    setViewKey(key);
-    setTour(false);
-    viewSeq.current += 1;
-    setDest({ id: viewSeq.current, view });
-  };
-  const switchMode = (m: Mode) => {
-    if (m === "studio") setStart(VIEWS.find((v) => v.key === viewKey) ?? VIEWS[0]);
-    setTour(false);
-    setMode(m);
-  };
+  // The lights as drawn: the document's, with a drag in progress applied on top.
+  const lights = useMemo(() => {
+    const out = {} as Record<LightId, LightCfg>;
+    for (const id of LIGHT_IDS) {
+      const l = lightCfg(id, doc.lights[id]);
+      const p = st.preview[id];
+      out[id] = p ? { ...l, pos: [p[0], l.pos[1], p[1]] } : l;
+    }
+    return out;
+  }, [doc.lights, st.preview]);
+
+  const onDrag = useCallback(
+    (id: LightId, d: boolean) => {
+      setDragging(d);
+      if (!d) store.commitPreview(id); // one undo step per drag
+    },
+    [store],
+  );
+  const onMove = useCallback((id: LightId, x: number, z: number) => store.setPreview(id, x, z), [store]);
+  const onTourStop = useCallback(() => setTour(false), []);
+
+  const { focal, aperture } = pose;
+  const { ev, aspect, shot } = doc.camera;
+  const camMode = doc.camera.mode === "camera";
+  const preset = doc.preset;
 
   // viewfinder frame, in CSS px
   const ratio = ASPECTS[aspect];
@@ -435,28 +525,6 @@ export default function StudioScene() {
     fw = size.w * 0.86;
     fh = fw / ratio;
   }
-
-  const applyPreset = (key: string) => {
-    const p = PRESETS[key];
-    setPreset(key);
-    setBackdrop(p.backdrop);
-    setFlags(p.flags);
-    setLights((prev) => {
-      const next = { ...prev };
-      (Object.keys(next) as LightId[]).forEach((id) => {
-        next[id] = { ...prev[id], ...p.lights[id] };
-      });
-      return next;
-    });
-  };
-  const patch = (id: LightId, p: Partial<LightCfg>) => {
-    setPreset(null);
-    setLights((prev) => ({ ...prev, [id]: { ...prev[id], ...p } }));
-  };
-  const move = (id: LightId, x: number, z: number) => {
-    setPreset(null);
-    setLights((prev) => ({ ...prev, [id]: { ...prev[id], pos: [x, prev[id].pos[1], z] as Vec3 } }));
-  };
 
   const capture = () => {
     const canvas = box.current?.querySelector("canvas");
@@ -485,34 +553,39 @@ export default function StudioScene() {
   };
 
   const L = lights[sel];
-  const camMode = mode === "camera";
+  const canUndo = st.history.past.length > 0;
+  const canRedo = st.history.future.length > 0;
+  const rung = quality.rung;
+  const tierNote =
+    doc.quality === "auto"
+      ? `Auto is on ${TIERS[rung.tier].label} at ${rung.dpr}× resolution${quality.calibrating ? ", measuring" : ""}.`
+      : `${TIERS[rung.tier].label} at ${rung.dpr}× resolution.`;
 
   return (
     <div ref={box} className="relative h-screen w-full overflow-hidden bg-neutral-950 text-white">
-      <Canvas shadows="variance" dpr={[1, 2]} camera={{ near: 0.15, far: 80 }} gl={{ preserveDrawingBuffer: true, antialias: true }}>
+      <Canvas
+        frameloop="demand"
+        shadows="variance"
+        // The canvas re-applies this on every render, so it must be the current rung's, not the first.
+        dpr={quality.rung.dpr}
+        camera={{ near: 0.15, far: 80 }}
+        // No canvas antialiasing: post-processing draws the scene off-screen with its own MSAA and
+        // only copies the result here, so canvas MSAA buffers were never used (about 140 MB at 2x).
+        gl={{ preserveDrawingBuffer: true, antialias: false }}
+      >
         <Stage
+          doc={doc}
           lights={lights}
           sel={sel}
-          backdrop={backdrop}
-          flags={flags}
-          props={props}
-          spin={spin}
-          camMode={camMode}
           pose={pose}
-          vfov={vfov}
-          exposure={exposure}
-          focusDist={focusDist}
-          focusRange={focusRange}
-          bokeh={bokeh}
-          dragging={dragging}
-          quality={quality}
           start={start}
           dest={dest}
           tour={tour}
+          dragging={dragging}
           onSelect={setSel}
-          onMove={move}
-          onDrag={setDragging}
-          onTourStop={() => setTour(false)}
+          onMove={onMove}
+          onDrag={onDrag}
+          onTourStop={onTourStop}
         />
       </Canvas>
 
@@ -575,15 +648,15 @@ export default function StudioScene() {
         </div>
 
         <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-          <button onClick={() => switchMode("studio")} className={`${pill(!camMode)} flex-1`}>Studio view</button>
-          <button onClick={() => switchMode("camera")} className={`${pill(camMode)} flex-1`}>Camera view</button>
+          <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} flex-1`}>Studio view</button>
+          <button onClick={() => act({ type: "setMode", mode: "camera" })} className={`${pill(camMode)} flex-1`}>Camera view</button>
         </div>
 
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Lighting setup</h2>
           <div className="flex flex-wrap gap-1">
             {Object.entries(PRESETS).map(([k, p]) => (
-              <button key={k} onClick={() => applyPreset(k)} className={`${pill(preset === k)} border border-white/10`}>
+              <button key={k} onClick={() => act({ type: "applyPreset", key: k })} className={`${pill(preset === k)} border border-white/10`}>
                 {p.label}
               </button>
             ))}
@@ -595,7 +668,7 @@ export default function StudioScene() {
 
         <section className="space-y-3">
           <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-            {(Object.keys(lights) as LightId[]).map((id) => (
+            {LIGHT_IDS.map((id) => (
               <button
                 key={id}
                 onClick={() => setSel(id)}
@@ -608,19 +681,19 @@ export default function StudioScene() {
           </div>
           <label className="flex items-center justify-between text-[11px] text-white/70">
             {L.label} light on
-            <input type="checkbox" checked={L.on} onChange={(e) => patch(sel, { on: e.target.checked })} className="accent-white" />
+            <input type="checkbox" checked={L.on} onChange={(e) => act({ type: "setLight", id: sel, patch: { on: e.target.checked } })} className="accent-white" />
           </label>
           <div className="flex gap-1 rounded-xl bg-white/5 p-1">
             {SHAPES.map((s) => (
-              <button key={s.key} onClick={() => patch(sel, { shape: s.key })} className={`${pill(L.shape === s.key)} flex-1`}>
+              <button key={s.key} onClick={() => act({ type: "setLight", id: sel, patch: { shape: s.key } })} className={`${pill(L.shape === s.key)} flex-1`}>
                 {s.label}
               </button>
             ))}
           </div>
-          <Slider label="Power" value={L.intensity} min={0} max={40} step={0.5} onChange={(v) => patch(sel, { intensity: v })} />
-          <Slider label="Colour temperature" value={L.temp} min={2500} max={9000} step={100} onChange={(v) => patch(sel, { temp: v })} fmt={(v) => `${v} K`} />
-          <Slider label="Softbox size" value={L.size} min={0.6} max={3.2} step={0.1} onChange={(v) => patch(sel, { size: v })} fmt={(v) => `${v.toFixed(1)} m`} />
-          <Slider label="Height" value={L.pos[1]} min={0.4} max={3.6} step={0.1} onChange={(v) => patch(sel, { pos: [L.pos[0], v, L.pos[2]] as Vec3 })} fmt={(v) => `${v.toFixed(1)} m`} />
+          <Slider label="Power" value={L.intensity} min={0} max={40} step={0.5} onChange={(v) => act({ type: "setLight", id: sel, patch: { intensity: v } })} />
+          <Slider label="Colour temperature" value={L.temp} min={2500} max={9000} step={100} onChange={(v) => act({ type: "setLight", id: sel, patch: { temp: v } })} fmt={(v) => `${v} K`} />
+          <Slider label="Softbox size" value={L.size} min={0.6} max={3.2} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { size: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
+          <Slider label="Height" value={L.pos[1]} min={0.4} max={3.6} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { y: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
         </section>
 
         <section className="space-y-2">
@@ -631,21 +704,21 @@ export default function StudioScene() {
                 key={b.name}
                 title={b.name}
                 aria-label={b.name}
-                onClick={() => setBackdrop(b.color)}
-                className={`h-6 w-6 rounded-full border-2 ${backdrop === b.color ? "border-white" : "border-white/15"}`}
+                onClick={() => act({ type: "setBackdrop", color: b.color })}
+                className={`h-6 w-6 rounded-full border-2 ${doc.backdrop.color === b.color ? "border-white" : "border-white/15"}`}
                 style={{ background: b.color }}
               />
             ))}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] text-white/70">
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={props} onChange={(e) => setProps(e.target.checked)} className="accent-white" /> Props
+              <input type="checkbox" checked={doc.set.props} onChange={(e) => act({ type: "setSet", patch: { props: e.target.checked } })} className="accent-white" /> Props
             </label>
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} className="accent-white" /> Turntable
+              <input type="checkbox" checked={doc.subject.spin} onChange={(e) => act({ type: "setSpin", spin: e.target.checked })} className="accent-white" /> Turntable
             </label>
             <label className="flex items-center gap-1.5" title="Black cards beside the bottle give dark glass with bright edge lines">
-              <input type="checkbox" checked={flags} onChange={(e) => { setFlags(e.target.checked); setPreset(null); }} className="accent-white" /> Black cards
+              <input type="checkbox" checked={doc.set.cards} onChange={(e) => act({ type: "setSet", patch: { cards: e.target.checked } })} className="accent-white" /> Black cards
             </label>
           </div>
         </section>
@@ -655,7 +728,7 @@ export default function StudioScene() {
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Walk the studio</h2>
             <div className="flex flex-wrap gap-1">
               {VIEWS.map((v) => (
-                <button key={v.key} onClick={() => goView(v.key)} className={`${pill(!tour && viewKey === v.key)} border border-white/10`}>
+                <button key={v.key} onClick={() => act({ type: "setView", view: v.key })} className={`${pill(!tour && doc.camera.view === v.key)} border border-white/10`}>
                   {v.label}
                 </button>
               ))}
@@ -672,7 +745,7 @@ export default function StudioScene() {
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Shots</h2>
             <div className="flex flex-wrap gap-1">
               {SHOTS.map((s) => (
-                <button key={s.key} onClick={() => goShot(s.key)} className={`${pill(shot === s.key)} border border-white/10`}>
+                <button key={s.key} onClick={() => act({ type: "goShot", shot: s.key })} className={`${pill(shot === s.key)} border border-white/10`}>
                   {s.label}
                 </button>
               ))}
@@ -680,35 +753,43 @@ export default function StudioScene() {
             <p className="text-[11px] leading-snug text-white/40">
               {shot ? SHOTS.find((s) => s.key === shot)!.blurb : "Custom camera position."}
             </p>
-            <Slider label="Angle around the set" value={pose.az} min={-95} max={95} step={1} onChange={(v) => setPoseField({ az: v })} fmt={(v) => `${v.toFixed(0)}°`} />
-            <Slider label="Lens height" value={pose.h} min={0.2} max={4.4} step={0.05} onChange={(v) => setPoseField({ h: v })} fmt={(v) => `${v.toFixed(2)} m`} />
-            <Slider label="Distance" value={pose.dist} min={0.4} max={9} step={0.1} onChange={(v) => setPoseField({ dist: v })} fmt={(v) => `${v.toFixed(1)} m`} />
+            <Slider label="Angle around the set" value={pose.az} min={-95} max={95} step={1} onChange={(v) => act({ type: "setPose", patch: { az: v } })} fmt={(v) => `${v.toFixed(0)}°`} />
+            <Slider label="Lens height" value={pose.h} min={0.2} max={4.4} step={0.05} onChange={(v) => act({ type: "setPose", patch: { h: v } })} fmt={(v) => `${v.toFixed(2)} m`} />
+            <Slider label="Distance" value={pose.dist} min={0.4} max={9} step={0.1} onChange={(v) => act({ type: "setPose", patch: { dist: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
             <label className="flex items-center justify-between text-[11px] text-white/70">
               Slow sweep
-              <input type="checkbox" checked={sweep} onChange={(e) => setSweep(e.target.checked)} className="accent-white" />
+              <input type="checkbox" checked={sweep} onChange={(e) => toggleSweep(e.target.checked)} className="accent-white" />
             </label>
           </section>
         )}
 
         <section className="space-y-3">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Exposure and lens</h2>
-          <Slider label="Exposure" value={ev} min={-2} max={2} step={0.1} onChange={setEv} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)} EV`} />
-          <Slider label="Focal length" value={focal} min={24} max={135} step={1} onChange={(v) => setPoseField({ focal: v })} fmt={(v) => `${Math.round(v)} mm`} />
-          <Slider label="Aperture" value={aperture} min={1.4} max={16} step={0.1} onChange={(v) => setPoseField({ aperture: v })} fmt={(v) => `f/${v.toFixed(1)}`} />
+          <Slider label="Exposure" value={ev} min={-2} max={2} step={0.1} onChange={(v) => act({ type: "setExposure", ev: v })} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)} EV`} />
+          <Slider label="Focal length" value={focal} min={24} max={135} step={1} onChange={(v) => act({ type: "setPose", patch: { focal: v } })} fmt={(v) => `${Math.round(v)} mm`} />
+          <Slider label="Aperture" value={aperture} min={1.4} max={16} step={0.1} onChange={(v) => act({ type: "setPose", patch: { aperture: v } })} fmt={(v) => `f/${v.toFixed(1)}`} />
           <div className="flex gap-1 rounded-xl bg-white/5 p-1">
             {(Object.keys(ASPECTS) as Aspect[]).map((a) => (
-              <button key={a} onClick={() => setAspect(a)} className={`${pill(aspect === a)} flex-1`}>{a}</button>
+              <button key={a} onClick={() => act({ type: "setAspect", aspect: a })} className={`${pill(aspect === a)} flex-1`}>{a}</button>
             ))}
           </div>
           <div>
             <div className="mb-1 text-[11px] text-white/60">Quality</div>
-            <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-              {(["fast", "high"] as Quality[]).map((q) => (
-                <button key={q} onClick={() => setQuality(q)} className={`${pill(quality === q)} flex-1 capitalize`}>{q}</button>
+            <div className="flex gap-0.5 rounded-xl bg-white/5 p-1">
+              {QUALITY_SETTINGS.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => act({ type: "setQuality", quality: q })}
+                  aria-pressed={doc.quality === q}
+                  className={`${pill(doc.quality === q)} flex-1 px-1.5`}
+                >
+                  {QUALITY_LABEL[q]}
+                </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-white/40">
-              High adds the mirror turntable (Camera view), bloom and antialiasing. Switch to Fast if it stutters.
+            <p className="mt-1 text-[11px] leading-snug text-white/40" aria-live="polite">
+              {tierNote} Glass, the mirror turntable, depth of field and bloom are drawn in Camera view only; High and
+              Cinema add the mirror and bloom.
             </p>
           </div>
           {!camMode && (
@@ -718,7 +799,32 @@ export default function StudioScene() {
           )}
         </section>
 
-        <p className="mt-auto border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
+        <section className="mt-auto space-y-2 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={undo} disabled={!canUndo} title="Undo (⌘Z / Ctrl+Z)" className={`${pill(false)} border border-white/10 disabled:opacity-30`}>
+              Undo
+            </button>
+            <button type="button" onClick={redo} disabled={!canRedo} title="Redo (⇧⌘Z / Ctrl+Y)" className={`${pill(false)} border border-white/10 disabled:opacity-30`}>
+              Redo
+            </button>
+            <button type="button" onClick={reset} title="Back to the default setup (can be undone)" className={`${pill(false)} ml-auto border border-white/10`}>
+              Reset setup
+            </button>
+          </div>
+          <p className="text-[11px] leading-snug text-white/40">
+            {st.saved === "unavailable" ? "Not saved: this browser blocks storage." : "Your setup is saved on this device automatically."}
+          </p>
+          {st.notice && (
+            <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
+              <span className="flex-1">{st.notice}</span>
+              <button type="button" onClick={store.dismissNotice} className="shrink-0 text-amber-100/70 hover:text-amber-50" aria-label="Dismiss message">
+                ✕
+              </button>
+            </div>
+          )}
+        </section>
+
+        <p className="border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
           Procedural bottle and set. The brand on the label is made up.
           <span className="sr-only">
             {" "}On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}. On the right wall: {US_FLAG_DESCRIPTION}.

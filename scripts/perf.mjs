@@ -33,9 +33,24 @@
  *   --out <dir>        output directory (default perf-results)
  *   --chrome <path>    Chrome binary (or CHROME_PATH)
  *   --allow-software   run anyway on software GL, labelled and excluded, to test the harness itself
+ *   --tier <t>         quality tier for every run: low | medium | high | cinema | auto (studio
+ *                      versions without tiers ignore it). Resolution is pinned to the tier's maximum
+ *                      unless the tier is auto
+ *   --drag             vsync pass also measures a simulated light drag (reflection rebuilds)
+ *   --idle             after the scenes, measures how many frames render per second with nothing moving
+ *   --auto <ms>        instead of the scenes: one Walk run of <ms> on the Auto tier from a fresh load,
+ *                      with the auto-quality decision log
+ *   --label <name>     added to the output file name and recorded in it
+ *   --headless         run Chrome headless on the GPU (ANGLE Metal on macOS). Use when the machine is
+ *                      in use: a visible window that is covered or on another Space stops getting frames.
+ *                      Still refuses software GL. Frames are paced by Chrome, not by the display
+ *
+ * GPU memory: scripts/perf-glmem.js is injected before the app loads and counts every texture and
+ * renderbuffer allocation the page asks WebGL for. That is a measurement of requested memory; driver
+ * overhead and the canvas's own buffer (estimated from its size) are not in the ledger.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,6 +72,11 @@ const OUT = path.resolve(ROOT, opt("out", "perf-results"));
 const ONLY = opt("scenes", "")?.split(",").filter(Boolean);
 const VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 2 };
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+const TIER = opt("tier", null);
+const AUTO = Number(opt("auto", 0));
+const LABEL = opt("label", "");
+const HEADLESS = flag("headless");
+const GLMEM = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "perf-glmem.js"), "utf8");
 
 const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -115,6 +135,7 @@ class Chrome {
       "--disable-renderer-backgrounding",
       "--disable-background-timer-throttling",
       "--enable-precise-memory-info",
+      ...(HEADLESS ? ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] : []),
       ...extraFlags,
     ];
     this.proc = spawn(
@@ -183,6 +204,7 @@ class Chrome {
     await this.send("Page.enable");
     await this.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, mobile: false });
     await this.send("Page.bringToFront");
+    await this.send("Page.addScriptToEvaluateOnNewDocument", { source: GLMEM });
     await this.send("Page.navigate", { url });
   }
 
@@ -225,7 +247,19 @@ async function openStudio(extraFlags) {
 }
 
 async function measure(chrome, label, o) {
-  const run = await chrome.eval(`window.__perf.run(${JSON.stringify({ ...o, durationMs: DURATION, warmupMs: WARMUP })})`);
+  const opts = { ...(TIER ? { tier: TIER } : {}), ...o, durationMs: o.durationMs ?? DURATION, warmupMs: o.warmupMs ?? WARMUP };
+  const run = await chrome.eval(`window.__perf.run(${JSON.stringify(opts)})`);
+  const mem = await chrome.eval("window.__glmem ? window.__glmem() : null");
+  if (mem) {
+    run.gpuMemory = {
+      textureMB: r2(mem.textureMB),
+      renderbufferMB: r2(mem.renderbufferMB),
+      drawingBufferMB_estimated: r2(mem.drawingBufferMB_estimated),
+      totalMB: r2(mem.totalMB),
+      textures: mem.textures,
+      unknownFormats: mem.unknownFormats,
+    };
+  }
   for (const k of ["p50", "p95", "p99", "mean", "min", "max"]) {
     run.frameMs[k] = r2(run.frameMs[k]);
     run.cpuMs[k] = r2(run.cpuMs[k]);
@@ -237,7 +271,11 @@ async function measure(chrome, label, o) {
   const f = run.frameMs;
   log(
     `  ${label.padEnd(30)} p50 ${String(f.p50).padStart(6)}  p95 ${String(f.p95).padStart(6)}  p99 ${String(f.p99).padStart(6)} ms` +
-      `  calls ${run.drawCalls.median}  tris ${run.triangles.median}  load ${run.loadAvg1m}${run.pageWasHidden ? "  INVALID: page was hidden" : ""}`,
+      `  calls ${run.drawCalls.median}  tris ${run.triangles.median}` +
+      (run.gpuMemory ? `  mem ${run.gpuMemory.totalMB} MB` : "") +
+      (run.tier ? `  tier ${run.tier}@${r2(run.pixelRatio)}` : "") +
+      (run.envRebuildsBySize ? `  rebuilds ${JSON.stringify(run.envRebuildsBySize)}` : run.lightDrag ? `  rebuilds ${run.envRebuilds}` : "") +
+      `  load ${run.loadAvg1m}${run.pageWasHidden ? "  INVALID: page was hidden" : ""}`,
   );
   return run;
 }
@@ -247,6 +285,10 @@ async function main() {
   const server = await ensureServer();
   const result = {
     schema: 1,
+    label: LABEL || null,
+    url: URL_,
+    tier: TIER,
+    headless: HEADLESS,
     date: new Date().toISOString(),
     build: "development (next dev): the hook does not exist in production builds",
     commit: null,
@@ -263,7 +305,7 @@ async function main() {
       "The vsync pass runs first, from whatever state the machine is in. The uncapped pass runs after a soak, in the machine's sustained (possibly heat-limited) state, so its absolute times can be slower than the vsync pass.",
       "cpuMs is main-thread time inside the frame and excludes GPU time. React runs in development mode.",
       "drawCalls and triangles are per frame, summed over every pass, and vary along the path.",
-      "Texture memory in MB is not measured: three.js reports a texture count only.",
+      "gpuMemory is the WebGL allocation ledger (scripts/perf-glmem.js): texture and renderbuffer bytes the page requested, sized from format and dimensions. Driver overhead and padding are not included; the canvas drawing buffer is estimated from its size.",
     ],
   };
   try {
@@ -311,10 +353,21 @@ async function main() {
           log(`Soaking for ${SOAK / 1000} s (not recorded)…`);
           await chrome.eval(`window.__perf.run(${JSON.stringify({ scene: scenes[scenes.length - 1].key, durationMs: SOAK, warmupMs: WARMUP })})`);
         }
+        if (AUTO > 0) {
+          log(`Auto tier: Walk scene for ${AUTO / 1000} s from a fresh load`);
+          const run = await measure(chrome, "auto", { scene: "walk", tier: "auto", resolution: "adaptive", durationMs: AUTO, warmupMs: 0 });
+          out.auto = { run, log: await chrome.eval("window.__perf.autoLog ? window.__perf.autoLog() : null") };
+          for (const e of out.auto.log?.events ?? []) {
+            log(`  ${(e.t / 1000).toFixed(2).padStart(6)} s  ${e.from} -> ${e.to}  (${e.reason})`);
+          }
+          await chrome.eval("window.__perf.reset()");
+          continue;
+        }
         for (const s of scenes) {
           log(`${s.label}`);
           const entry = (out.scenes[s.key] = { label: s.label });
           entry.baseline = await measure(chrome, "baseline", { scene: s.key });
+          if (pass === "vsync" && flag("drag")) entry.lightDrag = await measure(chrome, "light drag", { scene: s.key, lightDrag: true });
           if (pass !== "uncapped" || flag("no-ablations")) continue;
 
           entry.ablations = {};
@@ -351,6 +404,20 @@ async function main() {
           };
         }
         await chrome.eval("window.__perf.reset()");
+        if (flag("idle") && pass === "vsync") {
+          // Nothing moves and nothing is touched: how many frames still render?
+          await sleep(3000);
+          const a = await chrome.eval("window.__glmem()");
+          await sleep(5000);
+          const b = await chrome.eval("window.__glmem()");
+          out.idle = {
+            seconds: 5,
+            framesWithDraws: b.framesWithDraws - a.framesWithDraws,
+            animationFrames: b.framesSeen - a.framesSeen,
+            rendersPerSecond: r2((b.framesWithDraws - a.framesWithDraws) / 5),
+          };
+          log(`Idle: ${out.idle.rendersPerSecond} frames rendered per second (${out.idle.animationFrames} animation frames in 5 s)`);
+        }
         const hidden = Object.values(out.scenes).some((e) => JSON.stringify(e).includes('"pageWasHidden":true'));
         if (hidden) {
           result.valid = false;
@@ -386,7 +453,8 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const slug = (result.gpu?.renderer ?? "unknown").replace(/ANGLE \(|\)$/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48).toLowerCase();
   const stamp = result.date.replace(/[:.]/g, "-").slice(0, 19);
-  const file = path.join(OUT, `perf-${stamp}-${result.softwareGL ? "SOFTWARE-GL-excluded-" : ""}${slug}.json`);
+  const tag = [LABEL, TIER, AUTO ? "auto" : ""].filter(Boolean).join("-");
+  const file = path.join(OUT, `perf-${stamp}-${tag ? tag + "-" : ""}${result.softwareGL ? "SOFTWARE-GL-excluded-" : ""}${slug}.json`);
   writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
 
   if (result.uncapped) {

@@ -1,7 +1,9 @@
 import type { Vector3 } from "three";
-import { DEFAULT_LIGHTS, PRESETS } from "../lights";
+import { defaultDoc, type StudioDoc } from "../doc";
+import { DEFAULT_LIGHTS } from "../lights";
+import type { QualitySetting } from "../quality";
 import { SHOTS, VIEWS, type CamPose, type RoomView } from "../shots";
-import type { AblationKey, StudioFixedState } from "./bridge";
+import type { AblationKey } from "./bridge";
 
 /**
  * The three Phase 0 scenes (PRD-002 measurement plan). Development only.
@@ -16,7 +18,8 @@ export type PerfSceneKey = "walk" | "set" | "shoot";
 export interface PerfScene {
   key: PerfSceneKey;
   label: string;
-  state: StudioFixedState;
+  /** The whole scene document for the run. Quality comes from the run's `tier` option. */
+  state: StudioDoc;
   /** Writes the camera position and look-at point for path position k. Must not allocate. */
   camera: (k: number, pos: Vector3, target: Vector3) => void;
   /** Ablations that would change nothing here because the effect is not active in this scene. */
@@ -26,16 +29,14 @@ export interface PerfScene {
 const view = (key: string): RoomView => VIEWS.find((v) => v.key === key)!;
 const HERO: CamPose = SHOTS.find((s) => s.key === "hero")!.pose;
 
-// The app's defaults on load: Rembrandt preset, props on, turntable still, 0 EV, High quality.
-const base: Omit<StudioFixedState, "mode" | "view"> = {
-  pose: HERO,
-  lights: DEFAULT_LIGHTS,
-  backdrop: PRESETS.rembrandt.backdrop,
-  flags: PRESETS.rembrandt.flags,
-  props: true,
-  spin: false,
-  ev: 0,
-  quality: "high",
+/**
+ * The app's defaults on load: Rembrandt preset, props on, turntable still, 0 EV, hero pose.
+ * Quality defaults to High, the tier that matches Phase 0's "High" setting, so runs compare.
+ */
+export const DEFAULT_RUN_TIER: QualitySetting = "high";
+const doc = (mode: "studio" | "camera", view: RoomView): StudioDoc => {
+  const d = defaultDoc();
+  return { ...d, quality: DEFAULT_RUN_TIER, camera: { ...d.camera, mode, view: view.key, pose: { ...HERO }, shot: "hero" } };
 };
 
 const WIDE = view("wide");
@@ -47,7 +48,7 @@ export const PERF_SCENES: PerfScene[] = [
   {
     key: "walk",
     label: "Walk: Wide view, tracking 4.6 m along the front of the room",
-    state: { ...base, mode: "studio", view: WIDE },
+    state: doc("studio", WIDE),
     camera: (k, pos, target) => {
       pos.set(WIDE.pos[0] + 4.6 * k, WIDE.pos[1], WIDE.pos[2]);
       target.set(WIDE.target[0], WIDE.target[1], WIDE.target[2]);
@@ -57,7 +58,7 @@ export const PERF_SCENES: PerfScene[] = [
   {
     key: "set",
     label: "Set: close view of the set, craning across it",
-    state: { ...base, mode: "studio", view: SET },
+    state: doc("studio", SET),
     camera: (k, pos, target) => {
       pos.set(SET.pos[0] - 6.4 * k, SET.pos[1], SET.pos[2] + 0.8 * k);
       target.set(SET.target[0], SET.target[1], SET.target[2]);
@@ -67,7 +68,7 @@ export const PERF_SCENES: PerfScene[] = [
   {
     key: "shoot",
     label: "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
-    state: { ...base, mode: "camera", view: WIDE },
+    state: doc("camera", WIDE),
     camera: (k, pos, target) => {
       const a = ((HERO.az + SWEEP_DEG * k) * Math.PI) / 180;
       pos.set(Math.sin(a) * HERO.dist, HERO.h, Math.cos(a) * HERO.dist);

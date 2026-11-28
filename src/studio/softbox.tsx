@@ -47,13 +47,15 @@ export function Rod({
 }
 
 export function SoftBox({
-  cfg, selected, gizmo, exposure, shadow, onSelect, onMove, onDrag,
+  cfg, selected, gizmo, exposure, shadow, shadowMapSize = 1024, onSelect, onMove, onDrag,
 }: {
   cfg: LightCfg;
   selected: boolean;
   gizmo: boolean;
   exposure: number;
   shadow: boolean;
+  /** From the quality tier. A new size needs a new shadow map, so the light is remounted. */
+  shadowMapSize?: number;
   onSelect: () => void;
   onMove: (x: number, z: number) => void;
   onDrag: (dragging: boolean) => void;
@@ -252,13 +254,14 @@ export function SoftBox({
         {shadow && cfg.on && (
           // Rect lights can't cast shadows, so a dim spot in the same place does it.
           <spotLight
+            key={shadowMapSize}
             position={[0, 0, 0.1]}
             angle={0.55}
             penumbra={1}
             intensity={cfg.intensity * exposure * 2.2}
             color={color}
             castShadow={!noShadows}
-            shadow-mapSize={[1024, 1024]}
+            shadow-mapSize={[shadowMapSize, shadowMapSize]}
             shadow-radius={7}
             shadow-blurSamples={16}
             shadow-bias={-0.0004}

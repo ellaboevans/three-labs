@@ -5,7 +5,11 @@ import { addAfterEffect, addEffect, useFrame, useThree } from "@react-three/fibe
 import { REVISION, Vector3, type WebGLRenderer } from "three";
 import { getDriver, perfCounters, setAblations, type AblationKey } from "./bridge";
 import { jsHeapMB, live, percentile, pushFrame } from "./monitor";
-import { ABLATION_KEYS, dragKeyLight, PERF_SCENES, type PerfScene, type PerfSceneKey } from "./scenes";
+import { ABLATION_KEYS, DEFAULT_RUN_TIER, dragKeyLight, PERF_SCENES, type PerfScene, type PerfSceneKey } from "./scenes";
+import { rungName, type QualitySetting } from "../quality";
+import { qualityRuntime } from "../qualityRuntime";
+import { batchStats } from "../batch";
+import { SHOTS } from "../shots";
 
 /**
  * Development only. Lives inside the canvas and does two jobs:
@@ -25,6 +29,10 @@ export interface PerfRunOptions {
   lightDrag?: boolean;
   durationMs?: number;
   warmupMs?: number;
+  /** Quality for the run. Default High (the Phase 0 "High" look). */
+  tier?: QualitySetting;
+  /** "max" pins the tier's top resolution (comparable runs); "adaptive" lets it adapt. Auto is always adaptive. */
+  resolution?: "max" | "adaptive";
 }
 
 interface Spread {
@@ -56,6 +64,15 @@ export interface PerfRunResult {
   jsHeapMB: number | null;
   /** Reflection-map rebuilds during the measured window. */
   envRebuilds: number;
+  /** The same, by cube size: during a drag only the small size should appear. */
+  envRebuildsBySize: Record<number, number>;
+  /** Quality rung at the end of the run, for example "medium@1.5". */
+  tier: string;
+  pixelRatio: number;
+  /** GPU time per frame from timer queries, when the browser has them. */
+  gpuMs: Spread | null;
+  /** Meshes before batching and draw calls after, per static batch. */
+  batches: Record<string, { before: number; after: number }>;
   /** True if the page was hidden at any point: the browser throttles hidden pages, so discard the run. */
   pageWasHidden: boolean;
 }
@@ -73,13 +90,22 @@ export interface PerfInfo {
 }
 
 export interface PerfHook {
-  version: 1;
+  version: 2;
   scenes: { key: PerfSceneKey; label: string; inactive: AblationKey[] }[];
   ablations: AblationKey[];
   info: () => PerfInfo;
   run: (opts: PerfRunOptions) => Promise<PerfRunResult>;
   /** Give the camera back and switch every cost back on. */
   reset: () => void;
+  /**
+   * Load a scene's fixed state and hold the camera exactly at the start of its path (for
+   * screenshots that must line up pixel for pixel). Held until reset() or the next run.
+   */
+  still: (scene: PerfSceneKey, opts?: { tier?: string; ablate?: AblationKey[]; shot?: string }) => Promise<void>;
+  /** Auto quality's decisions since its controller started, with times from page load. */
+  autoLog: () => ReturnType<typeof qualityRuntime.log>;
+  /** Event counters so far (reflection rebuilds, total and by size). */
+  counters: () => { envRebuilds: number; envBySize: Record<number, number> };
 }
 
 declare global {
@@ -105,12 +131,17 @@ const MAX_FRAMES = 200_000;
 const dtBuf = new Float64Array(MAX_FRAMES);
 const cpuBuf = new Float64Array(MAX_FRAMES);
 const callBuf = new Uint32Array(MAX_FRAMES);
+const gpuBuf = new Float64Array(MAX_FRAMES);
 const triBuf = new Uint32Array(MAX_FRAMES);
-const rec = { n: 0, pending: false };
+const rec = { n: 0, pending: false, gpu: 0 };
 const P = new Vector3();
 const T = new Vector3();
 const drag = { x: 0, z: 0 };
 let active: Active | null = null;
+/** The scene whose start pose is being held by still(), if any. */
+let held: PerfScene | null = null;
+/** With still({ shot }): the shooting camera's pose to hold instead of the path start. */
+let heldPose: { az: number; h: number; dist: number; ty: number } | null = null;
 
 function spread(buf: Float64Array, n: number): Spread {
   const s = buf.slice(0, n).sort();
@@ -165,12 +196,24 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
   const ablate = opts.ablate ?? [];
   const durationMs = opts.durationMs ?? 8000;
   const warmupMs = opts.warmupMs ?? 2000;
+  const tier = opts.tier ?? DEFAULT_RUN_TIER;
 
+  held = null;
   const a: Active = { scene, phase: "hold", t0: 0, spanMs: 0, u: 0, lightDrag: !!opts.lightDrag, hidden: false, finish: null };
   active = a;
+  // The canvas renders on demand; a run needs every frame.
+  let pumping = true;
+  const pump = () => {
+    if (!pumping) return;
+    scene3().invalidate();
+    requestAnimationFrame(pump);
+  };
+  requestAnimationFrame(pump);
   try {
-    driver.apply(scene.state);
+    qualityRuntime.setFixedResolution(tier !== "auto" && opts.resolution !== "adaptive");
+    driver.apply({ ...scene.state, quality: tier });
     setAblations(Object.fromEntries(ablate.map((k) => [k, true])));
+    if (a.lightDrag) driver.setDragging(true);
     // Let the mode switch, shader recompiles and the reflection bake land before any timing.
     await sleep(600);
     for (let i = 0; i < 30; i++) await nextFrame();
@@ -178,12 +221,19 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
     await phase(a, "warmup", warmupMs);
     rec.n = 0;
     rec.pending = false;
+    rec.gpu = 0;
     const rebuilds0 = perfCounters.envRebuilds;
+    const bySize0 = { ...perfCounters.envBySize };
     await phase(a, "measure", durationMs);
 
     const n = rec.n;
     const frameMs = spread(dtBuf, n);
     const { gl } = scene3();
+    const envRebuildsBySize: Record<number, number> = {};
+    for (const [k, v] of Object.entries(perfCounters.envBySize)) {
+      const d = v - (bySize0[Number(k)] ?? 0);
+      if (d > 0) envRebuildsBySize[Number(k)] = d;
+    }
     return {
       scene: scene.key,
       ablate,
@@ -200,16 +250,25 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
       programs: gl.info.programs?.length ?? 0,
       jsHeapMB: jsHeapMB(),
       envRebuilds: perfCounters.envRebuilds - rebuilds0,
+      envRebuildsBySize,
+      tier: rungName(qualityRuntime.get().rung),
+      pixelRatio: gl.getPixelRatio(),
+      gpuMs: rec.gpu > n / 2 ? spread(gpuBuf, n) : null,
+      batches: { ...batchStats },
       pageWasHidden: a.hidden,
     };
   } finally {
-    if (a.lightDrag) driver.apply(scene.state);
+    if (a.lightDrag) {
+      driver.setDragging(false);
+      driver.apply({ ...scene.state, quality: tier });
+    }
+    pumping = false;
     active = null;
   }
 }
 
 /** Set by the mounted probe; the hook reads the renderer through it. */
-let scene3: () => { gl: WebGLRenderer } = () => {
+let scene3: () => { gl: WebGLRenderer; invalidate: () => void } = () => {
   throw new Error("__perf: probe not mounted");
 };
 
@@ -248,7 +307,7 @@ export default function PerfProbe() {
             a.u = (now - a.t0) / a.spanMs;
             if (a.lightDrag) {
               dragKeyLight(a.u, drag);
-              getDriver()?.moveLight("key", drag.x, drag.z);
+              getDriver()?.preview("key", drag.x, drag.z);
             }
           }
         }
@@ -264,7 +323,14 @@ export default function PerfProbe() {
       live.textures = info.memory.textures;
       live.geometries = info.memory.geometries;
       live.programs = info.programs?.length ?? 0;
+      const g = qualityRuntime.gpuMs();
+      live.gpuMs = g;
+      live.tier = rungName(qualityRuntime.get().rung);
       if (active?.phase === "measure" && rec.n < MAX_FRAMES) {
+        if (g !== null) {
+          gpuBuf[rec.n] = g;
+          rec.gpu++;
+        }
         cpuBuf[rec.n] = live.cpuMs;
         callBuf[rec.n] = live.calls;
         triBuf[rec.n] = live.triangles;
@@ -273,7 +339,7 @@ export default function PerfProbe() {
     });
 
     const hook: PerfHook = {
-      version: 1,
+      version: 2,
       scenes: PERF_SCENES.map((s) => ({ key: s.key, label: s.label, inactive: s.inactive })),
       ablations: ABLATION_KEYS,
       info: () => {
@@ -291,8 +357,35 @@ export default function PerfProbe() {
       run,
       reset: () => {
         active = null;
+        held = null;
+        heldPose = null;
         setAblations({});
+        qualityRuntime.setFixedResolution(false);
       },
+      still: async (key, o = {}) => {
+        const sc = PERF_SCENES.find((x) => x.key === key);
+        const d = getDriver();
+        if (!sc || !d) throw new Error("__perf.still: unknown scene or no driver");
+        const tier = (o.tier as QualitySetting | undefined) ?? DEFAULT_RUN_TIER;
+        qualityRuntime.setFixedResolution(tier !== "auto");
+        const shot = o.shot ? SHOTS.find((x) => x.key === o.shot) : undefined;
+        const camera = shot ? { ...sc.state.camera, pose: { ...shot.pose }, shot: shot.key } : sc.state.camera;
+        d.apply({ ...sc.state, camera, quality: tier });
+        setAblations(Object.fromEntries((o.ablate ?? []).map((k) => [k, true])));
+        held = sc;
+        heldPose = shot ? shot.pose : null;
+        for (let i = 0; i < 90; i++) {
+          get().invalidate();
+          await nextFrame();
+        }
+        await sleep(400);
+        for (let i = 0; i < 10; i++) {
+          get().invalidate();
+          await nextFrame();
+        }
+      },
+      autoLog: () => qualityRuntime.log(),
+      counters: () => ({ envRebuilds: perfCounters.envRebuilds, envBySize: { ...perfCounters.envBySize } }),
     };
     window.__perf = hook;
 
@@ -309,7 +402,17 @@ export default function PerfProbe() {
   // Fly the fixed path: out and back once per phase. Runs after the studio's own rigs.
   useFrame((state) => {
     const a = active;
-    if (!a) return;
+    if (!a) {
+      if (!held) return;
+      if (heldPose) {
+        const az = (heldPose.az * Math.PI) / 180;
+        P.set(Math.sin(az) * heldPose.dist, heldPose.h, Math.cos(az) * heldPose.dist);
+        T.set(0, heldPose.ty, 0);
+      } else held.camera(0, P, T);
+      state.camera.position.copy(P);
+      state.camera.lookAt(T);
+      return;
+    }
     a.scene.camera(0.5 - 0.5 * Math.cos(a.u * Math.PI * 2), P, T);
     state.camera.position.copy(P);
     state.camera.lookAt(T);

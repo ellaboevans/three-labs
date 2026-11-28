@@ -20,6 +20,7 @@ import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";
 import { useAblations } from "./perf/bridge";
 import { GhanaFlag, UsFlag } from "./flag";
+import { StaticBatch } from "./batch";
 import { STUDIO_SIGN } from "./identity";
 
 /* ------------------------------------------------------------------ */
@@ -273,7 +274,8 @@ export function Room({ exposure }: { exposure: number }) {
   const doorZ = 5.2;
 
   return (
-    <group>
+    // Static: merged by material into a few draw calls (RULES 20). The lights below are not meshes.
+    <StaticBatch name="room">
       {/* floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, -0.012, cz]} receiveShadow>
         <planeGeometry args={[ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0]} />
@@ -368,7 +370,7 @@ export function Room({ exposure }: { exposure: number }) {
           <pointLight key={i} position={[x, y, z]} intensity={26 * exposure} distance={10.5} decay={2} color="#ffe4c4" />
         ),
       )}
-    </group>
+    </StaticBatch>
   );
 }
 
@@ -389,6 +391,7 @@ export function Ceiling() {
 
   return (
     <group ref={g}>
+      <StaticBatch name="ceiling">
       <mesh position={[cx, ROOM.h, cz]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[24, 16]} />
         <meshStandardMaterial color="#1b1c1f" roughness={0.95} />
@@ -434,6 +437,7 @@ export function Ceiling() {
           <Rod a={[0, 0.05, 0]} b={[0, -0.05, 0]} r={0.02} color="#222" />
         </group>
       ))}
+      </StaticBatch>
     </group>
   );
 }
@@ -683,8 +687,10 @@ function Cables({ lights }: { lights: Record<LightId, LightCfg> }) {
 export function SetDressing({ lights }: { lights: Record<LightId, LightCfg> }) {
   return (
     <group>
-      <TapeMarks />
+      {/* the cables follow the light stands, so they stay out of the static batch */}
       <Cables lights={lights} />
+      <StaticBatch name="dressing">
+      <TapeMarks />
       <PaperRolls />
       <TetherStation />
       <Lounge />
@@ -706,6 +712,7 @@ export function SetDressing({ lights }: { lights: Record<LightId, LightCfg> }) {
           {i % 2 === 0 && <RoadCase p={[ROOM.x0 + 0.5, 0.78, z]} s={[0.56, 0.5, 0.8]} yaw={-0.03} />}
         </group>
       ))}
+      </StaticBatch>
     </group>
   );
 }

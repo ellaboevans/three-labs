@@ -17,7 +17,7 @@ three.js offers: baked lightmaps (static, cheap, high quality), light probes (di
 
 1. **Bake the room.** Light the room shell and static props in Blender (or a baking tool), export lightmaps and, where useful, irradiance probes. Apply them as `lightMap` and baked textures. The five point lights and hemisphere light are removed at runtime.
 2. **Keep at most 3–4 live lights on the set** (the softboxes), plus one shadow-casting light for the key. Area lights remain `RectAreaLight`.
-3. **Reflections stay data-driven.** Keep the PMREM reflection map built from the real setup, but: lower resolution while dragging, full resolution on release, and add static room reflections from the baked room (windows visible on glass).
+3. **Reflections stay data-driven.** Keep the PMREM reflection map built from the real setup, but: lower resolution while dragging, full resolution on release, and add static room reflections from the baked room (windows visible on glass). *Built in Phase 1 (2026-11-28): 64 px while dragging or during a burst of changes, one full-size rebuild on release or after 250 ms of quiet (SPEC §7, ADR-009). Room reflections from a bake wait for the spike.*
 4. **Separate static from dynamic.** Anything that can move (lights, stands, flags, products) carries no baked shadow or light. Anything that cannot move can. Props are tagged `static` or `dynamic` in the scene document (ADR-004).
 5. **Fake bounce for the set.** A cheap "bounce card" approximation: a low-intensity coloured fill from the cyc direction, scaled by backdrop colour and live power. Revisit with probes if it looks wrong.
 6. **Optional Cinema render** (Phase 8): progressive path tracing for stills, using a library such as `three-gpu-pathtracer`. Not yet evaluated.

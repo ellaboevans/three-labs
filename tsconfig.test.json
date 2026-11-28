@@ -1,17 +1,24 @@
 {
-  "//": "Compiles the plain-TypeScript unit tests for Node's built-in runner (npm test). No test dependency.",
+  "//": "Compiles the plain-TypeScript unit tests (src/studio/**/*.test.ts) for Node's built-in runner (npm test). No test dependency.",
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "module": "commonjs",
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "rootDir": "src",
     "outDir": "node_modules/.cache/studio-tests",
     "noEmit": false,
     "incremental": false
   },
-  "files": ["src/studio/flag.test.ts"]
+  "include": [
+    "src/studio/**/*.test.ts"
+  ]
 }

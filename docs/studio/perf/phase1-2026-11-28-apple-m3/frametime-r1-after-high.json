@@ -1,0 +1,300 @@
+{
+  "schema": 1,
+  "label": "r1-after",
+  "url": "http://localhost:3102/studio",
+  "tier": "high",
+  "headless": false,
+  "date": "2026-11-28T03:33:34.083Z",
+  "build": "development (next dev): the hook does not exist in production builds",
+  "commit": "75c2a1e+uncommitted",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3",
+    "cores": 8,
+    "memoryGB": 8,
+    "peakLoadAvg1m": 7.5
+  },
+  "gpu": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "softwareGL": false,
+  "valid": true,
+  "unstable": false,
+  "viewport": {
+    "css": [
+      1280,
+      800
+    ],
+    "devicePixelRatio": 2,
+    "rendererPixelRatio": 1.5,
+    "drawingBuffer": [
+      1920,
+      1200
+    ]
+  },
+  "settings": {
+    "durationMs": 6000,
+    "warmupMs": 2000,
+    "soakMs": 60000
+  },
+  "notes": [
+    "frameMs is the interval between animation frames. In the vsync pass it is quantised to the display refresh.",
+    "The uncapped pass disables Chrome's frame-rate limit; use it to compare costs, not as a user-facing frame rate.",
+    "The vsync pass runs first, from whatever state the machine is in. The uncapped pass runs after a soak, in the machine's sustained (possibly heat-limited) state, so its absolute times can be slower than the vsync pass.",
+    "cpuMs is main-thread time inside the frame and excludes GPU time. React runs in development mode.",
+    "drawCalls and triangles are per frame, summed over every pass, and vary along the path.",
+    "gpuMemory is the WebGL allocation ledger (scripts/perf-glmem.js): texture and renderbuffer bytes the page requested, sized from format and dimensions. Driver overhead and padding are not included; the canvas drawing buffer is estimated from its size."
+  ],
+  "three": "187",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "vsync": {
+    "chromeFlags": [
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--enable-precise-memory-info"
+    ],
+    "scenes": {
+      "walk": {
+        "label": "Walk: Wide view, tracking 4.6 m along the front of the room",
+        "baseline": {
+          "scene": "walk",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 6000,
+          "frames": 97,
+          "frameMs": {
+            "p50": 50.5,
+            "p95": 100.12,
+            "p99": 150.03,
+            "mean": 62.03,
+            "min": 32.5,
+            "max": 150.8
+          },
+          "cpuMs": {
+            "p50": 2.7,
+            "p95": 5.82,
+            "p99": 6.87,
+            "mean": 3.06,
+            "min": 1.1,
+            "max": 10.9
+          },
+          "fps": 16.12,
+          "drawCalls": {
+            "min": 180,
+            "median": 182,
+            "max": 186
+          },
+          "triangles": {
+            "min": 55783,
+            "median": 55797,
+            "max": 56289
+          },
+          "textures": 33,
+          "geometries": 179,
+          "programs": 25,
+          "jsHeapMB": 59.05,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "high@2",
+          "pixelRatio": 2,
+          "gpuMs": {
+            "p50": 51.490999,
+            "p95": 86.1182408,
+            "p99": 106.71471799999998,
+            "mean": 56.14032163917525,
+            "min": 30.833374,
+            "max": 108.928958
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 118.48,
+            "renderbufferMB": 212.13,
+            "drawingBufferMB_estimated": 31.25,
+            "totalMB": 361.86,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 7.5
+        }
+      },
+      "set": {
+        "label": "Set: close view of the set, craning across it",
+        "baseline": {
+          "scene": "set",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 6000,
+          "frames": 96,
+          "frameMs": {
+            "p50": 65.95,
+            "p95": 83.5,
+            "p99": 84.73,
+            "mean": 62.51,
+            "min": 33.4,
+            "max": 85.2
+          },
+          "cpuMs": {
+            "p50": 3.8,
+            "p95": 5,
+            "p99": 5.67,
+            "mean": 3.48,
+            "min": 1.1,
+            "max": 8.8
+          },
+          "fps": 16,
+          "drawCalls": {
+            "min": 136,
+            "median": 143,
+            "max": 153
+          },
+          "triangles": {
+            "min": 48871,
+            "median": 49297,
+            "max": 50791
+          },
+          "textures": 33,
+          "geometries": 179,
+          "programs": 25,
+          "jsHeapMB": 55.59,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "high@2",
+          "pixelRatio": 2,
+          "gpuMs": {
+            "p50": 55.334624,
+            "p95": 74.26348899999999,
+            "p99": 81.45175945,
+            "mean": 55.99773779166666,
+            "min": 31.057041,
+            "max": 83.228458
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 118.48,
+            "renderbufferMB": 212.13,
+            "drawingBufferMB_estimated": 31.25,
+            "totalMB": 361.86,
+            "textures": 37,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 6.58
+        }
+      },
+      "shoot": {
+        "label": "Shoot: Camera view, hero shot, all effects, 38° azimuth sweep",
+        "baseline": {
+          "scene": "shoot",
+          "ablate": [],
+          "lightDrag": false,
+          "durationMs": 6000,
+          "frames": 40,
+          "frameMs": {
+            "p50": 149.45,
+            "p95": 167.72,
+            "p99": 188.19,
+            "mean": 147.08,
+            "min": 100.5,
+            "max": 201.1
+          },
+          "cpuMs": {
+            "p50": 5.55,
+            "p95": 7.5,
+            "p99": 7.6,
+            "mean": 4.69,
+            "min": 1.6,
+            "max": 7.6
+          },
+          "fps": 6.8,
+          "drawCalls": {
+            "min": 191,
+            "median": 191,
+            "max": 199
+          },
+          "triangles": {
+            "min": 92889,
+            "median": 92889,
+            "max": 99033
+          },
+          "textures": 67,
+          "geometries": 170,
+          "programs": 38,
+          "jsHeapMB": 46.55,
+          "envRebuilds": 0,
+          "envRebuildsBySize": {},
+          "tier": "high@2",
+          "pixelRatio": 2,
+          "gpuMs": {
+            "p50": 347.93124950000004,
+            "p95": 399.8911368499999,
+            "p99": 434.93572112,
+            "mean": 342.83370577500006,
+            "min": 224.265041,
+            "max": 435.378875
+          },
+          "batches": {
+            "room": {
+              "before": 77,
+              "after": 19
+            },
+            "ceiling": {
+              "before": 41,
+              "after": 10
+            },
+            "dressing": {
+              "before": 154,
+              "after": 44
+            }
+          },
+          "pageWasHidden": false,
+          "gpuMemory": {
+            "textureMB": 375.74,
+            "renderbufferMB": 413.63,
+            "drawingBufferMB_estimated": 31.25,
+            "totalMB": 820.62,
+            "textures": 71,
+            "unknownFormats": 0
+          },
+          "loadAvg1m": 5.88
+        }
+      }
+    }
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    ]
+  }
+}

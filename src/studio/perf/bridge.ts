@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { LightCfg, LightId } from "../lights";
-import type { CamPose, RoomView } from "../shots";
+import type { StudioDoc } from "../doc";
+import type { LightId } from "../lights";
 
 /**
  * The only perf module the studio itself imports. It is the seam between the scene
@@ -66,24 +66,15 @@ function useNoAblations(): Readonly<Ablations> {
 /** Which costs the perf harness has switched off. Always "none" outside development. */
 export const useAblations = process.env.NODE_ENV === "development" ? useLiveAblations : useNoAblations;
 
-/** Everything the harness pins so that two runs render the same thing. */
-export interface StudioFixedState {
-  mode: "studio" | "camera";
-  view: RoomView;
-  pose: CamPose;
-  lights: Record<LightId, LightCfg>;
-  backdrop: string;
-  flags: boolean;
-  props: boolean;
-  spin: boolean;
-  ev: number;
-  quality: "fast" | "high";
-}
-
+/**
+ * What the harness drives. The fixed scene state is a whole scene document (ADR-004), loaded
+ * without saving it; a light drag goes through the same preview path the pointer uses.
+ */
 export interface StudioDriver {
-  apply: (state: StudioFixedState) => void;
-  /** Same state change a floor drag makes. */
-  moveLight: (id: LightId, x: number, z: number) => void;
+  apply: (doc: StudioDoc) => void;
+  /** Same as a floor drag in progress: drawn, not yet in the document. */
+  preview: (id: LightId, x: number, z: number) => void;
+  setDragging: (dragging: boolean) => void;
 }
 
 let driver: StudioDriver | null = null;
@@ -96,4 +87,4 @@ export function registerDriver(d: StudioDriver) {
 export const getDriver = () => driver;
 
 /** Event counts the frame sampler cannot see. Written in development only. */
-export const perfCounters = { envRebuilds: 0 };
+export const perfCounters = { envRebuilds: 0, envBySize: {} as Record<number, number> };

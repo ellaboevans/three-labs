@@ -3,7 +3,7 @@
 import { useContext, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
-import { CanvasTexture, DoubleSide, LatheGeometry, SRGBColorSpace, Vector2, type Group } from "three";
+import { AdditiveBlending, CanvasTexture, DoubleSide, LatheGeometry, SRGBColorSpace, Vector2, type Group } from "three";
 import { EnvContext } from "./envmap";
 import { useAblations } from "./perf/bridge";
 
@@ -56,7 +56,13 @@ const CAP: [number, number][] = [
   [0.001, 0], [0.19, 0], [0.205, 0.012], [0.208, 0.04], [0.208, 0.19], [0.203, 0.21], [0.19, 0.224], [0.001, 0.228],
 ];
 
-export function Bottle() {
+/**
+ * `transmission`: real refracting glass, which re-renders the scene behind it (an extra pass).
+ * Off, the glass is a cheap stand-in (Studio view, Low tier): no diffuse colour, additive, so it
+ * adds the same reflections and highlights over whatever is behind it with no extra pass. It does
+ * not refract or tint. PRD-002: "fall back to a cheaper glass in Walk view".
+ */
+export function Bottle({ transmission: wanted = true }: { transmission?: boolean }) {
   const { map, exposure } = useContext(EnvContext);
   const env = map ?? undefined;
   const glass = useMemo(() => new LatheGeometry(GLASS.map(([x, y]) => new Vector2(x, y)), 128), []);
@@ -64,8 +70,10 @@ export function Bottle() {
   const cap = useMemo(() => new LatheGeometry(CAP.map(([x, y]) => new Vector2(x, y)), 96), []);
   const label = useMemo(() => labelTexture(), []);
   const thetaLength = 2.3;
-  // Dev perf harness only: 0 makes the glass opaque so the transmission pass is skipped. Always 1 otherwise.
-  const transmission = useAblations().transmission ? 0 : 1;
+  // The dev perf harness can also switch transmission off (it then becomes opaque, as in Phase 0).
+  const ablated = useAblations().transmission;
+  const transmission = wanted && !ablated ? 1 : 0;
+  const cheap = !wanted && !ablated;
   return (
     <group>
       <mesh geometry={liquid} castShadow>
@@ -80,23 +88,41 @@ export function Bottle() {
       </mesh>
       {/* dip tube, visible through the glass and liquid */}
       <mesh position={[0.06, 0.72, 0]}>
-        <cylinderGeometry args={[0.011, 0.011, 1.3, 12]} />
-        <meshPhysicalMaterial key={transmission} color="#ffffff" transmission={transmission} thickness={0.02} ior={1.5} roughness={0.05} envMap={env} envMapIntensity={exposure} />
+        {cheap ? (
+          <meshPhysicalMaterial key="cheap" color="#000000" ior={1.5} roughness={0.05} envMap={env} envMapIntensity={exposure} transparent blending={AdditiveBlending} depthWrite={false} />
+        ) : (
+          <meshPhysicalMaterial key={transmission} color="#ffffff" transmission={transmission} thickness={0.02} ior={1.5} roughness={0.05} envMap={env} envMapIntensity={exposure} />
+        )}
       </mesh>
       <mesh geometry={glass}>
-        <meshPhysicalMaterial
-          key={transmission}
-          color="#ffffff"
-          transmission={transmission}
-          thickness={0.35}
-          ior={1.5}
-          roughness={0}
-          envMap={env}
-          envMapIntensity={1.4 * exposure}
-          specularIntensity={1}
-          attenuationColor="#cfe8e4"
-          attenuationDistance={4}
-        />
+        {cheap ? (
+          <meshPhysicalMaterial
+            key="cheap"
+            color="#000000"
+            ior={1.5}
+            roughness={0}
+            envMap={env}
+            envMapIntensity={1.4 * exposure}
+            specularIntensity={1}
+            transparent
+            blending={AdditiveBlending}
+            depthWrite={false}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            key={transmission}
+            color="#ffffff"
+            transmission={transmission}
+            thickness={0.35}
+            ior={1.5}
+            roughness={0}
+            envMap={env}
+            envMapIntensity={1.4 * exposure}
+            specularIntensity={1}
+            attenuationColor="#cfe8e4"
+            attenuationDistance={4}
+          />
+        )}
       </mesh>
       {/* label wraps the front only */}
       <mesh position={[0, 0.72, 0]} castShadow>
@@ -116,11 +142,17 @@ export function Bottle() {
 }
 
 /** The hero object on a mirror-like acrylic turntable. */
-export function Subject({ spin, mirror }: { spin: boolean; mirror: boolean }) {
+export function Subject({
+  spin, mirror, mirrorSize = 512, transmission = true,
+}: { spin: boolean; mirror: boolean; mirrorSize?: number; transmission?: boolean }) {
   const turntable = useRef<Group>(null);
   const { map, exposure } = useContext(EnvContext);
-  useFrame((_, dt) => {
-    if (spin && turntable.current) turntable.current.rotation.y += dt * 0.5;
+  useFrame((state, dt) => {
+    if (!spin || !turntable.current) return;
+    // dt is clamped: after an idle spell (on-demand rendering) the first delta can be seconds long.
+    turntable.current.rotation.y += Math.min(dt, 0.1) * 0.5;
+    // The canvas renders on demand; a spinning turntable needs the next frame.
+    state.invalidate();
   });
   return (
     <group>
@@ -134,7 +166,8 @@ export function Subject({ spin, mirror }: { spin: boolean; mirror: boolean }) {
         {mirror ? (
           // A planar reflection re-renders the whole scene, so it's the most expensive thing here.
           <MeshReflectorMaterial
-            resolution={512}
+            key={mirrorSize}
+            resolution={mirrorSize}
             blur={[260, 80]}
             mixBlur={0.6}
             mixStrength={4}
@@ -151,7 +184,7 @@ export function Subject({ spin, mirror }: { spin: boolean; mirror: boolean }) {
         )}
       </mesh>
       <group ref={turntable} position={[0, 0.08, 0]}>
-        <Bottle />
+        <Bottle transmission={transmission} />
       </group>
     </group>
   );
