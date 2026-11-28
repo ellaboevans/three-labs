@@ -52,7 +52,19 @@ Keeping it in the document means the flag survives mood changes and shared setup
 | Flag on the cyc | The cyc is the working backdrop and changes colour; the flag must stay constant |
 | Optional or hideable by default | The owner wants it as identity; revisit only if the owner changes their mind |
 
+## Implementation notes (Phase 0b, 2026-11-28)
+
+Built in `src/studio/identity.ts`, `flagGeometry.ts` and `flag.tsx`, tested by `flag.test.ts` (`npm test`). Where the build differs from the text above, and why:
+
+- **Cloth is 48 × 20 quads (1,920 triangles), not about 48 × 32.** 48 × 32 is 3,072 triangles, over the 2k budget in decision 9 and PRD-002. The folds run vertically, so the rows were reduced.
+- **The weave bump is a second, small texture** (128 px, tiling). Decision 4 asks for a bump overlay; folding it into the 2048 colour texture would have put bump edges on the band boundaries.
+- **The star's centre.** "Centred in the gold band" is read as its bounding box being centred, which is what decision 6 requires (top point and lower points touching the band edges). The star's circumcentre therefore sits slightly above the band's midline, as on the real flag.
+- **Lighting.** The flag is lit by the room's hemisphere and point lights. The picture light is emissive geometry only, as decided. Cloth roughness is 0.9; across all six presets the flag's colours change by at most 11/255 and nothing nears white (checked from pixels).
+- **Tone mapping shifts gold.** Under ACES the gold renders at hue 40–42° against 49° for `#FCD20F`, about 8° toward amber. Red (355° vs 353°) and green (147° vs 154°) stay close. It reads as gold; recheck in Daylight (Phase 4).
+- **The Wide view does not show the flag** (see open questions).
+
 ## Open questions
 
+- **Wide view framing (raised 2026-11-28).** At the SPEC position, the Wide view as currently framed shows only a sliver of the flag's right edge, and the control panel covers that. The Set view shows its lower two-thirds. Either the Wide view is reframed (which changes the Phase 0 Walk scene and needs its baseline re-measured) or the acceptance test moves to another view. Owner to decide.
 - Add a second small flag (a desk flag at the tether station)? Not planned; one hero flag is cleaner.
 - Should the flag appear in "Studio wide" saved shots by default? Probably yes, via the Wide view framing.

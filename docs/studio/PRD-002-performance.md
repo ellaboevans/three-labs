@@ -105,6 +105,22 @@ Confidence: the Shoot results repeated in three runs and the Set results in two.
 - Other pixel ratios through the harness. While taking screenshots at pixel ratio 1 (1280 × 800 buffer) the overlay read 60 fps in both Wide and Camera view. That is an observation, not a harness run, but it fits the per-pixel conclusion above.
 - Browsers other than Chrome.
 
+## Flag cost (Phase 0b, measured 2026-11-28)
+
+Same machine, browser and settings as the baseline. The harness ran four times in a row, alternating **with** and **without** the flag (with, without, with, without), so drift during the session hits both sides equally. Without-flag runs commented out the one `<GhanaFlag />` line and nothing else. All four files are marked stable.
+
+| Scene | Draw calls (median) | Triangles (median) | Textures | Geometries | Frame time |
+| --- | --- | --- | --- | --- | --- |
+| Walk | 508 → 510 (+2; max 520 → 526) | 80,295 → 84,135 (+3,840) | 45 → 47 | 253 → 256 | no difference detected |
+| Set | 348–352 → 354–358 (+2 to +6) | 71,975 → 77,743 (+5,768) | 46 → 48 | 265 → 268 | no difference detected |
+| Shoot | 239 → 239 | 72,729 → 72,729 | 64 → 66 | 256 → 260 | no difference detected |
+
+- **Against the budget.** The flag is 4 meshes (cloth, wood, dark hardware, lit strip): 4 draw calls per pass, 1,920 cloth triangles, 3,202 in all. No per-frame code. It casts and receives no shadows, so it adds nothing to the shadow pass.
+- **Why Walk and Set gain more than 4.** The glass bottle's transmission pass draws the opaque scene a second time, flag included. The cloth drawn twice accounts for Walk's +3,840 triangles exactly (2 × 1,920). This is the existing transmission cost (top cost centre above), not something the flag adds.
+- **Frame time.** vsync p50 was identical with and without the flag in Walk and Set (66.6–67.1 ms; the machine was in its slower, heat-limited state throughout). Uncapped p50 differences (Walk 41.4 and 46.9 ms with the flag, 56.1 and 40.7 without) are smaller than run-to-run noise, so the flag's frame-time cost is below what this setup can resolve.
+- **Texture memory** is not measured. By calculation (not measurement), the 2048 × 1365 RGBA texture with mipmaps is about 15 MB, and the 128 px weave about 0.1 MB.
+- Raw files: [`perf/flag-ab-2026-11-28-apple-m3/`](./perf/flag-ab-2026-11-28-apple-m3/).
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -120,7 +136,7 @@ Written before anything was measured. The "Cost" column is how each feature cost
 | Reflection map rebuild | One cube render on every light move | Debounce; lower resolution while dragging; rebuild on release |
 | Shadows (VSM) | Shadow pass and blur | Key light only; smaller map in lower tiers; static shadows baked |
 | Character (later) | Skinning, CPU animation | One character, shared skeleton, simple clips |
-| Ghana flag | One small mesh, one 2048 texture | Budget: ≤ 4 draw calls, ≤ 2k triangles, no per-frame work |
+| Ghana flag | Four small meshes, one 2048 texture and one small weave texture | Budget: ≤ 4 draw calls, ≤ 2k triangles, no per-frame work. **Measured (below): met per pass** |
 
 ## Requirements
 

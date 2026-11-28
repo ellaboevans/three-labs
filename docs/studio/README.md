@@ -27,7 +27,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | **Identity** | **The Ghana flag on the studio wall** | Permanent, both moods, back wall left of the cyc (ADR-007, SPEC §9) |
 | Flag details | **Keep** colours `#CF0921 / #FCD20F / #006B3D / #000000`, size 3.0 × 2.0 m, hung **right after Phase 0** | Phase 0b (PHASES.md) |
 | Baking spike | **Approved** | Phase 1b; settles ADR-002 before Phases 2–4 |
-| Building | **Phase 0 (Measure) built and accepted (2026-11-28).** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
+| Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
 

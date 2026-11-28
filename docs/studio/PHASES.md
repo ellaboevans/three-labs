@@ -1,6 +1,6 @@
 # PHASES — what "finished" means, and the prompt for each
 
-Status: Proposed. **Phase 0 is built and accepted (2026-11-28); nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
+Status: Proposed. **Phase 0 is built and accepted (2026-11-28). Phase 0b is built and awaiting acceptance (2026-11-28); one Definition of Done item is open (Wide view). Nothing after it has been started.** You send one prompt per phase; I do only that phase, then report against its checklist.
 
 ## How this works
 
@@ -95,16 +95,16 @@ Phase 0: Measure. Read RULES.md, SPEC.md, PRD-002. Build the dev-only stats over
 **Out of scope.** Daylight mood (does not exist yet), baking, any other wall change.
 
 **Definition of Done**
-- [ ] Flag hangs at the SPEC position and is recognisable in the **Wide** view.
-- [ ] Colours come only from `GHANA_FLAG`; no hex values for the flag exist elsewhere in the code.
-- [ ] Automated tests pass: bands at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants.
-- [ ] The flag casts no shadow from the set lights and does not glare under any of the six lighting presets (checked by screenshot, all six).
-- [ ] Respect rules hold: not mirrored, nothing in front of it, no overlay text.
-- [ ] Cost is recorded: **≤ 4 draw calls, ≤ 2k cloth triangles, one 2048 texture**, no per-frame work; Phase 0 harness shows the difference.
-- [ ] The flag still reads clearly in the Noir look. **Daylight check is deferred to Phase 4 and listed as such.**
-- [ ] Accessible description present where the scene is described in the UI.
+- [ ] Flag hangs at the SPEC position ✔ and is recognisable in the **Wide** view ✘. **Open:** the Wide view as framed shows only a sliver of it, under the control panel. Needs an owner decision (ADR-007 open questions).
+- [x] Colours come only from `GHANA_FLAG`; no hex values for the flag exist elsewhere in the code (checked by a test that scans `src`).
+- [x] Automated tests pass (`npm test`, 27 tests): bands at thirds; star has five points, upright, centred, regular, vertical extent equals the gold band; aspect ratio 2:3; colour constants; placement; cloth outline, facing and orientation.
+- [x] The flag casts no shadow from the set lights and does not glare under any of the six lighting presets (screenshots of all six from one fixed pose, plus pixel measurements).
+- [x] Respect rules hold: not mirrored or upside down (tested), nothing in front of it, no overlay text.
+- [x] Cost is recorded in PRD-002: 4 draw calls per pass, 1,920 cloth triangles, no per-frame work; A/B harness runs show the difference. **Deviation:** two textures (the 2048 face plus a 128 px weave bump), not one.
+- [x] The flag still reads clearly in the Noir look (current look). **Daylight check is deferred to Phase 4.**
+- [x] Accessible description present where the scene is described in the UI (screen-reader text in the panel's scene note).
 
-**Needs from you.** Approval to add a unit-test dev dependency.
+**Needs from you.** ~~Approval to add a unit-test dev dependency~~ Not needed: tests use Node's built-in runner, compiled with the existing TypeScript.
 
 **Prompt**
 ```

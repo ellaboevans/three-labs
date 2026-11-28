@@ -24,7 +24,7 @@ A browser-only (desktop) photography studio: one room, many setups, many product
 | Roll-up door | right wall, z = 5.2, 4.4 × 4.2 m |
 | Side door and exit sign | right wall, z = 10.8 |
 | Studio sign "AURÉ STUDIO" | back wall, centre x = 8.0, y = 4.3 |
-| **Ghana flag [planned, ADR-007]** | **back wall, centre x = −8.0, y = 4.3, z = −3.0 + 0.04; 3.0 m wide × 2.0 m high; bottom edge 3.3 m** |
+| **Ghana flag [built, Phase 0b]** | **back wall, centre x = −8.0, y = 4.3, z = −3.0 + 0.04; 3.0 m wide × 2.0 m high; bottom edge 3.3 m** |
 | Paper rolls | back wall, x 5.8…7.9 |
 | V-flats | back wall, x −8.6 and −6.9 (2.4 m tall; below the flag) |
 | Tether station | `TETHER = [6.9, 0, 3.8]`, desk faces −X |
@@ -46,13 +46,17 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/bottle.tsx` | Bottle and turntable |
 | `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
 | `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
+| `src/studio/identity.ts` | `GHANA_FLAG` colour constants and the flag's accessible description. The only place the flag's colours are written |
+| `src/studio/flagGeometry.ts` | Flag construction as plain numbers (bands, star, cloth mesh, placement); no three.js, so it is unit-tested |
+| `src/studio/flag.tsx` | The flag: canvas-drawn texture, weave bump, cloth, rod, finials, cords, picture light |
+| `src/studio/flag.test.ts` | Flag construction tests, run by `npm test` (Node's built-in runner, compiled with `tsconfig.test.json`) |
 | `src/studio/perf/bridge.ts` | The only perf module the scene imports: ablation switches (always off outside development) and the driver the scene registers so the harness can pin its state |
 | `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths |
 | `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
 | `src/studio/perf/PerfOverlay.tsx` | Dev only. Stats overlay, toggled with the backtick key |
 | `scripts/perf.mjs` | `npm run perf`: drives Chrome on the real GPU and writes the JSON |
 
-**[planned]** `src/studio/flag.tsx` (flag mesh and drapes), `src/studio/identity.ts` (`GHANA_FLAG` constants), `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets).
+**[planned]** `src/studio/doc.ts` (scene document and commands), `src/studio/products/` (product abstraction and presets).
 
 ## 5. Scene document [planned, ADR-004]
 
@@ -113,7 +117,7 @@ interface Product {
 - **Cut-out:** use alpha if present; otherwise flat-colour flood fill (tolerance) and a manual brush. No learned model.
 - **Network:** none carries user content.
 
-## 9. The Ghana flag [planned, ADR-007]
+## 9. The Ghana flag [built, Phase 0b; ADR-007]
 
 | Property | Value |
 | --- | --- |
@@ -121,12 +125,15 @@ interface Product {
 | Bands | three equal horizontals: red (top), gold (middle), green (bottom), each 2/3 m tall |
 | Star | black, regular five-pointed, one point up, centred in the gold band, vertical extent equal to the band height |
 | Colours (`GHANA_FLAG`) | red `#CF0921`, gold `#FCD20F`, green `#006B3D`, black `#000000`. One reference's choice; there is no official hex spec; change only this module |
-| Texture | canvas-drawn vector, 2048 × 1365 px, with a fine weave bump and hem stitching |
-| Geometry | subdivided plane (about 48 × 32 quads) with static sine drapes from the top rod; no simulation |
-| Hardware | dark wood rod with two finials, two cords; slim picture light with an emissive strip (not a real light) |
+| Texture | canvas-drawn vector, 2048 × 1365 px (bands at 455 and 910 px), with hem stitching. The weave bump is a separate 128 px tiling texture, so the flag uses **two** textures, not one |
+| Geometry | subdivided plane, **48 × 20 quads (1,920 triangles)**, with static sine drapes from the top rod; no simulation. Folds move depth only (0.8–6.1 cm), so the outline stays exactly 3 × 2 m. *Changed 2026-11-28 from "about 48 × 32": 48 × 32 is 3,072 triangles and breaks the 2k cloth budget below; folds run vertically, so the rows were cut, not the columns.* |
+| Hardware | dark wood rod with two finials, two cords to wall hooks at 5.70 m; slim picture light (1.8 m bar on two arms at 5.57 m, clear of the ceiling duct) with an emissive strip (not a real light). Merged by material: 4 meshes in total |
 | Budget | ≤ 4 draw calls, ≤ 2k triangles for the cloth, one 2048 texture, no per-frame work |
-| Lighting | room and picture light only; excluded from the key light's shadow casting |
+| Lighting | room only: hemisphere and point lights. The picture light is not a light. Neither casts nor receives shadows. Roughness 0.9, so the softboxes give no visible highlight |
 | Behaviour | present in both moods; not removable in v1 |
+| Measured cost (2026-11-28) | 4 meshes, 3,202 triangles (cloth 1,920, wood 768, hardware 512, strip 2), 2 textures, no per-frame work. Per frame: Walk +2 draw calls / +3,840 triangles; Set +2 to +6 / +5,768; Shoot no change (not in frame). Frame time: no difference detectable above run-to-run noise. Details in PRD-002 |
+| Not in the reflection map | The baked reflection scene (`envmap.tsx`) does not include the flag, so glossy products do not reflect it |
+| Accessibility | screen-reader text in the panel's scene note (`GHANA_FLAG_DESCRIPTION`) |
 
 Respect rules: RULES.md §1.5.
 
@@ -168,7 +175,7 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 
 **Identity**
 1. The flag exists in the scene in Noir and Daylight, at the position in §3.
-2. Unit test: band boundaries at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants match.
+2. **[built]** `npm test`: band boundaries at thirds; star has five points, upright, centred, vertical extent equals the gold band; aspect ratio 2:3; colour constants match.
 3. Screenshot test of the Wide view in both moods: flag visible, colours recognisably red, gold, green, not shifted toward other hues, star legible.
 4. The flag is never inside the set lights' shadow pass and does not glare under any of the six lighting presets.
 
@@ -184,7 +191,7 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 9. Phase 0 harness produces JSON on real hardware; no claim is made from software GL. **[built]** `npm run perf`.
 
 **Quality gate (every change)**
-10. `npx tsc --noEmit` and `npm run lint` clean; zero console errors by message type; screenshots of the changed views.
+10. `npx tsc --noEmit`, `npm run lint` and `npm test` clean; zero console errors by message type; screenshots of the changed views.
 
 ## 12. Non-functional
 

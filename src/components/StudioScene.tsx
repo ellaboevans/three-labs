@@ -25,6 +25,7 @@ import {
 } from "@/studio/lights";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
+import { GHANA_FLAG_DESCRIPTION } from "@/studio/identity";
 import { SoftBox } from "@/studio/softbox";
 import { Subject } from "@/studio/bottle";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
@@ -681,6 +682,7 @@ export default function StudioScene() {
 
         <p className="mt-auto border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
           Procedural bottle and set. The brand on the label is made up.
+          <span className="sr-only"> On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}.</span>
         </p>
       </div>
 

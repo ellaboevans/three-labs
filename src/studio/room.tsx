@@ -19,6 +19,7 @@ import { Rod } from "./softbox";
 import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";
 import { useAblations } from "./perf/bridge";
+import { GhanaFlag } from "./flag";
 
 /* ------------------------------------------------------------------ */
 /* Procedural textures                                                 */
@@ -345,6 +346,9 @@ export function Room({ exposure }: { exposure: number }) {
           AURÉ STUDIO
         </Text>
       </group>
+
+      {/* the Ghana flag, left of the cyc: permanent studio identity (ADR-007) */}
+      <GhanaFlag />
 
       {/* The room's work lights. They only reach the walls and floor around the edges, so
           they light the room without washing out the lighting you're building on the set. */}
