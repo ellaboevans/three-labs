@@ -29,15 +29,15 @@ export type Category = "round" | "flat" | "tall" | "small";
 export const PRESET_IDS = ["bottle", "watch", "ring"] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
 export const PRESET_NAMES: Record<PresetId, string> = { bottle: "Bottle", watch: "Watch", ring: "Jewellery" };
-export const PRODUCT_IDS = [...PRESET_IDS, "import"] as const;
+export const PRODUCT_IDS = [...PRESET_IDS, "import", "picture"] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
 export interface Product {
   id: ProductId;
   name: string;
   rung: Rung;
-  /** Built from code, or a validated GLB the user brought. */
-  geometry: "procedural" | "glb";
+  /** Built from code, a validated GLB the user brought, or made from the user's picture. */
+  geometry: "procedural" | "glb" | "picture";
   materials: MaterialClass[];
   /** Real height. */
   heightCm: number;
@@ -57,13 +57,20 @@ export interface Product {
   credit?: string;
 }
 
-/** What each rung is, in the words shown to the user (RULES 7). Only preset and import exist so far. */
+/** What each rung is, in the words shown to the user (RULES 7). Relief is not built. */
 export const RUNG_INFO: Record<Rung, { label: string; limits: string }> = {
   preset: { label: "Preset", limits: "Built in code as a full 3D object. Looks right from every side." },
   import: { label: "Import", limits: "Your own 3D model, shown as it was made. It stays on this device. Animations are not played." },
-  card: { label: "Card", limits: "Not built yet." },
-  revolve: { label: "Revolve", limits: "Not built yet." },
-  relief: { label: "Relief", limits: "Not built yet." },
+  card: {
+    label: "Card",
+    limits: "Your picture as a flat cut-out with a little thickness. Right from the front; from the side it is plainly a thin card.",
+  },
+  revolve: {
+    label: "Revolve",
+    limits:
+      "Your outline spun into a round solid, with your picture on the front and mirrored on the back. Only right for round things (bottles, jars, cans); anything else looks wrong from the side.",
+  },
+  relief: { label: "Relief", limits: "Not built." },
 };
 
 /* ------------------------------------------------------------------ */
@@ -108,6 +115,31 @@ export interface ImportRef {
   aspect: number;
 }
 
+/** A product made from the user's picture (Phase 3). The picture itself is stored on this device, not in the document. */
+export const PICTURE_MATERIALS = ["plastic", "glass", "metal", "matte", "paper", "fabric"] as const;
+export type PictureMaterial = (typeof PICTURE_MATERIALS)[number];
+export type PictureRung = "card" | "revolve";
+export interface PictureRef {
+  /** Key of the picture in this device's product store (first 16 hex digits of its SHA-256). */
+  key: string;
+  /** For display only. */
+  name: string;
+  /** The rung in use, and the one the analysis suggested (they differ when the user overrode it). */
+  rung: PictureRung;
+  suggested: PictureRung;
+  /** Real height the user wants it shown at. */
+  heightCm: number;
+  /** Width over height: of the main part (Revolve spins that), and of every piece a Card keeps. */
+  aspect: number;
+  cardAspect: number;
+  /** What it is made of (chosen by the user; never guessed from the pixels, ADR-006 §5). */
+  material: PictureMaterial;
+  /** Card only: real thickness. */
+  thicknessMm: number;
+  /** Whether the picture also shows on the back (mirrored); otherwise the back is a plain colour. */
+  wrap: boolean;
+}
+
 /** The existing bottle: 1.828 set units tall. */
 export const BOTTLE_REF_CM = 11.425;
 export const DEFAULT_BOTTLE: BottleParams = { heightCm: BOTTLE_REF_CM, shoulder: 0.5, tint: "#cfe8e4", liquid: "#8a3b0c" };
@@ -118,6 +150,7 @@ export const PRODUCT_LIMITS = {
   bottle: { heightCm: [10.5, 15], shoulder: [0, 1] },
   // down to 2 mm tall so that flat things (a coin, a card lying down) can still fit the turntable
   import: { heightCm: [0.2, 20], aspect: [0.02, 20], nameLength: 80 },
+  picture: { heightCm: [0.2, 20], aspect: [0.02, 20], thicknessMm: [0.3, 40], nameLength: 80 },
 } as const;
 /** The widest an import may be on the turntable, real centimetres. */
 export const IMPORT_MAX_WIDTH_CM = 13;
@@ -157,6 +190,20 @@ export function importMaxHeightCm(aspect: number): number {
   return Math.max(lo, Math.min(hi, IMPORT_MAX_WIDTH_CM / Math.max(aspect, 1e-6)));
 }
 
+/** The width over height of a picture product as made: Card and Revolve keep different parts. */
+export const pictureAspect = (p: Pick<PictureRef, "rung" | "aspect" | "cardAspect">) => (p.rung === "card" ? p.cardAspect : p.aspect);
+
+/**
+ * Starting settings for a picture product, from the rung and the outline's shape: a height for its
+ * category (a tall round thing 14 cm, a squat one 9 cm, a card 12 cm), the default material for
+ * the rung (Revolve: plastic, Card: paper), 2 mm thick for a card, picture on both sides.
+ * Starting values only: the material is the user's choice and is never guessed from the pixels.
+ */
+export function pictureDefaults(rung: PictureRung, aspect: number): Pick<PictureRef, "heightCm" | "material" | "thicknessMm" | "wrap"> {
+  const want = rung === "card" ? 12 : aspect < 0.6 ? 14 : 9;
+  return { heightCm: round2(Math.min(want, importMaxHeightCm(aspect))), material: rung === "card" ? "paper" : "plastic", thicknessMm: 2, wrap: true };
+}
+
 /**
  * Scale sanity for an import (ADR-006 §8). glTF is in metres, so `heightM` is the model's real
  * height if its author kept to that. When it fits the tabletop set it is shown at that size;
@@ -178,6 +225,7 @@ export interface SubjectState {
   watch: WatchParams;
   ring: RingParams;
   import: ImportRef | null;
+  picture: PictureRef | null;
 }
 
 /* Fixed real sizes of the watch and ring (their geometry is authored in millimetres). */
@@ -232,6 +280,26 @@ export function productOf(s: SubjectState): Product {
         detailSizeCm: Math.max(h, h * a) * 0.3,
         detailElevation: 0,
         focusCm: (h * a) / 2,
+      };
+    }
+    case "picture": {
+      const p = s.picture;
+      const h = p ? p.heightCm : 10;
+      const card = p?.rung === "card";
+      const a = p ? pictureAspect(p) : 0.5;
+      const material: MaterialClass = p ? p.material : "plastic";
+      return {
+        id: "picture", name: p ? p.name : "My product", rung: p ? p.rung : "card", geometry: "picture",
+        materials: [material],
+        heightCm: h, pivot: "base",
+        // a card spins on the turntable, so its collision cylinder is as wide as the card
+        collision: { shape: "cylinder", radiusCm: (h * a) / 2, heightCm: h },
+        category: card ? "flat" : h <= 4 ? "small" : a < 0.6 ? "tall" : "round",
+        detailCm: h / 2,
+        detailSizeCm: Math.max(h, h * a) * 0.4,
+        detailElevation: 0,
+        // a card is in focus on its front face; a round thing on its near side
+        focusCm: card && p ? p.thicknessMm / 20 : (h * a) / 2,
       };
     }
   }

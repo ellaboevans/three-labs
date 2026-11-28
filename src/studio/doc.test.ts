@@ -181,7 +181,7 @@ describe("validation of saved data", () => {
     rejects(validateDoc(undefined), /not an object/);
   });
   it("rejects other versions", () => {
-    rejects(bad((d) => (d.v = 3)), /version 3/);
+    rejects(bad((d) => (d.v = 4)), /version 4/);
     rejects(bad((d) => delete d.v), /version/);
   });
   it("names the field that is wrong", () => {

@@ -1,0 +1,270 @@
+{
+  "date": "2026-11-28",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "build": "development (next dev)",
+  "steps": [
+    {
+      "step": "A revolve",
+      "openMs": 98,
+      "placedMs": 1501,
+      "suggestion": null,
+      "rung": "Revolve",
+      "stall": {
+        "longest": 0,
+        "gap": 50
+      }
+    },
+    {
+      "step": "B card",
+      "suggestion": "card",
+      "rung": "Card",
+      "limits": "CardYour picture as a flat cut-out with a little thickness. Right from the front; from the side it is plainly a thin card. Real height: 6.4 cm."
+    },
+    {
+      "step": "D bad-all-transparent.png",
+      "ms": 102,
+      "stall": {
+        "longest": 0,
+        "gap": 33
+      },
+      "outcome": "editor opened; suggestion Card; Too little is left after the cut-out to tell its shape."
+    },
+    {
+      "step": "D bad-animated.gif",
+      "ms": 122,
+      "stall": {
+        "longest": 52,
+        "gap": 67
+      },
+      "outcome": "refused: \"Not opened. GIF pictures are not supported. Save it as a PNG (with transparency if you can), JPEG or WebP.\""
+    },
+    {
+      "step": "D bad-empty.png",
+      "ms": 76,
+      "stall": {
+        "longest": 67,
+        "gap": 50
+      },
+      "outcome": "refused: \"Not opened. The file is empty.\""
+    },
+    {
+      "step": "D bad-garbage.png",
+      "ms": 63,
+      "stall": {
+        "longest": 0,
+        "gap": 17
+      },
+      "outcome": "refused: \"Not opened. This is not a PNG, JPEG or WebP picture.\""
+    },
+    {
+      "step": "D bad-huge-20000px.png",
+      "ms": 83,
+      "stall": {
+        "longest": 0,
+        "gap": 18
+      },
+      "outcome": "refused: \"Not opened. The picture is 20000 × 20000 pixels, too large to open here. Make it smaller than 16384 pixels on a side and 50 megapixels.\""
+    },
+    {
+      "step": "D bad-oversize-26mb.png",
+      "ms": 56,
+      "stall": {
+        "longest": 0,
+        "gap": 18
+      },
+      "outcome": "refused: \"Not opened. The picture is 26.0 MB. The limit is 25.0 MB.\""
+    },
+    {
+      "step": "D bad-tiny-16px.png",
+      "ms": 81,
+      "stall": {
+        "longest": 0,
+        "gap": 17
+      },
+      "outcome": "refused: \"Not opened. The picture is 16 × 16 pixels, too small to make a product from.\""
+    },
+    {
+      "step": "D bad-truncated.png",
+      "ms": 65,
+      "stall": {
+        "longest": 0,
+        "gap": 18
+      },
+      "outcome": "refused: \"Not opened. The picture is damaged and could not be opened.\""
+    },
+    {
+      "step": "D bad-vector.svg",
+      "ms": 104,
+      "stall": {
+        "longest": 0,
+        "gap": 33
+      },
+      "outcome": "refused: \"Not opened. SVG pictures are not supported. Save it as a PNG (with transparency if you can), JPEG or WebP.\""
+    },
+    {
+      "step": "D bomb-45mp.png",
+      "ms": 210,
+      "stall": {
+        "longest": 88,
+        "gap": 117
+      },
+      "outcome": "editor opened; suggestion Card; Its outline is symmetric, but it stands on a straight edge, as a flat thing facing the camera does. A round thing seen from a little above shows a curved base. If it is round, choose Revolve."
+    }
+  ],
+  "exportFile": "cup-on-white-gradient.zip",
+  "network": {
+    "httpRequests": 90,
+    "origins": [
+      "http://localhost:3300",
+      "blob://"
+    ],
+    "nonGet": 0,
+    "withBody": 0,
+    "devServerWebSocketFramesSent": 23,
+    "largestFrameBytes": 7971,
+    "framesCarryingPictureDataOrFileNames": 0,
+    "frameKinds": [
+      "browser-logs",
+      "turbopack-subscribe",
+      "client-success"
+    ]
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "THREE.GLTFExporter: Creating normalized normal attribute from the non-normalized one."
+    ]
+  },
+  "note": "Run A: machine load average about 13-20 (other work). Run B: the same checks after the texture and storage fixes, while the load average was 268 (timings not comparable; results identical).",
+  "runB": {
+    "steps": [
+      {
+        "step": "A revolve",
+        "openMs": 1797,
+        "placedMs": 5858,
+        "suggestion": null,
+        "rung": "Revolve",
+        "stall": {
+          "longest": 360,
+          "gap": 518
+        }
+      },
+      {
+        "step": "B card",
+        "suggestion": "card",
+        "rung": "Card",
+        "limits": "CardYour picture as a flat cut-out with a little thickness. Right from the front; from the side it is plainly a thin card. Real height: 6.4 cm."
+      },
+      {
+        "step": "D bad-all-transparent.png",
+        "ms": 1271,
+        "stall": {
+          "longest": 234,
+          "gap": 233
+        },
+        "outcome": "editor opened; suggestion Card; Too little is left after the cut-out to tell its shape."
+      },
+      {
+        "step": "D bad-animated.gif",
+        "ms": 364,
+        "stall": {
+          "longest": 136,
+          "gap": 150
+        },
+        "outcome": "refused: \"Not opened. GIF pictures are not supported. Save it as a PNG (with transparency if you can), JPEG or WebP.\""
+      },
+      {
+        "step": "D bad-empty.png",
+        "ms": 239,
+        "stall": {
+          "longest": 212,
+          "gap": 217
+        },
+        "outcome": "refused: \"Not opened. The file is empty.\""
+      },
+      {
+        "step": "D bad-garbage.png",
+        "ms": 151,
+        "stall": {
+          "longest": 101,
+          "gap": 100
+        },
+        "outcome": "refused: \"Not opened. This is not a PNG, JPEG or WebP picture.\""
+      },
+      {
+        "step": "D bad-huge-20000px.png",
+        "ms": 134,
+        "stall": {
+          "longest": 68,
+          "gap": 67
+        },
+        "outcome": "refused: \"Not opened. The picture is 20000 × 20000 pixels, too large to open here. Make it smaller than 16384 pixels on a side and 50 megapixels.\""
+      },
+      {
+        "step": "D bad-oversize-26mb.png",
+        "ms": 303,
+        "stall": {
+          "longest": 104,
+          "gap": 101
+        },
+        "outcome": "refused: \"Not opened. The picture is 26.0 MB. The limit is 25.0 MB.\""
+      },
+      {
+        "step": "D bad-tiny-16px.png",
+        "ms": 187,
+        "stall": {
+          "longest": 121,
+          "gap": 117
+        },
+        "outcome": "refused: \"Not opened. The picture is 16 × 16 pixels, too small to make a product from.\""
+      },
+      {
+        "step": "D bad-truncated.png",
+        "ms": 5551,
+        "stall": {
+          "longest": 137,
+          "gap": 134
+        },
+        "outcome": "refused: \"Not opened. The picture is damaged and could not be opened.\""
+      },
+      {
+        "step": "D bad-vector.svg",
+        "ms": 749,
+        "stall": {
+          "longest": 166,
+          "gap": 233
+        },
+        "outcome": "refused: \"Not opened. SVG pictures are not supported. Save it as a PNG (with transparency if you can), JPEG or WebP.\""
+      },
+      {
+        "step": "D bomb-45mp.png",
+        "ms": 1385,
+        "stall": {
+          "longest": 368,
+          "gap": 383
+        },
+        "outcome": "editor opened; suggestion Card; Its outline is symmetric, but it stands on a straight edge, as a flat thing facing the camera does. A round thing seen from a little above shows a curved base. If it is round, choose Revolve."
+      }
+    ],
+    "network": {
+      "http": 92,
+      "nonGet": 0,
+      "withBody": 0,
+      "ws": 22
+    },
+    "console": {
+      "errors": [],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      ]
+    }
+  },
+  "cutoutQuality": {
+    "jar on teal, Remove background": 0.9978,
+    "white cup on a light noisy gradient, Remove background only": 0.9981,
+    "jar with a drop shadow, Remove background (shadow kept, as expected)": 0.9301,
+    "same, after erase-brush strokes": 0.9783
+  },
+  "fullSize1536": "four runs at load 13-20: longest task while opening 119-268 ms in three runs, 769 ms in one; placing at most 113 ms"
+}

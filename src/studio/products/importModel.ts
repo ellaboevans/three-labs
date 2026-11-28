@@ -10,6 +10,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { fitImport, PRODUCT_LIMITS, type ImportRef } from "./catalog";
 import { IMPORT_LIMITS, inspectGlb } from "./glbValidate";
+import { contentKey, storeGet, storePrune, storePut } from "./localStore";
 
 export interface LoadedModel {
   /** The model, pivot at the centre of its base, in its own units (glTF metres). */
@@ -166,80 +167,21 @@ export async function loadModel(buf: ArrayBuffer, fileName: string): Promise<Loa
 }
 
 /* ------------------------------------------------------------------ */
-/* This device's product store (IndexedDB)                             */
+/* This device's product store (IndexedDB, localStore.ts)              */
 /* ------------------------------------------------------------------ */
-
-const DB_NAME = "three-lab.studio.products";
-const STORE = "imports";
-
-function openDb(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    try {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch {
-      resolve(null); // storage is blocked in this browser
-    }
-  });
-}
-function request<T>(db: IDBDatabase, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
-  return new Promise((resolve) => {
-    try {
-      const req = run(db.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-}
 
 interface StoredImport {
   name: string;
   bytes: ArrayBuffer;
 }
 
-async function storeImport(key: string, value: StoredImport): Promise<boolean> {
-  const db = await openDb();
-  if (!db) return false;
-  const ok = (await request(db, "readwrite", (s) => s.put(value, key))) !== null;
-  db.close();
-  return ok;
-}
+const storeImport = (key: string, value: StoredImport) => storePut("imports", key, value);
 async function readImport(key: string): Promise<StoredImport | null> {
-  const db = await openDb();
-  if (!db) return null;
-  const v = await request<StoredImport | undefined>(db, "readonly", (s) => s.get(key));
-  db.close();
+  const v = await storeGet<StoredImport>("imports", key);
   return v && v.bytes instanceof ArrayBuffer && typeof v.name === "string" ? v : null;
 }
 /** Remove stored imports the current setup no longer refers to. */
-export async function pruneImports(keep: string[]): Promise<void> {
-  const db = await openDb();
-  if (!db) return;
-  const keys = (await request(db, "readonly", (s) => s.getAllKeys())) ?? [];
-  for (const k of keys) if (typeof k !== "string" || !keep.includes(k)) await request(db, "readwrite", (s) => s.delete(k));
-  db.close();
-}
-
-/** A content key for the file: the first 16 hex digits of its SHA-256 (or of a simpler hash where that is unavailable). */
-async function contentKey(buf: ArrayBuffer): Promise<string> {
-  try {
-    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
-    return Array.from(d.subarray(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    const b = new Uint8Array(buf);
-    let h1 = 0x811c9dc5, h2 = 0x01000193;
-    for (let i = 0; i < b.length; i++) {
-      h1 = Math.imul(h1 ^ b[i], 0x01000193) >>> 0;
-      h2 = Math.imul(h2 + b[i], 0x85ebca6b) >>> 0;
-    }
-    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
-  }
-}
+export const pruneImports = (keep: string[]) => storePrune("imports", keep);
 
 /* ------------------------------------------------------------------ */
 /* Models open in this session                                         */
@@ -288,9 +230,6 @@ const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 export async function importFile(file: File): Promise<ImportOutcome> {
   try {
     const name = file.name.replace(/[\u0000-\u001f]/g, "").slice(0, PRODUCT_LIMITS.import.nameLength) || "model";
-    if (/\.(png|jpe?g|webp|gif)$/i.test(name)) {
-      return { ok: false, error: "That is a picture. Turning pictures into products is not built yet; this version takes 3D models (.glb or .gltf)." };
-    }
     if (!/\.(glb|gltf)$/i.test(name)) return { ok: false, error: "Choose a .glb or .gltf file." };
     // refused on its size alone, before a single byte is read
     if (file.size > IMPORT_LIMITS.maxBytes) return { ok: false, error: `The file is ${mb(file.size)}. The limit is ${mb(IMPORT_LIMITS.maxBytes)}.` };

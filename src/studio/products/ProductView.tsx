@@ -4,6 +4,7 @@
 import type { SubjectState } from "./catalog";
 import { Bottle } from "./Bottle";
 import { Imported } from "./Imported";
+import { Picture } from "./picture/PictureMesh";
 import { Ring } from "./Ring";
 import { Watch } from "./Watch";
 
@@ -17,5 +18,7 @@ export function ProductView({ subject, transmission }: { subject: SubjectState; 
       return <Ring params={subject.ring} />;
     case "import":
       return subject.import ? <Imported importRef={subject.import} /> : null;
+    case "picture":
+      return subject.picture ? <Picture pictureRef={subject.picture} /> : null;
   }
 }

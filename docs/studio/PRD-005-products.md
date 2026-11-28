@@ -1,6 +1,6 @@
 # PRD-005 — Products: presets and "upload your own"
 
-Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003 · **Presets and Import built in Phase 2 (2026-11-28), awaiting acceptance**; what was built against each requirement is under "Built so far".
+Status: Proposed · Depends on: ADR-006, ADR-003, ADR-004 · Related: PRD-001, PRD-003 · Presets and Import built in Phase 2 (2026-11-28, accepted). **Card and Revolve from a picture built in Phase 3 (2026-11-28), awaiting acceptance.** What was built against each requirement is under "Built so far".
 
 ## Problem
 
@@ -81,22 +81,27 @@ We expect **Revolve and Import to carry most of the value**, with Card as the al
 - R12. All product types plug into the same turntable, reflection setup and shot system.
 - R13. A product has a **category profile** (round, flat, tall, small) that sets sensible camera distances, lens and default lighting suggestions.
 
-## Built so far (Phase 2, 2026-11-28)
+## Built so far (Phases 2 and 3, 2026-11-28)
 
 | Requirement | State |
 | --- | --- |
 | Presets: Bottle, Watch, Jewellery | **Built**, procedural, at one real-world scale (ADR-006 "Phase 2 notes"). Bottle: height, shoulder, glass tint, liquid colour. Watch: case metal, dial colour, strap colour, hands at 10:10. Ring: metal and stone |
-| Bottle "label image", watch dial and strap "images", selectable hands pose | **Not built.** They take a picture from the user, which is Phase 3 (the owner asked for no PNG upload in Phase 2). The hands are fixed at 10:10 |
+| Bottle "label image", watch dial and strap "images", selectable hands pose | **Not built** (not in Phase 3's scope either). The hands are fixed at 10:10 |
 | The watch's credit and one-place brand mention | **Built** and tested |
 | A dedicated gem material | **Built** from standard materials; an approximation, described in ADR-006 |
-| R1–R5 (PNG, cut-out, classify, preview, material step) | Not started (Phase 3) |
-| R6 Scale | **Built for imports:** a real-height slider, with the starting value from the file when it is plausible |
-| R7 Placement | **Built:** every product stands on the turntable with its pivot at its base and has a collision cylinder (as data; nothing collides yet) |
+| R1 Drag and drop or pick a PNG | **Built (Phase 3):** PNG, also JPEG and WebP; dropped anywhere on the studio or picked. GIF and SVG are refused with a message |
+| R2 Cut-out | **Built:** the picture's alpha when it has one; Remove background (flood fill from the border) and click-to-remove with a tolerance; an erase and restore brush; undo. Never blocks. No learned model |
+| R3 Classify and suggest | **Built:** symmetric, upright, solid and standing on a curved base → Revolve, otherwise Card, with the reasons in plain words; the user can override. 23/24 on the test set, 16/18 on a fresh hold-out (ADR-006 "Phase 3 notes") |
+| R4 Preview and tweak | **Built:** the 3D object beside the picture (drag to turn), card thickness, picture on the back or not. Not built: depth for Revolve (it has none to set) |
+| R5 Material step | **Built for the whole object:** plastic, glass, metal, matte, paper, fabric. **Not per region.** The starting material comes from the rung, not from the pixels (ADR-006 §5) |
+| R6 Scale | **Built:** real height in cm for imports (from the file when plausible) and for picture products (number and slider; starting value by category; capped to fit the turntable) |
+| R7 Placement | **Built:** every product, picture products included, stands on the turntable with its pivot at its base and has a collision cylinder (as data; nothing collides yet) |
 | R8 Import with validation | **Built** for size, triangles, parts, texture sizes, missing or outside resources and scale. Problems are reported in plain words. **Fixes offered:** oversized textures are reduced automatically; decimation is not offered |
-| R9 Stored locally | **Built** (IndexedDB), one import at a time. **Not built:** export |
+| R9 Stored locally, with export | **Built** (IndexedDB): one import and one picture product at a time. **Export built for picture products** (a zip with the settings, the picture, the cut-out and a `.glb`). Not built: exporting an import, importing the zip back |
 | R10 Library | Not started |
 | R12 Same turntable, reflections and shots | **Built** |
-| R13 Category profile | **Partly:** each product has a category and the shots are re-composed for its size and detail. Lighting suggestions per category are not built |
+| R13 Category profile | **Partly:** each product, picture products included, has a category and the shots are re-composed for its size and detail. Lighting suggestions per category are not built |
+| Test set (Open questions) | **Built:** 24 studio-rendered pictures plus 16 + 18 hold-out pictures, with expected rungs; classified by `npm test`. Real photos are still to come |
 
 ## Success measures
 
@@ -117,5 +122,5 @@ We expect **Revolve and Import to carry most of the value**, with Card as the al
 ## Open questions
 
 - Sharing: with no server, a shared setup can only carry the scene, not the user's product image (a link cannot hold a large image). Is "sharing a setup" enough, with products exported as a file to send separately?
-- The test set: about 20 product images. **Decided:** start with renders captured from the studio itself, then add real photos later.
+- The test set: about 20 product images. **Decided:** start with renders captured from the studio itself, then add real photos later. *Built in Phase 3: 24 + 16 + 18 renders (ADR-006 "Phase 3 notes"); no real photos yet.*
 - The flag is a national symbol, not a brand or a product backdrop. Product shots may show it in the wall behind in wide views, but products are never styled with the flag (RULES §1.5).

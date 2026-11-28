@@ -42,8 +42,9 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 
 ### State and data
 27. **One scene document is the source of truth** (ADR-004, built in Phase 1). UI state is ephemeral; changes go through commands (`store.dispatch`), never by editing the document. New document fields need a reducer case, a range in `LIMITS`, a check in `validateDoc` and tests.
-28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files. Imports go through `inspectGlb` before any loader sees them, and stored files go through it again when read back (ADR-006 "Import as built").
+28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files. Imports go through `inspectGlb` before any loader sees them, and stored files go through it again when read back (ADR-006 "Import as built"). Pictures go through `checkPicture` before they are decoded, and again when read back (ADR-006 "Phase 3 notes").
 28a. **Products are in real centimetres.** Everything on the turntable is drawn at the one magnification `SET_SCALE` (ADR-006 "Phase 2 notes"); never scale a product by hand. A product's materials come from the material library (`materials.ts`), never from numbers written into the product. *Proposed with ADR-006's Phase 2 notes.*
+28b. **Never guess a material from the pixels** (ADR-006 §5). A picture product's material is the user's choice; the starting value comes from the rung. *Proposed with ADR-006's Phase 3 notes.*
 29. Determinism: the same scene document renders the same image. Use seeded randomness (`mulberry32`), never `Math.random`, in anything visible.
 
 ## 3. Quality and verification rules

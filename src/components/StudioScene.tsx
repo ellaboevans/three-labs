@@ -32,6 +32,8 @@ import {
   frameOf,
   GEMS,
   importMaxHeightCm,
+  PICTURE_MATERIALS,
+  pictureAspect,
   PRESET_IDS,
   PRESET_NAMES,
   productOf,
@@ -43,6 +45,12 @@ import {
 } from "@/studio/products/catalog";
 import { useImportedModel } from "@/studio/products/Imported";
 import { importFile, pruneImports } from "@/studio/products/importModel";
+import { PictureEditor, type EditorSession } from "@/studio/products/picture/PictureEditor";
+import { usePicture } from "@/studio/products/picture/PictureMesh";
+import { openPicture, pictureEntry, prunePictures, readPictureFiles } from "@/studio/products/picture/pictureModel";
+import { download, exportPicture } from "@/studio/products/picture/exportProduct";
+import { sniff } from "@/studio/products/picture/files";
+import { fullMask, maskFromAlpha } from "@/studio/products/picture/raster";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
 import { Ceiling, Room, SetDressing } from "@/studio/room";
 import {
@@ -63,6 +71,8 @@ import { primeQuality, QualityDirector, useQuality } from "@/studio/qualityRunti
 // Dev-only measurement tools (PRD-002 R1, R2). The condition is a build-time constant,
 // so production builds drop both imports and never emit the chunks.
 const PerfProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfProbe")) : null;
+// Dev-only: renders objects to transparent PNGs for the picture test set (ADR-006 §10).
+const CaptureProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/CaptureProbe")) : null;
 const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfOverlay")) : null;
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
@@ -184,7 +194,9 @@ function Stage({
   const focusDist = focusDistance(pose, productFrame.focus);
   // An import appears a moment after it is chosen; the baked contact shadow must wait for it.
   const imported = useImportedModel(subject.id === "import" ? subject.import : null);
-  const shadowKey = `${subject.id}:${subject.import?.key ?? ""}:${subject.import?.heightCm ?? ""}:${imported?.status ?? ""}`;
+  const pictured = usePicture(subject.id === "picture" ? subject.picture : null);
+  const pic = subject.picture;
+  const shadowKey = `${subject.id}:${subject.import?.key ?? ""}:${subject.import?.heightCm ?? ""}:${imported?.status ?? ""}:${pic ? `${pic.key}:${pic.rung}:${pic.heightCm}:${pic.thicknessMm}` : ""}:${pictured?.status ?? ""}`;
   // Re-bake without re-creating: the contact shadow draws while it has drawn fewer than `frames`
   // frames, so one more allowed frame is one more bake. (Re-mounting it leaked its buffers: 4.3 MB a switch.)
   const [shadowBake, setShadowBake] = useState({ key: shadowKey, frames: 1 });
@@ -268,6 +280,7 @@ function Stage({
       {PerfProbe && (
         <Suspense fallback={null}>
           <PerfProbe />
+          {CaptureProbe && <CaptureProbe />}
         </Suspense>
       )}
 
@@ -438,13 +451,67 @@ export default function StudioScene() {
     if (cmd.type === "goShot" || cmd.type === "setPose") setSweep(false);
     if (cmd.type === "setView") setTour(false);
     store.dispatch(cmd);
-    follow(before, cmd.type === "goShot" || cmd.type === "setProduct" || cmd.type === "setImport");
+    follow(before, cmd.type === "goShot" || cmd.type === "setProduct" || cmd.type === "setImport" || cmd.type === "setPicture");
   };
 
   // Importing a model: local only (PRD-005 R8, R9). Ephemeral UI state; the result is a command.
   const fileInput = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState<{ busy: boolean; error: string | null; notes: string[] }>({ busy: false, error: null, notes: [] });
   const [dropping, setDropping] = useState(false);
+  // A product from a picture (PRD-005 R1–R7): opened here, edited in the editor, placed by command.
+  const pictureInput = useRef<HTMLInputElement>(null);
+  const [editor, setEditor] = useState<EditorSession | null>(null);
+  const [pictureMsg, setPictureMsg] = useState<{ busy: boolean; error: string | null; notes: string[] }>({ busy: false, error: null, notes: [] });
+  const onPicture = async (file: File | undefined | null) => {
+    if (!file || pictureMsg.busy) return;
+    setPictureMsg({ busy: true, error: null, notes: [] });
+    const r = await openPicture(file);
+    if (!r.ok) {
+      setPictureMsg({ busy: false, error: r.error, notes: [] });
+      return;
+    }
+    setPictureMsg({ busy: false, error: null, notes: [] });
+    setEditor({
+      name: r.name,
+      original: r.original,
+      startMask: r.hadCutout ? maskFromAlpha(r.original) : fullMask(r.original),
+      hadCutout: r.hadCutout,
+      notes: r.reduced ? [`Reduced from ${r.sourceSize[0]} × ${r.sourceSize[1]} to ${r.original.width} × ${r.original.height} pixels to work on.`] : [],
+    });
+  };
+  const editCutout = async () => {
+    const p = store.get().history.present.subject.picture;
+    if (!p) return;
+    const files = await readPictureFiles(p.key);
+    if (!files) {
+      setPictureMsg({ busy: false, error: `"${p.name}" is no longer stored on this device. Upload the picture again.`, notes: [] });
+      return;
+    }
+    const [o, c] = await Promise.all([openPicture(new File([files.original], "original.png")), openPicture(new File([files.cutout], "cutout.png"))]);
+    if (!o.ok || !c.ok) {
+      setPictureMsg({ busy: false, error: !o.ok ? o.error : !c.ok ? c.error : "", notes: [] });
+      return;
+    }
+    setEditor({ name: p.name, original: o.original, startMask: maskFromAlpha(c.original), hadCutout: o.hadCutout, notes: [], current: p });
+  };
+  const exportProduct = async () => {
+    const p = store.get().history.present.subject.picture;
+    const entry = p ? pictureEntry(p.key) : null;
+    if (!p || entry?.status !== "ready") return;
+    setPictureMsg({ busy: true, error: null, notes: [] });
+    const r = await exportPicture(entry.picture, p);
+    if (r.ok) {
+      download(r.blob, r.fileName);
+      setPictureMsg({ busy: false, error: null, notes: [`Exported ${r.fileName} (${(r.blob.size / 1024).toFixed(0)} KB) to your downloads.`] });
+    } else setPictureMsg({ busy: false, error: r.error, notes: [] });
+  };
+  /** Pictures go to the editor, everything else to the 3D-model import. */
+  const onAnyFile = async (file: File | undefined | null) => {
+    if (!file) return;
+    const kind = sniff(new Uint8Array(await file.slice(0, 512).arrayBuffer()));
+    if (kind === "png" || kind === "jpeg" || kind === "webp" || kind === "gif" || kind === "svg" || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)) void onPicture(file);
+    else void onFile(file);
+  };
   const onFile = async (file: File | undefined | null) => {
     if (!file || importing.busy) return;
     setImporting({ busy: true, error: null, notes: [] });
@@ -456,8 +523,9 @@ export default function StudioScene() {
   };
   // Stored imports the setup no longer refers to are removed when the studio opens.
   useEffect(() => {
-    const im = store.get().history.present.subject.import;
-    void pruneImports(im ? [im.key] : []);
+    const sub = store.get().history.present.subject;
+    void pruneImports(sub.import ? [sub.import.key] : []);
+    void prunePictures(sub.picture ? [sub.picture.key] : []);
   }, [store]);
   const undo = () => {
     const before = store.get().history.present;
@@ -639,6 +707,7 @@ export default function StudioScene() {
   const subject = doc.subject;
   const product = productOf(subject);
   const importEntry = useImportedModel(subject.import);
+  const pictureEntryNow = usePicture(subject.picture);
   const L = lights[sel];
   const canUndo = st.history.past.length > 0;
   const canRedo = st.history.future.length > 0;
@@ -664,7 +733,7 @@ export default function StudioScene() {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
         setDropping(false);
-        void onFile(e.dataTransfer.files[0]);
+        void onAnyFile(e.dataTransfer.files[0]);
       }}
     >
       <Canvas
@@ -774,10 +843,34 @@ export default function StudioScene() {
                 {subject.import.name}
               </button>
             )}
+            {subject.picture && (
+              <button
+                onClick={() => act({ type: "setProduct", id: "picture" })}
+                aria-pressed={subject.id === "picture"}
+                title={subject.picture.name}
+                className={`${pill(subject.id === "picture")} max-w-[9rem] truncate border border-white/10`}
+              >
+                {subject.picture.name}
+              </button>
+            )}
+            <button type="button" onClick={() => pictureInput.current?.click()} disabled={pictureMsg.busy} className={`${pill(false)} border border-dashed border-white/25 disabled:opacity-40`}>
+              {pictureMsg.busy ? "Opening…" : "From a picture…"}
+            </button>
             <button type="button" onClick={() => fileInput.current?.click()} disabled={importing.busy} className={`${pill(false)} border border-dashed border-white/25 disabled:opacity-40`}>
               {importing.busy ? "Checking…" : "Import 3D model…"}
             </button>
           </div>
+          <input
+            ref={pictureInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            className="hidden"
+            aria-label="Make a product from a picture on this device"
+            onChange={(e) => {
+              void onPicture(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
           <input
             ref={fileInput}
             type="file"
@@ -827,6 +920,57 @@ export default function StudioScene() {
               fmt={(v) => `${v.toFixed(1)} cm`}
             />
           )}
+          {subject.id === "picture" && subject.picture && (
+            <div className="space-y-2">
+              {subject.picture.rung !== subject.picture.suggested && (
+                <p className="text-[11px] leading-snug text-amber-100/80">
+                  You chose {RUNG_INFO[subject.picture.rung].label}; the picture suggested {RUNG_INFO[subject.picture.suggested].label}.
+                </p>
+              )}
+              <Choice label="Make it as" options={["revolve", "card"] as const} value={subject.picture.rung} onPick={(r) => act({ type: "setPictureOptions", patch: { rung: r } })} />
+              <Choice label="Made of" options={PICTURE_MATERIALS} value={subject.picture.material} onPick={(m) => act({ type: "setPictureOptions", patch: { material: m } })} />
+              <Slider
+                label="Real height"
+                value={subject.picture.heightCm}
+                min={0.2}
+                max={importMaxHeightCm(pictureAspect(subject.picture))}
+                step={0.1}
+                onChange={(v) => act({ type: "setPictureOptions", patch: { heightCm: v } })}
+                fmt={(v) => `${v.toFixed(1)} cm`}
+              />
+              {subject.picture.rung === "card" && (
+                <Slider label="Thickness" value={subject.picture.thicknessMm} min={0.3} max={20} step={0.1} onChange={(v) => act({ type: "setPictureOptions", patch: { thicknessMm: v } })} fmt={(v) => `${v.toFixed(1)} mm`} />
+              )}
+              <label className="flex items-center justify-between text-[11px] text-white/70">
+                Picture on the back too (mirrored)
+                <input type="checkbox" checked={subject.picture.wrap} onChange={(e) => act({ type: "setPictureOptions", patch: { wrap: e.target.checked } })} className="accent-white" />
+              </label>
+              <div className="flex gap-1">
+                <button type="button" onClick={() => void editCutout()} className={`${pill(false)} border border-white/10`}>Edit cut-out…</button>
+                <button type="button" onClick={() => void exportProduct()} disabled={pictureMsg.busy || pictureEntryNow?.status !== "ready"} className={`${pill(false)} border border-white/10 disabled:opacity-40`}>
+                  Export (.zip)
+                </button>
+              </div>
+            </div>
+          )}
+          {subject.id === "picture" && pictureEntryNow?.status === "missing" && (
+            <p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">{pictureEntryNow.error}</p>
+          )}
+          {pictureMsg.error && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
+              <span className="flex-1">Not opened. {pictureMsg.error}</span>
+              <button type="button" onClick={() => setPictureMsg({ busy: false, error: null, notes: [] })} className="shrink-0 text-red-100/70 hover:text-red-50" aria-label="Dismiss picture message">
+                ✕
+              </button>
+            </div>
+          )}
+          {pictureMsg.notes.length > 0 && (
+            <ul role="status" className="list-disc space-y-0.5 pl-4 text-[11px] leading-snug text-white/50">
+              {pictureMsg.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
           {importing.error && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
               <span className="flex-1">Not imported. {importing.error}</span>
@@ -845,7 +989,9 @@ export default function StudioScene() {
               ))}
             </ul>
           )}
-          <p className="text-[11px] leading-snug text-white/35">Models you import stay on this device. Drop a .glb or .gltf anywhere on the studio.</p>
+          <p className="text-[11px] leading-snug text-white/35">
+            Pictures and models you bring stay on this device. Drop a PNG (best with a transparent background), JPEG, WebP, .glb or .gltf anywhere on the studio.
+          </p>
         </section>
 
         <section className="space-y-2">
@@ -1049,8 +1195,20 @@ export default function StudioScene() {
       )}
       {dropping && (
         <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-white/50 bg-black/50 text-sm text-white/90">
-          Drop a .glb or .gltf to put it on the turntable. It stays on this device.
+          Drop a picture to make a product from it, or a .glb or .gltf to put it on the turntable. It stays on this device.
         </div>
+      )}
+
+      {editor && (
+        <PictureEditor
+          session={editor}
+          onClose={() => setEditor(null)}
+          onPlace={(ref, notes) => {
+            setEditor(null);
+            act({ type: "setPicture", ref });
+            setPictureMsg({ busy: false, error: null, notes });
+          }}
+        />
       )}
 
       {!panelOpen && (

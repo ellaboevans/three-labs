@@ -1,0 +1,591 @@
+{
+  "generated": "2026-11-28T20:37:52.393Z",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "size": 512,
+  "set": [
+    {
+      "file": "01-bottle.png",
+      "expected": "revolve",
+      "object": "product",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "the studio's bottle, glass neck partly transparent"
+    },
+    {
+      "file": "02-bottle-rimlit.png",
+      "expected": "revolve",
+      "object": "product",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "awkward: dark glass lit only at the edges"
+    },
+    {
+      "file": "03-flask-straight-on.png",
+      "expected": "revolve",
+      "object": "flask",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": "awkward: straight on, so no top or base ellipse"
+    },
+    {
+      "file": "04-jar.png",
+      "expected": "revolve",
+      "object": "jar",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 14,
+      "tiltDeg": 0,
+      "note": "squat, with a label and a metal lid"
+    },
+    {
+      "file": "05-can.png",
+      "expected": "revolve",
+      "object": "can",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "printed metal cylinder"
+    },
+    {
+      "file": "06-candle.png",
+      "expected": "revolve",
+      "object": "candle",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 16,
+      "tiltDeg": 0,
+      "note": "matte, nearly white"
+    },
+    {
+      "file": "07-vase.png",
+      "expected": "revolve",
+      "object": "vase",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": "curvy profile"
+    },
+    {
+      "file": "08-goblet.png",
+      "expected": "revolve",
+      "object": "goblet",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": "awkward: a thin stem"
+    },
+    {
+      "file": "09-lipstick.png",
+      "expected": "revolve",
+      "object": "lipstick",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "narrow, three parts stacked"
+    },
+    {
+      "file": "10-spray.png",
+      "expected": "revolve",
+      "object": "spray",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "printed can with a cap"
+    },
+    {
+      "file": "11-ornament.png",
+      "expected": "revolve",
+      "object": "ornament",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": "a sphere"
+    },
+    {
+      "file": "12-cup.png",
+      "expected": "revolve",
+      "object": "cup",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 16,
+      "tiltDeg": 0,
+      "note": "tapered, with a sleeve and lid"
+    },
+    {
+      "file": "13-top.png",
+      "expected": "revolve",
+      "object": "top",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "awkward: a cone on a point, striped"
+    },
+    {
+      "file": "14-ticket.png",
+      "expected": "card",
+      "object": "ticket",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 4,
+      "tiltDeg": 0,
+      "note": "a printed card facing the camera"
+    },
+    {
+      "file": "15-book.png",
+      "expected": "card",
+      "object": "book",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": "awkward: a dark border round the cover"
+    },
+    {
+      "file": "16-coin.png",
+      "expected": "card",
+      "object": "coin",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": "awkward: a disc face-on, perfectly round outline"
+    },
+    {
+      "file": "17-badge.png",
+      "expected": "card",
+      "object": "badge",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 4,
+      "tiltDeg": 0,
+      "note": "awkward: a symmetric flat shield"
+    },
+    {
+      "file": "18-star.png",
+      "expected": "card",
+      "object": "star",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 4,
+      "tiltDeg": 0,
+      "note": "awkward: a symmetric flat star"
+    },
+    {
+      "file": "19-mug.png",
+      "expected": "card",
+      "object": "mug",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 14,
+      "tiltDeg": 0,
+      "note": "round body, but a handle"
+    },
+    {
+      "file": "20-jug.png",
+      "expected": "card",
+      "object": "jug",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "round body, but a handle"
+    },
+    {
+      "file": "21-watch.png",
+      "expected": "card",
+      "object": "product",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": "awkward: nearly symmetric face-on"
+    },
+    {
+      "file": "22-ring.png",
+      "expected": "card",
+      "object": "product",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 4,
+      "tiltDeg": 0,
+      "note": "a hole through it"
+    },
+    {
+      "file": "23-bottle-leaning.png",
+      "expected": "card",
+      "object": "product",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 14,
+      "note": "awkward: a round thing photographed leaning"
+    },
+    {
+      "file": "24-banana.png",
+      "expected": "card",
+      "object": "banana",
+      "preset": "rembrandt",
+      "az": 0,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": "irregular"
+    }
+  ],
+  "holdout": [
+    {
+      "file": "h01-jar-butterfly.png",
+      "expected": "revolve",
+      "object": "jar",
+      "preset": "butterfly",
+      "az": 30,
+      "elev": 22,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h02-can-highkey.png",
+      "expected": "revolve",
+      "object": "can",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": "straight on, bright and even"
+    },
+    {
+      "file": "h03-vase-rimlit.png",
+      "expected": "revolve",
+      "object": "vase",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 15,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h04-candle-clamshell.png",
+      "expected": "revolve",
+      "object": "candle",
+      "preset": "clamshell",
+      "az": 0,
+      "elev": 25,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h05-cup-stripedge.png",
+      "expected": "revolve",
+      "object": "cup",
+      "preset": "stripedge",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h06-goblet-highkey.png",
+      "expected": "revolve",
+      "object": "goblet",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 15,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h07-lipstick-rimlit.png",
+      "expected": "revolve",
+      "object": "lipstick",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 5,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h08-ornament-butterfly.png",
+      "expected": "revolve",
+      "object": "ornament",
+      "preset": "butterfly",
+      "az": 0,
+      "elev": 15,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h09-bottle-highkey.png",
+      "expected": "revolve",
+      "object": "product",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 12,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h10-ticket-turned.png",
+      "expected": "card",
+      "object": "ticket",
+      "preset": "highkey",
+      "az": 25,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": "turned 25°"
+    },
+    {
+      "file": "h11-book-turned.png",
+      "expected": "card",
+      "object": "book",
+      "preset": "butterfly",
+      "az": -20,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": "turned 20°"
+    },
+    {
+      "file": "h12-coin-clamshell.png",
+      "expected": "card",
+      "object": "coin",
+      "preset": "clamshell",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h13-badge-highkey.png",
+      "expected": "card",
+      "object": "badge",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 5,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h14-mug-left.png",
+      "expected": "card",
+      "object": "mug",
+      "preset": "butterfly",
+      "az": 180,
+      "elev": 15,
+      "tiltDeg": 0,
+      "note": "handle on the left"
+    },
+    {
+      "file": "h15-star-rimlit.png",
+      "expected": "card",
+      "object": "star",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 5,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "h16-watch-turned.png",
+      "expected": "card",
+      "object": "product",
+      "preset": "clamshell",
+      "az": 30,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": ""
+    }
+  ],
+  "fresh": [
+    {
+      "file": "f01-vase-clamshell-level.png",
+      "expected": "revolve",
+      "object": "vase",
+      "preset": "clamshell",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": "level camera"
+    },
+    {
+      "file": "f02-jar-highkey.png",
+      "expected": "revolve",
+      "object": "jar",
+      "preset": "highkey",
+      "az": -40,
+      "elev": 5,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f03-spray-rimlit.png",
+      "expected": "revolve",
+      "object": "spray",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 12,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f04-cup-butterfly.png",
+      "expected": "revolve",
+      "object": "cup",
+      "preset": "butterfly",
+      "az": 0,
+      "elev": 25,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f05-top-highkey.png",
+      "expected": "revolve",
+      "object": "top",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f06-flask-butterfly.png",
+      "expected": "revolve",
+      "object": "flask",
+      "preset": "butterfly",
+      "az": 0,
+      "elev": 12,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f07-lipstick-clamshell.png",
+      "expected": "revolve",
+      "object": "lipstick",
+      "preset": "clamshell",
+      "az": 0,
+      "elev": 18,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f08-candle-rimlit.png",
+      "expected": "revolve",
+      "object": "candle",
+      "preset": "rimlit",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f09-can-stripedge.png",
+      "expected": "revolve",
+      "object": "can",
+      "preset": "stripedge",
+      "az": 0,
+      "elev": 15,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f10-ticket-rimlit.png",
+      "expected": "card",
+      "object": "ticket",
+      "preset": "rimlit",
+      "az": -15,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f11-book-highkey.png",
+      "expected": "card",
+      "object": "book",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 3,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f12-coin-butterfly.png",
+      "expected": "card",
+      "object": "coin",
+      "preset": "butterfly",
+      "az": 0,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f13-star-clamshell.png",
+      "expected": "card",
+      "object": "star",
+      "preset": "clamshell",
+      "az": 0,
+      "elev": 0,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f14-badge-butterfly.png",
+      "expected": "card",
+      "object": "badge",
+      "preset": "butterfly",
+      "az": 15,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f15-jug-highkey.png",
+      "expected": "card",
+      "object": "jug",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 8,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f16-ring-clamshell.png",
+      "expected": "card",
+      "object": "product",
+      "preset": "clamshell",
+      "az": 20,
+      "elev": 6,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f17-banana-highkey.png",
+      "expected": "card",
+      "object": "banana",
+      "preset": "highkey",
+      "az": 0,
+      "elev": 20,
+      "tiltDeg": 0,
+      "note": ""
+    },
+    {
+      "file": "f18-mug-butterfly.png",
+      "expected": "card",
+      "object": "mug",
+      "preset": "butterfly",
+      "az": 30,
+      "elev": 10,
+      "tiltDeg": 0,
+      "note": ""
+    }
+  ]
+}

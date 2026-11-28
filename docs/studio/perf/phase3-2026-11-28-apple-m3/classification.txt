@@ -1,0 +1,3 @@
+test set: 23/24 (95.8%). Misses: 16-coin.png (expected card, got revolve)
+hold-out (seen while tuning): 15/16. Misses: h12-coin-clamshell.png (expected card, got revolve)
+fresh hold-out (captured after the rule was frozen): 16/18. Misses: f12-coin-butterfly.png (expected card, got revolve); f14-badge-butterfly.png (expected card, got revolve)

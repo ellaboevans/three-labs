@@ -54,6 +54,11 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/products/ProductView.tsx` | Draws the product the document names |
 | `src/studio/materials.ts`, `materialsLib.tsx` | The shared material library: numbers, and the components that apply them |
 | `src/studio/products/products.test.ts`, `glbValidate.test.ts` | Product, shot, shape, gem, credit and import-validation tests |
+| `src/studio/products/localStore.ts` | This device's product store (IndexedDB): imports and pictures |
+| `src/studio/products/picture/raster.ts`, `silhouette.ts`, `meshes.ts`, `files.ts` | Picture products as plain functions: cut-out tools, the analysis and rung suggestion, Revolve and Card meshes, file checks and the export zip. Unit-tested |
+| `src/studio/products/picture/pictureModel.ts`, `pictureGeometry.ts`, `PictureMesh.tsx`, `PictureEditor.tsx`, `exportProduct.ts` | Opening and storing pictures, the three.js geometry and texture, the product on the turntable, the editor, the export |
+| `src/studio/products/picture/picture.test.ts`, `testset/` | Picture tests, and the test pictures (24 + 16 + 18, with `manifest.json`) that `npm test` classifies |
+| `src/studio/perf/CaptureProbe.tsx`, `captureObjects.ts`, `scripts/picture-testset.mjs` | Dev only: renders objects to transparent PNGs for the picture test set |
 | `src/studio/set.tsx` | Cyc, props, flags (black cards), camera model |
 | `src/studio/room.tsx` | Room shell, ceiling, set dressing, tether station, lounge |
 | `src/studio/identity.ts` | `GHANA_FLAG` and `US_FLAG` colour constants, both flags' accessible descriptions, and the studio sign text (`STUDIO_SIGN`). The only place the flags' colours are written |
@@ -74,21 +79,23 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 
 ## 5. Scene document [built, Phase 1; ADR-004]
 
-Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). **Version 2** (Phase 2 added the product; a saved version 1 setup is upgraded on load, not rejected), as built:
+Built in `src/studio/doc.ts` (schema, reducer, history, validation) and `src/studio/store.ts` (store, autosave). **Version 3** (Phase 2 added the product, Phase 3 the product from a picture; saved version 1 and 2 setups are upgraded on load, not rejected), as built:
 
 ```ts
 interface StudioDoc {
-  v: 2;
+  v: 3;
   mood: "noir";                                          // Daylight does not exist yet
   identity: { flag: { country: "GH"; visible: true } };  // always, ADR-007
   backdrop: { color: string; kind: "cyc" };              // "#rrggbb"
   subject: {                                             // the product on the turntable (§8)
-    id: "bottle" | "watch" | "ring" | "import";
+    id: "bottle" | "watch" | "ring" | "import" | "picture";
     spin: boolean;
     bottle: { heightCm; shoulder; tint; liquid };        // every preset keeps its parameters
     watch: { metal: "steel" | "gold" | "black"; dial; strap };
     ring: { metal: "gold" | "platinum" | "rose"; gem: "diamond" | "ruby" | "emerald" | "sapphire" };
     import: { key; name; heightCm; aspect } | null;      // a reference; the file is in IndexedDB
+    picture: { key; name; rung: "card" | "revolve"; suggested; heightCm; aspect; cardAspect;
+               material; thicknessMm; wrap } | null;     // a reference; the picture is in IndexedDB
   };
   lights: Record<"key" | "fill" | "rim", { pos: [x, y, z]; intensity; temp; size; shape; on }>;
   preset: string | null;                                 // the preset the lights still match
@@ -100,7 +107,7 @@ interface StudioDoc {
 
 *Changed 2026-11-28 from the planned shape:* `props: PropInstance[]` and `shots: SavedShot[]` are not in the document because neither exists yet; `subject`, `set` and `preset` hold what does. *Changed 2026-11-28 (Phase 2):* `subject` carries the product and its parameters, and the version is 2. A light's name and colour coding are constants, not document fields.
 
-- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
+- **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setPicture`, `setPictureOptions`, `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
 - **Undo and redo.** Whole-document history, 100 steps. Consecutive slider changes to the same control within 1 s are one step. Quality is a device setting: not an undo step, and undo keeps the current choice. Keys: ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y. "Reset setup" is itself undoable.
 - **Drags.** While a light is dragged, its position is a preview drawn on top of the document; release commits one `moveLight` (one undo step).
 - **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file, share links.
@@ -123,16 +130,16 @@ interface StudioDoc {
 - Exposure: `2^EV` scale applied to light and reflection intensities.
 - **[planned]** Two baked moods, Noir and Daylight, picked once on entry; one loaded per session.
 
-## 8. Products [presets and Import built, Phase 2; the rest planned; PRD-005, ADR-006]
+## 8. Products [presets and Import built, Phase 2; Card and Revolve from a picture built, Phase 3; Relief planned; PRD-005, ADR-006]
 
 **[built, Phase 2]** Every product is described the same way (`src/studio/products/catalog.ts`, `productOf`):
 
 ```ts
 interface Product {
-  id: "bottle" | "watch" | "ring" | "import";
+  id: "bottle" | "watch" | "ring" | "import" | "picture";
   name: string;
-  rung: "preset" | "card" | "revolve" | "relief" | "import";   // only preset and import exist
-  geometry: "procedural" | "glb";                             // built from code, or a validated GLB
+  rung: "preset" | "card" | "revolve" | "relief" | "import";   // relief is not built
+  geometry: "procedural" | "glb" | "picture";                 // built from code, a validated GLB, or made from a picture
   materials: MaterialClass[];   // glass | metal | plastic | matte | paper | fabric | gem
   heightCm: number;             // real height
   pivot: "base";
@@ -161,13 +168,18 @@ interface Product {
 - **Picker.** The panel's Product section: Bottle, Watch, Jewellery, the last import, and "Import 3D model…". It shows the rung (Preset or Import), what that rung can and cannot do, and the real height (RULES 7). A file can also be dropped anywhere on the studio.
 - **All products share** the turntable (and its spin), the reflection map, the key shadow, the baked contact shadow (re-baked per product) and the six shots, which are re-composed for each product (`shotPose`; §6).
 - **Import (local only).** `.glb` or `.gltf` from disk. Limits and the order of checks are in ADR-006 "Import as built": 25 MB, 200,000 triangles, 48 parts, textures refused above 8192 px and reduced above 2048 px, nothing outside the file, Draco and KTX2 refused, scale sanity. Stored in IndexedDB (`three-lab.studio.products`), referenced from the document by content key, re-validated when read back.
-- **Network:** none carries user content. Checked in Phase 2: during 16 imports the page made no HTTP request; the only requests were in-memory `blob:` reads of the file's own textures.
+- **Network:** none carries user content. Checked in Phase 2: during 16 imports the page made no HTTP request; the only requests were in-memory `blob:` reads of the file's own textures. Checked again in Phase 3 (see below).
+- **[built, Phase 3] Products from a picture** (`src/studio/products/picture/`; details and measurements in ADR-006 "Phase 3 notes"):
+  - **In:** PNG, JPEG or WebP, picked ("From a picture…") or dropped anywhere on the studio. Checked from its first bytes before decoding: 25 MB, 16,384 px a side, 50 megapixels, at least 32 px; GIF and SVG refused. Decoded by the browser, reduced to at most 1,536 px on its longer side.
+  - **Cut-out:** the picture's own alpha if it has a real one; otherwise Remove background (flood fill from the border, tolerance 0–100, default 8), click to remove a colour, and an erase and restore brush, with undo.
+  - **Suggestion:** Card or Revolve from the outline (pieces, holes, lean, mirror symmetry ≥ 0.97, gaps at the side, how the base curves) and, for round or pointed bottoms, the shading; the reasons are shown in plain words and the user can override. Test set 23/24; fresh hold-out 16/18.
+  - **Revolve:** half-outline profile (at most 80 points) spun in 96 segments, the picture projected from the front, mirrored or plain on the back. **Card:** the outline traced with marching squares (with holes), extruded to its thickness (default 2 mm), picture on the front, mirrored or plain on the back. Both: 2–3 draw calls and one texture.
+  - **Settings, in the scene document (`subject.picture`, §5):** rung (and the one suggested), material (plastic, glass, metal, matte, paper, fabric; from the library's `PICTURE_SURFACES`), real height in cm (capped so it is at most 13 cm wide), card thickness, picture on the back.
+  - **Stored** in IndexedDB (`pictures`: the original and the cut-out, PNG), re-checked when read back; one picture product at a time. **Export** as a zip: `product.json`, `original.png`, `cutout.png`, `model.glb` (real size in metres; passes the studio's own import checks).
+  - **Network:** checked in Phase 3 through the browser's network events over a whole session (upload, edit, place, reload, export, ten bad files): no request other than GET to the local dev server and in-memory `blob:` reads; nothing sent with a body. The dev server's socket carried only hot-reload messages and Next's forwarding of console messages, none with picture data or a picture's name.
 
 **[planned]**
-- **Rungs still to build, in order:** Card, Revolve, then Relief.
-- **Revolve:** alpha mask → axis and symmetry score → radius-by-height profile of about 40–80 points → `LatheGeometry`; front texture from the image, mirrored on the back.
-- **Cut-out:** use alpha if present; otherwise flat-colour flood fill (tolerance) and a manual brush. No learned model.
-- Material picker for picture products; export of stored products; a library of several products; Draco and KTX2 decoders.
+- **Relief** (Phase 8). Real photos in the test set. Per-region materials; a library of several stored products; importing an exported zip back; exporting an import; Draco and KTX2 decoders; a worker for the picture analysis if real photos prove slow.
 
 ## 9. The Ghana flag [built, Phase 0b; ADR-007]
 
@@ -270,12 +282,12 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 4a. **[built]** `npm test`: US flag proportion 1.9, 13 stripes, union size and corner, 50 stars in rows of 6 and 5, same hoist and height as the Ghana flag, union at the observer's left. Both flags: same shadow and glare checks as item 4.
 
 **Privacy**
-5. With a product PNG loaded, the browser network panel shows no request carrying the image or model.
+5. With a product PNG loaded, the browser network panel shows no request carrying the image or model. **[checked, Phase 3]** §8.
 
 **Products**
 6. Each preset (Bottle, Watch, Jewellery) loads and holds the Medium budget. **[measured, Phase 2]** PRD-002 "Phase 2 results".
-7. A synthetic set of studio-rendered product PNGs yields the expected best rung (round items → Revolve).
-8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page. **[built, Phase 2]** `npm test` (hand-made good and bad files, and 300 randomly damaged ones) and a browser run of 16 files.
+7. A synthetic set of studio-rendered product PNGs yields the expected best rung (round items → Revolve). **[built, Phase 3]** `npm test`: test set ≥ 90% (23/24 now) and hold-outs no worse than at the freeze (15/16, 16/18).
+8. Broken, oversized or malformed imports are rejected with a plain message and never freeze the page. **[built, Phase 2; pictures, Phase 3]** `npm test` (hand-made good and bad files, and 300 randomly damaged ones) and a browser run of 16 files.
 8a. **[built, Phase 2]** `npm test`: every preset is a valid product at a plausible real size that fits the turntable; all seven material classes exist and are used; the watch's credit is exactly the decided line and the brand is named in one source file; every preset survives every shot within the camera's limits; the reference bottle's shots and shape are unchanged; hands at 10:10; the brilliant cut has 57 flat facets and a closed surface.
 
 **Performance**

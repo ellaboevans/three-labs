@@ -50,7 +50,8 @@ export function Subject({
           <Plastic kind="acrylic" />
         )}
       </mesh>
-      <group ref={turntable} position={[0, TURNTABLE_TOP, 0]}>
+      {/* named so dev tools (the picture test-set capture) can find the product */}
+      <group ref={turntable} name="turntable" position={[0, TURNTABLE_TOP, 0]}>
         <ProductView subject={subject} transmission={transmission} />
       </group>
     </group>

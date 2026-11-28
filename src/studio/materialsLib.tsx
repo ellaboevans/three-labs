@@ -10,8 +10,8 @@ import { useContext } from "react";
 import { AdditiveBlending, CanvasTexture, DoubleSide, RepeatWrapping, type Side, type Texture } from "three";
 import { mulberry32 } from "@/dataviz/rng";
 import { EnvContext } from "./envmap";
-import { FABRICS, GEM_DEFS, GLASSES, MATTE, METALS, PAPER, PLASTICS, type FabricKind, type GlassKind, type MetalFinish, type PlasticKind } from "./materials";
-import type { GemKind } from "./products/catalog";
+import { FABRICS, GEM_DEFS, GLASSES, MATTE, METALS, PAPER, PICTURE_SURFACES, PLASTICS, type FabricKind, type GlassKind, type MetalFinish, type PictureSurfaceDef, type PlasticKind } from "./materials";
+import type { GemKind, PictureMaterial } from "./products/catalog";
 
 export function Metal({ finish, side }: { finish: MetalFinish; side?: Side }) {
   const { map, exposure } = useContext(EnvContext);
@@ -169,6 +169,34 @@ export function GemShell({ gem }: { gem: GemKind }) {
       transparent
       blending={AdditiveBlending}
       depthWrite={false}
+    />
+  );
+}
+
+/**
+ * A product made from a picture (Phase 3): the picture (`map`) or a plain colour, finished as the
+ * material class the user picked. Used for the front, back and edges of Card and Revolve products.
+ */
+export function PictureSurface({ kind, map, color = "#ffffff", attach }: { kind: PictureMaterial; map?: Texture | null; color?: string; attach?: string }) {
+  const { map: env, exposure } = useContext(EnvContext);
+  const d: PictureSurfaceDef = PICTURE_SURFACES[kind];
+  const seeThrough = d.opacity !== undefined && d.opacity < 1;
+  return (
+    <meshPhysicalMaterial
+      attach={attach}
+      map={map ?? null}
+      color={color}
+      roughness={d.roughness}
+      metalness={d.metalness}
+      clearcoat={d.clearcoat ?? 0}
+      clearcoatRoughness={0.08}
+      bumpMap={d.grain ? leatherGrain() : null}
+      bumpScale={d.grain ? 0.6 : 1}
+      transparent={seeThrough}
+      opacity={d.opacity ?? 1}
+      depthWrite={!seeThrough}
+      envMap={env ?? undefined}
+      envMapIntensity={d.env * exposure}
     />
   );
 }

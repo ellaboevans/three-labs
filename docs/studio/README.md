@@ -105,8 +105,8 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **0b Flag** | Hang the Ghana flag (ADR-007) | Flag on the wall, tested, cost recorded |
 | **1 Fast and foundations** | Merge static props, quality tiers, adaptive resolution; move state into the scene document (ADR-004) | Target frame rate on a mid laptop; a setup saves and reloads |
 | **1b Baking spike** | Decide how to light a code-built room (ADR-002) | Numbers, recommendation, ADR-002 updated |
-| **2 Products v1** | Product abstraction, material library, **Bottle, Watch and Jewellery as parametric presets**, GLB import with validation | Switch between the three presets; a test GLB imports cleanly; each holds the budget. **Built 2026-11-28, awaiting acceptance** (PHASES "Phase 2"; numbers in PRD-002 "Phase 2 results") |
-| **3 Your product** | PNG upload: cut-out, **Card and Revolve**, material picker, scale | A round product photo becomes a shootable object in under a minute |
+| **2 Products v1** | Product abstraction, material library, **Bottle, Watch and Jewellery as parametric presets**, GLB import with validation | Switch between the three presets; a test GLB imports cleanly; each holds the budget. **Built and accepted 2026-11-28** (PHASES "Phase 2"; numbers in PRD-002 "Phase 2 results") |
+| **3 Your product** | PNG upload: cut-out, **Card and Revolve**, material picker, scale | A round product photo becomes a shootable object in under a minute. **Built 2026-11-28, awaiting acceptance** (PHASES "Phase 3"; ADR-006 "Phase 3 notes") |
 | **4 Real room** | Room lit in two moods (**Noir, Daylight**), picked once on entry; compression; **procedural props, no Blender** | User picks a mood at the door; same or better look at lower cost |
 | **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup |
 | **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score |

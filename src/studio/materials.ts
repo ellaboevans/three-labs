@@ -80,6 +80,28 @@ export const GEM_DEFS = {
   sapphire: { color: "#1f4fd0", ior: 1.77, brilliance: 2.0, fire: 0.25 },
 } satisfies Record<string, GemDef>;
 
+/**
+ * Surfaces for products made from a picture (Phase 3, ADR-006 §5): the picture is the colour, and
+ * the class the user picks sets how it reflects. `opacity` below 1 is see-through (glass);
+ * `grain` adds the fabric's surface texture.
+ */
+export interface PictureSurfaceDef {
+  roughness: number;
+  metalness: number;
+  env: number;
+  clearcoat?: number;
+  opacity?: number;
+  grain?: boolean;
+}
+export const PICTURE_SURFACES = {
+  plastic: { roughness: 0.3, metalness: 0, env: 0.8, clearcoat: 0.6 },
+  glass: { roughness: 0.04, metalness: 0, env: 1.3, clearcoat: 1, opacity: 0.6 },
+  metal: { roughness: 0.28, metalness: 1, env: 1.1 },
+  matte: { roughness: 0.85, metalness: 0, env: 0.3 },
+  paper: { roughness: 0.72, metalness: 0, env: 0.25 },
+  fabric: { roughness: 0.95, metalness: 0, env: 0.2, grain: true },
+} satisfies Record<string, PictureSurfaceDef>;
+
 /** Every class in the library, with the names of its entries. */
 export const MATERIAL_LIBRARY: Record<MaterialClass, string[]> = {
   glass: Object.keys(GLASSES),

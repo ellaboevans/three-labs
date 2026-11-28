@@ -1,6 +1,6 @@
 # ADR-006 — Product pipeline: a ladder of fidelity, client-side first
 
-Status: **Proposed**. The first rung of the build order (parametric presets and Import) was built in Phase 2 (2026-11-28) and awaits the owner's acceptance; see "Phase 2 notes".
+Status: **Proposed**. Presets and Import were built in Phase 2 (2026-11-28, accepted). **Card and Revolve were built in Phase 3 (2026-11-28) and await the owner's acceptance**; see "Phase 3 notes". Relief is not built.
 
 ## Context
 
@@ -83,6 +83,71 @@ Differences from the decision above, and why:
 ### Material library
 
 `materials.ts` (numbers) and `materialsLib.tsx` (components) hold the seven classes: glass, metal, plastic, matte, paper, fabric, gem. The three presets and the turntable use only these. The room and props still carry their own materials; moving them over is room work. The material *picker* in §5 above is for products made from pictures (Phase 3); imports keep the materials they were made with.
+
+## Phase 3 notes (2026-11-28): Card and Revolve as built
+
+Built in `src/studio/products/picture/` (SPEC §8). All **Proposed** until the owner accepts. Where it differs from the decisions above, it says so.
+
+### The flow
+
+A picture (PNG, JPEG or WebP; dropped anywhere on the studio or picked with "From a picture…") is checked from its first bytes before it is decoded: type by its signature, size (25 MB), dimensions (16,384 px a side, 50 megapixels), at least 32 px. It is decoded by the browser's own decoder, reduced while decoding to at most 1,536 px on its longer side, and opened in the editor. Nothing is uploaded (checked: see "Evidence").
+
+The editor shows the picture with removed parts faint, the 3D object it makes beside it (drag to turn), the suggested rung and why in plain words, the measurements behind it, and the settings: rung (the user can override), material, real height (number and slider; capped so it fits the turntable), card thickness, and whether the picture also shows on the back. "Put it on the turntable" stores it and places it; the product's settings stay editable in the panel, and "Edit cut-out…" reopens the editor.
+
+### Cut-out (§6)
+
+- The picture's own alpha is used when it is a real cut-out (at least 2% transparent and most of the border transparent).
+- **Remove background:** the border's median colour, flooded inward from every border pixel within the tolerance. **Click to remove colour:** a flood fill from the clicked pixel. **Brush:** erase and restore, any size. Undo (20 steps) and Start again.
+- **Default tolerance 8 (of 100), set by measurement.** On coloured and mid-grey backgrounds, nine test pictures come out at IoU ≥ 0.977 with the true cut-out at any tolerance from 8 to 20. On near-white, light products are eaten from about 12 (a white candle drops to 0.68 at 15; the ticket to 0.43). At 8 all are ≥ 0.993 except a white paper cup on white (0.847), which needs the brush.
+- No learned model, as decided.
+
+### Silhouette analysis and the suggestion (§4)
+
+Measured on the cut-out: separate parts, holes, lean of the axis, mirror symmetry about the axis, row solidity (gaps such as a handle), how the base's outline curves, and shading across the object. The rule, in order:
+
+1. Card if it is several pieces, has holes, leans more than 3°, is not mirror-symmetric (overlap with its mirror image below 0.97), or has gaps at the side.
+2. Card if it **stands on a straight edge** (base curve below 0.04): a flat thing facing the camera. A round thing seen from even slightly above shows its base as a curve.
+3. Card if its bottom is round or pointed (base curve above 0.35) **and** it is lit evenly edge to edge (a flat badge or disc).
+4. Otherwise Revolve.
+
+**How the thresholds were set, honestly.** The first rule leaned on shading (symmetric, solid, upright, and shaded like a round object). It scored **20/24 on the test set and 12/16 on a first hold-out**: evenly lit round things (rim-lit, high-key, clamshell) read as flat, and printed artwork read as shaded. The base outline separated them cleanly and does not depend on the lighting, so the rule was rewritten around it, and the symmetry threshold was raised from 0.92 to 0.97 (every round object in the set scores ≥ 0.996; the watch face-on 0.96). The first hold-out's measurements were visible while doing that, so it is **not** a clean check. A **fresh hold-out of 18 pictures was captured after the rule was frozen and classified once.**
+
+| Set | Result | Misses |
+| --- | --- | --- |
+| Test set (24) | **23/24, 95.8%** | the gold coin face-on |
+| First hold-out (16; seen while tuning) | 15/16 | the coin face-on again |
+| **Fresh hold-out (18; after the freeze)** | **16/18, 88.9%** | the coin face-on; the shield turned 15° under Butterfly light |
+
+Every miss is the same kind: a symmetric, flat object with a round or pointed bottom. From one picture its outline is the same as a sphere's or a round-bottomed vase's; the even-lighting test catches some of them, not all. The user can override, and the editor says what each rung can and cannot do.
+
+**Known weak spots** (not in the test set, so unmeasured): a round thing photographed exactly level with a square-edged base may be suggested Card; real photos are less symmetric than renders, so a slightly crooked photo of a round thing can fall below 0.97 and be suggested Card; cleaning the base flat with the brush makes the base straight, and the suggestion follows it (seen once in testing; the product kept the rung the user had).
+
+### Revolve and Card
+
+- **Revolve:** the outline's half-width per row, symmetrised about the axis, smoothed over about 1% of the height, simplified (Douglas-Peucker) to at most 80 points, closed at the axis top and bottom, spun in 96 segments with the seam at the back. The picture is projected straight from the front; the back shows it mirrored, or a plain colour (the picture's average) if the user turns that off. ADR §4 says to *refuse* Revolve when symmetry is low; as built it is **suggested against** and still allowed, since the user may know better.
+- **Card:** the outline traced with marching squares (outer edges and holes; specks under 2% of the main part dropped), simplified to within 0.75 px and 1,200 points, extruded to the chosen thickness (default 2 mm). Front: the picture; back: the picture mirrored or the average colour; edge: the average colour, darker.
+- The picture's colours are spread a few pixels past the outline before it becomes a texture, so the edges have no dark fringe.
+- Real height: the user's, in centimetres, drawn at the set's scale like every product. Starting value: 14 cm for a tall round thing, 9 cm for a squat one, 12 cm for a card, always capped so the object is at most 13 cm wide.
+- Materials (§5): plastic, glass, metal, matte, paper, fabric, from the shared library (`PICTURE_SURFACES`). The starting material is set by the rung (Revolve plastic, Card paper), **never guessed from the pixels** (ADR §5 wins over PRD-005 R5's "guessed from colour and edges").
+
+### Storage and export (§9)
+
+- IndexedDB `three-lab.studio.products`, now version 2 with a `pictures` store beside `imports`: the original (as opened, at working size) and the cut-out, both PNG, keyed by the first 16 hex digits of the cut-out's SHA-256. The scene document (version 3) holds only a reference and the settings. Stored pictures go through the same checks when read back. Pictures the setup no longer refers to are removed when the studio opens. **One picture product at a time**, like imports.
+- **Export:** a zip (stored, no compression; written in code, no dependency) with `product.json` (settings, the rung's limits, what the analysis measured), `original.png`, `cutout.png` and `model.glb` (the object at its real size in metres). The `.glb` passes this studio's own import checks, so it can be brought back as an Import. **Not built:** importing the zip itself.
+
+### Differences from the decisions, and why
+
+- **No Web Worker (§3).** Decoding is the browser's (off the main thread) and the rest runs on the main thread, so it was measured instead, on the Apple M3 in a development build while the machine was busy with other work (load 13–20):
+  - A 407 × 512 picture: suggestion in under 100 ms; placed 166 ms after the click, no long task.
+  - A 1,536 × 1,536 picture (the largest working size), four runs: the longest main-thread task while the editor opened was 119–268 ms in three runs and **769 ms in one**; placing it, at most 113 ms in all four.
+  - The **first** time the editor opens in a session there is one long task of about 0.5 s (its preview: a second WebGL context and its shaders); later opens of a small picture stay under 70 ms.
+  - A first version spread the picture's colours past the outline with an allocation per pixel and ran it twice; placing a full-size picture then blocked for 424 ms. It now visits only the pixels beside the outline, once per picture.
+  - A worker remains the next step if real photos at full size prove slower.
+- **Refuse vs suggest (§4)** and **default material (§5)**: above.
+
+### Evidence
+
+`docs/studio/perf/phase3-2026-11-28-apple-m3/`: screenshots, contact sheets of all three picture sets, `classification.txt`, `browser-checks.json`. The pictures themselves, with the expected rung and why, are in `src/studio/products/picture/testset/` (`manifest.json`); `npm test` classifies them every run and fails if the test set drops below 90% or a hold-out gets worse.
 
 ## Consequences
 

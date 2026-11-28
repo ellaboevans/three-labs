@@ -20,6 +20,8 @@ import {
   frameOf,
   GEMS,
   importMaxHeightCm,
+  PICTURE_MATERIALS,
+  pictureAspect,
   POSE_LIMITS,
   PRODUCT_IDS,
   PRODUCT_LIMITS,
@@ -29,14 +31,18 @@ import {
   WATCH_METALS,
   type BottleParams,
   type ImportRef,
+  type PictureRef,
   type ProductId,
   type RingParams,
   type SubjectState,
   type WatchParams,
 } from "./products/catalog";
 
-/** Version 2 (Phase 2) added the product on the turntable. Version 1 documents are upgraded on load. */
-export const DOC_VERSION = 2;
+/**
+ * Version 2 (Phase 2) added the product on the turntable; version 3 (Phase 3) the product made from
+ * a picture. Older documents are upgraded on load.
+ */
+export const DOC_VERSION = 3;
 /** Saved documents larger than this are refused before parsing. A full document is about 1.5 KB. */
 export const DOC_MAX_BYTES = 32 * 1024;
 
@@ -87,6 +93,7 @@ export const defaultSubject = (): StudioDoc["subject"] => ({
   watch: { ...DEFAULT_WATCH },
   ring: { ...DEFAULT_RING },
   import: null,
+  picture: null,
 });
 
 export function defaultDoc(): StudioDoc {
@@ -124,6 +131,7 @@ export const LIMITS = {
   pose: POSE_LIMITS,
   bottle: PRODUCT_LIMITS.bottle,
   import: PRODUCT_LIMITS.import,
+  picture: PRODUCT_LIMITS.picture,
   ev: [-2, 2],
 } as const;
 const clamp = (v: number, [a, b]: readonly [number, number]) => Math.min(b, Math.max(a, v));
@@ -146,6 +154,9 @@ export type Command =
   /** Put a validated, stored import on the turntable. */
   | { type: "setImport"; ref: ImportRef }
   | { type: "setImportHeight"; heightCm: number }
+  /** Put a stored picture product on the turntable. */
+  | { type: "setPicture"; ref: PictureRef }
+  | { type: "setPictureOptions"; patch: Partial<Pick<PictureRef, "rung" | "heightCm" | "material" | "thicknessMm" | "wrap">> }
   | { type: "setMode"; mode: Mode }
   | { type: "setView"; view: string }
   | { type: "goShot"; shot: string }
@@ -164,6 +175,30 @@ function cleanImport(r: ImportRef | null | undefined): ImportRef | null {
   const aspect = clamp(r.aspect, LIMITS.import.aspect);
   const name = r.name.slice(0, LIMITS.import.nameLength) || "Imported model";
   return { key: r.key, name, aspect, heightCm: clamp(r.heightCm, [LIMITS.import.heightCm[0], importMaxHeightCm(aspect)]) };
+}
+
+const RUNGS = ["card", "revolve"] as const;
+
+/** A clean picture reference, or null if any part of it is unusable. */
+function cleanPicture(r: PictureRef | null | undefined): PictureRef | null {
+  if (!r || typeof r.key !== "string" || !IMPORT_KEY.test(r.key) || typeof r.name !== "string") return null;
+  if (!RUNGS.includes(r.rung) || !RUNGS.includes(r.suggested) || !PICTURE_MATERIALS.includes(r.material)) return null;
+  if (![r.heightCm, r.aspect, r.cardAspect, r.thicknessMm].every(Number.isFinite)) return null;
+  const P = LIMITS.picture;
+  const aspect = clamp(r.aspect, P.aspect);
+  const cardAspect = clamp(r.cardAspect, P.aspect);
+  return {
+    key: r.key,
+    name: r.name.slice(0, P.nameLength) || "My product",
+    rung: r.rung,
+    suggested: r.suggested,
+    heightCm: clamp(r.heightCm, [P.heightCm[0], importMaxHeightCm(pictureAspect({ rung: r.rung, aspect, cardAspect }))]),
+    aspect,
+    cardAspect,
+    material: r.material,
+    thicknessMm: clamp(r.thicknessMm, P.thicknessMm),
+    wrap: !!r.wrap,
+  };
 }
 
 /** The camera pose for a named shot of the product now on the turntable. */
@@ -233,6 +268,7 @@ export function reduce(doc: StudioDoc, cmd: Command): StudioDoc {
     case "setProduct": {
       if (!PRODUCT_IDS.includes(cmd.id) || cmd.id === doc.subject.id) return doc;
       if (cmd.id === "import" && !doc.subject.import) return doc; // nothing imported yet
+      if (cmd.id === "picture" && !doc.subject.picture) return doc; // no picture product yet
       return reframe(doc, { ...doc.subject, id: cmd.id }, true);
     }
     case "setBottle": {
@@ -268,6 +304,26 @@ export function reduce(doc: StudioDoc, cmd: Command): StudioDoc {
       if (!im || !Number.isFinite(cmd.heightCm)) return doc;
       const heightCm = clamp(cmd.heightCm, [LIMITS.import.heightCm[0], importMaxHeightCm(im.aspect)]);
       return reframe(doc, { ...doc.subject, import: { ...im, heightCm } }, false);
+    }
+    case "setPicture": {
+      const ref = cleanPicture(cmd.ref);
+      return ref ? reframe(doc, { ...doc.subject, id: "picture", picture: ref }, true) : doc;
+    }
+    case "setPictureOptions": {
+      const cur = doc.subject.picture;
+      if (!cur) return doc;
+      const p = cmd.patch;
+      const next = cleanPicture({
+        ...cur,
+        ...(p.rung !== undefined ? { rung: p.rung } : {}),
+        ...(p.heightCm !== undefined ? { heightCm: p.heightCm } : {}),
+        ...(p.material !== undefined ? { material: p.material } : {}),
+        ...(p.thicknessMm !== undefined ? { thicknessMm: p.thicknessMm } : {}),
+        ...(p.wrap !== undefined ? { wrap: p.wrap } : {}),
+      });
+      if (!next) return doc;
+      // a new rung or size changes how it is framed
+      return reframe(doc, { ...doc.subject, picture: next }, false);
     }
     case "setMode":
       return cmd.mode === "studio" || cmd.mode === "camera" ? { ...doc, camera: { ...doc.camera, mode: cmd.mode } } : doc;
@@ -311,6 +367,8 @@ export function coalesceKey(cmd: Command): string | null {
       return `bottle:${Object.keys(cmd.patch).sort().join(",")}`;
     case "setImportHeight":
       return "importHeight";
+    case "setPictureOptions":
+      return `picture:${Object.keys(cmd.patch).sort().join(",")}`;
     default:
       return null;
   }
@@ -386,8 +444,8 @@ const nullableOneOf = <T extends string>(v: unknown, at: string, options: readon
 
 const hex = (v: unknown, at: string): string => (typeof v === "string" && HEX.test(v) ? v : fail(`${at} must be a colour like #3a3a40`));
 
-/** The product part of a version 2 document. */
-function readSubject(sub: Record<string, unknown>): SubjectState {
+/** The product part of a version 2 or 3 document (version 2 had no picture product). */
+function readSubject(sub: Record<string, unknown>, v: number): SubjectState {
   const id = oneOf(sub.id, "subject.id", PRODUCT_IDS);
   const b = obj(sub.bottle, "subject.bottle");
   const w = obj(sub.watch, "subject.watch");
@@ -401,6 +459,29 @@ function readSubject(sub: Record<string, unknown>): SubjectState {
     im = { key, name, aspect, heightCm: num(i.heightCm, "subject.import.heightCm", [LIMITS.import.heightCm[0], importMaxHeightCm(aspect)]) };
   }
   if (id === "import" && !im) fail("subject.id is import but there is no imported model");
+  let pic: PictureRef | null = null;
+  if (v >= 3 && sub.picture !== null) {
+    const p = obj(sub.picture, "subject.picture");
+    const P = LIMITS.picture;
+    const key = typeof p.key === "string" && IMPORT_KEY.test(p.key) ? p.key : fail("subject.picture.key is not a product key");
+    const name = typeof p.name === "string" && p.name.length > 0 && p.name.length <= P.nameLength ? p.name : fail("subject.picture.name must be a short name");
+    const aspect = num(p.aspect, "subject.picture.aspect", P.aspect);
+    const cardAspect = num(p.cardAspect, "subject.picture.cardAspect", P.aspect);
+    const rung = oneOf(p.rung, "subject.picture.rung", RUNGS);
+    pic = {
+      key,
+      name,
+      rung,
+      suggested: oneOf(p.suggested, "subject.picture.suggested", RUNGS),
+      heightCm: num(p.heightCm, "subject.picture.heightCm", [P.heightCm[0], importMaxHeightCm(pictureAspect({ rung, aspect, cardAspect }))]),
+      aspect,
+      cardAspect,
+      material: oneOf(p.material, "subject.picture.material", PICTURE_MATERIALS),
+      thicknessMm: num(p.thicknessMm, "subject.picture.thicknessMm", P.thicknessMm),
+      wrap: bool(p.wrap, "subject.picture.wrap"),
+    };
+  }
+  if (id === "picture" && !pic) fail("subject.id is picture but there is no picture product");
   return {
     id,
     bottle: {
@@ -412,6 +493,7 @@ function readSubject(sub: Record<string, unknown>): SubjectState {
     watch: { metal: oneOf(w.metal, "subject.watch.metal", WATCH_METALS), dial: hex(w.dial, "subject.watch.dial"), strap: hex(w.strap, "subject.watch.strap") },
     ring: { metal: oneOf(r.metal, "subject.ring.metal", RING_METALS), gem: oneOf(r.gem, "subject.ring.gem", GEMS) },
     import: im,
+    picture: pic,
   };
 }
 
@@ -422,7 +504,7 @@ function readSubject(sub: Record<string, unknown>): SubjectState {
 export function validateDoc(raw: unknown): ParseResult {
   try {
     const d = obj(raw, "the setup");
-    if (d.v !== DOC_VERSION && d.v !== 1) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
+    if (d.v !== DOC_VERSION && d.v !== 1 && d.v !== 2) fail(`version ${JSON.stringify(d.v)} is not supported (expected ${DOC_VERSION})`);
     oneOf(d.mood, "mood", ["noir"] as const);
     const flag = obj(obj(d.identity, "identity").flag, "identity.flag");
     if (flag.country !== "GH" || flag.visible !== true) fail("identity.flag must be the Ghana flag, visible");
@@ -432,7 +514,7 @@ export function validateDoc(raw: unknown): ParseResult {
     const sub = obj(d.subject, "subject");
     const spin = bool(sub.spin, "subject.spin");
     // Version 1 had only the bottle and no parameters: it is upgraded with the defaults.
-    const subject: StudioDoc["subject"] = d.v === 1 ? { ...defaultSubject(), spin } : { ...readSubject(sub), spin };
+    const subject: StudioDoc["subject"] = d.v === 1 ? { ...defaultSubject(), spin } : { ...readSubject(sub, d.v as number), spin };
     if (d.v === 1) oneOf(sub.id, "subject.id", ["bottle"] as const);
 
     const ls = obj(d.lights, "lights");
