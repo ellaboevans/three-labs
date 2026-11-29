@@ -1,0 +1,66 @@
+{
+ "1. status after the click": "Walking to the key light…\nSkip",
+ "1. key light after watching": [
+  -2.939,
+  2.2,
+  1.697
+ ],
+ "1. undo steps": true,
+ "1. per-frame cost and slip (as drawn)": {
+  "frames": 764,
+  "ms": {
+   "p50": 0.20000004768371582,
+   "p95": 0.5,
+   "p99": 1,
+   "max": 6.800000190734863
+  },
+  "slow": [
+   {
+    "ms": 2.4000000953674316,
+    "phase": "reach"
+   },
+   {
+    "ms": 2.200000047683716,
+    "phase": "release"
+   },
+   {
+    "ms": 6.799999952316284,
+    "phase": "home"
+   }
+  ],
+  "slipMm": {
+   "max": 2.6737711109153337e-12,
+   "mean": 5.914098852598557e-13,
+   "samples": 801
+  }
+ },
+ "1. request to change, s": [
+  10.441666666666714
+ ],
+ "2. status after Skip": null,
+ "2. skipped doc equals watched doc": true,
+ "2. photographer back at rest": true,
+ "3. key before / after Undo mid-job": {
+  "before": [
+   -2.4,
+   2.2,
+   2.4
+  ],
+  "after": [
+   -2.4,
+   2.2,
+   2.4
+  ],
+  "busy": true
+ },
+ "4. reduced: status right after": "Moved the key light…",
+ "4. reduced: change already in the document": true,
+ "4. reduced: beside the light (m from rest)": 6.53,
+ "4. reduced: back at rest after (s)": 1.1,
+ "4. reduced: steps taken": 0,
+ "4. reduced: preference saved": "{\"v\":1,\"reduceMotion\":true}",
+ "console errors": [],
+ "requests": 217,
+ "requests not GET to localhost:3340": [],
+ "requests with a body": 0
+}

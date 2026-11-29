@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
@@ -83,6 +83,8 @@ import { advance, finished, startTutorial, type TutorialState } from "@/studio/p
 import { addToJournal, deleteFromJournal, exportName, listJournal, productKeys, scoreFromReview, type JournalEntry, type JournalScore } from "@/studio/play/journal";
 import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
+import { Photographer, type MoveDir } from "@/studio/crew/director";
+import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
 
 // First-person walking (PHASES "Phase 5"): loaded the first time the user walks, with Rapier.
 const WalkMode = lazy(() => import("@/studio/walk/WalkMode"));
@@ -195,7 +197,7 @@ interface CaptureBridge {
 }
 
 function Stage({
-  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef,
+  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying,
   onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused,
 }: {
   doc: StudioDoc;
@@ -220,6 +222,9 @@ function Stage({
   onWalkPaused: (paused: boolean) => void;
   /** Filled in here so the review, outside the canvas, can render masks with this canvas's renderer. */
   masksRef: RefObject<CaptureBridge | null>;
+  /** The photographer (PRD-004, Phase 7), and whether they are carrying a light right now. */
+  crew: Photographer;
+  carrying: boolean;
 }) {
   const camMode = doc.camera.mode === "camera";
   const getState = useThree((s) => s.get);
@@ -281,7 +286,8 @@ function Stage({
   const focusRange = 0.5 + aperture * 0.22;
 
   // Bake what the glossy things reflect: the actual softboxes, backdrop and cards.
-  const map = useStudioEnv(lights, doc.backdrop.color, doc.set.cards, { size: spec.envSize, dragging, mood: room.mood });
+  // a light the photographer carries is a drag too: cheap reflection rebuilds until it is let go (RULES 24)
+  const map = useStudioEnv(lights, doc.backdrop.color, doc.set.cards, { size: spec.envSize, dragging: dragging || carrying, mood: room.mood });
   const env = useMemo(() => ({ map, exposure }), [map, exposure]);
 
   const mood = MOOD_SPECS[room.mood];
@@ -362,6 +368,8 @@ function Stage({
       {doc.set.props && <Props />}
       <Flags visible={doc.set.cards && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
+      {/* the photographer: out of shot in Camera view, and you are them when walking */}
+      <PhotographerModel crew={crew} visible={!camMode && !walk} />
       {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}
       <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={shadowBake.frames} />
 
@@ -495,6 +503,25 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [walking, setWalking] = useState<WalkKind | null>(null);
   const [walkPaused, setWalkPaused] = useState(false);
   const [walkStatus, setWalkStatus] = useState<WalkStatus>({ ready: false, error: null });
+
+  // The photographer (PRD-004 stage C, Phase 7): not in the scene document; they visualise one
+  // directed action, "move a light", whose change is one ordinary command (crew/director.ts).
+  const crew = useMemo(() => new Photographer(store), [store]);
+  useEffect(() => crew.attach(), [crew]);
+  const crewStatus = useSyncExternalStore(crew.subscribe, crew.getStatus, crew.getStatus);
+  const [crewNote, setCrewNote] = useState<string | null>(null);
+  const [reduceMotion, setReduceMotion] = useState<boolean>(() => readReduceMotion());
+  useEffect(() => crew.setReduced(reduceMotion), [crew, reduceMotion]);
+  useEffect(() => crew.setInstant(walking !== null), [crew, walking]);
+  const askMove = (dir: MoveDir) => setCrewNote(crew.move(sel, dir));
+  const chooseReduceMotion = (on: boolean) => {
+    setReduceMotion(on);
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ v: 1, reduceMotion: on }));
+    } catch {
+      /* storage blocked: the choice lasts this session */
+    }
+  };
 
   // Play (PRD-003, Phase 6): an optional brief, the tutorial's steps, progress and the Journal.
   // None of it is in the scene document: a setup is the same with or without a brief.
@@ -915,6 +942,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const shotName = () => `studio-${aspect.replace(":", "x")}-${Math.round(focal)}mm-f${aperture.toFixed(1)}.png`;
   /** Draw the current setup, then grab it: every capture shows what the document says now. */
   const freshFrame = async () => {
+    // a light still in the photographer's hands: put it down first, so the picture matches the setup
+    if (crew.getStatus().pending) crew.skip();
     await maskFn.current?.redraw();
     return grabFrame();
   };
@@ -1112,6 +1141,28 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     };
   }, []);
 
+  // Development only: drive and measure the photographer from browser checks (PRD-004, Phase 7).
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const api = {
+      move: (id: LightId, dir: MoveDir) => crew.move(id, dir),
+      skip: () => crew.skip(),
+      status: () => crew.getStatus(),
+      /** The scene document now (not waiting for the save to this device). */
+      doc: () => store.get().history.present,
+      reduced: (on: boolean) => setReduceMotion(on),
+      /** Where the photographer is (room space), their rest place, steps taken, and request-to-change times. */
+      body: () => ({ x: crew.body.x, z: crew.body.z, yaw: crew.body.yaw, state: crew.body.fsm.state, steps: crew.body.steps, phase: crew.job?.phase ?? null, rest: crew.rest, timings: [...crew.timings], replans: crew.replans }),
+      path: () => crew.job?.path?.points ?? null,
+      /** Per-frame cost of posing the photographer (ms) and foot slip as drawn (mm); `reset` clears both. */
+      stats: (reset = false) => crewDevStats(reset),
+    };
+    (window as unknown as { __crew?: typeof api }).__crew = api;
+    return () => {
+      delete (window as unknown as { __crew?: typeof api }).__crew;
+    };
+  }, [crew, store]);
+
   const subject = doc.subject;
   const product = productOf(subject);
   const importEntry = useImportedModel(subject.import);
@@ -1172,6 +1223,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onWalkStatus={setWalkStatus}
           onWalkPaused={setWalkPaused}
           masksRef={maskFn}
+          crew={crew}
+          carrying={crewStatus.carrying}
         />
       </Canvas>
 
@@ -1472,6 +1525,37 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           <Slider label="Colour temperature" value={L.temp} min={2500} max={9000} step={100} onChange={(v) => act({ type: "setLight", id: sel, patch: { temp: v } })} fmt={(v) => `${v} K`} />
           <Slider label="Softbox size" value={L.size} min={0.6} max={3.2} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { size: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
           <Slider label="Height" value={L.pos[1]} min={0.4} max={3.6} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { y: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
+        </section>
+
+        <section className="space-y-2" aria-label="Photographer">
+          <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Photographer</h2>
+          <p className="text-[11px] leading-snug text-white/45">
+            Ask them to move the {L.label.toLowerCase()} light. They walk over, carry it and go back behind the camera. Skip does it at once; either way it is one undo step.
+            {camMode ? " They work out of shot in Camera view." : ""}
+          </p>
+          <div className="grid grid-cols-2 gap-1">
+            {CREW_MOVES.map((m) => (
+              <button key={m.dir} type="button" onClick={() => askMove(m.dir)} title={m.title} className={`${pill(false)} border border-white/10`}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {crewStatus.text ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-[11px] text-white/75" role="status">
+              <span>{crewStatus.text}…</span>
+              {crewStatus.pending ? (
+                <button type="button" onClick={() => crew.skip()} className={`${pill(false)} border border-white/15`}>
+                  Skip
+                </button>
+              ) : null}
+            </div>
+          ) : crewNote ? (
+            <p className="text-[11px] leading-snug text-amber-100/80" role="status">{crewNote}</p>
+          ) : null}
+          <label className="flex items-center justify-between text-[11px] text-white/70">
+            Reduce motion (they appear instead of walking)
+            <input type="checkbox" checked={reduceMotion} onChange={(e) => chooseReduceMotion(e.target.checked)} className="accent-white" />
+          </label>
         </section>
 
         <section className="space-y-2">
@@ -1872,6 +1956,29 @@ interface ReviewState {
   doc: StudioDoc;
   saved: "no" | "saving" | "yes" | string;
   tutorialDone: boolean;
+}
+
+/** The four requests the photographer takes, as the panel shows them. */
+const CREW_MOVES: { dir: MoveDir; label: string; title: string }[] = [
+  { dir: "left", label: "← Camera left", title: "15° round the subject, to the camera's left" },
+  { dir: "right", label: "Camera right →", title: "15° round the subject, to the camera's right" },
+  { dir: "closer", label: "Closer", title: "0.5 m toward the subject" },
+  { dir: "further", label: "Further", title: "0.5 m away from the subject" },
+];
+
+/** This device's display preferences (not the setup): read strictly (RULES 28). */
+const PREFS_KEY = "three-lab.studio.prefs.v1";
+function readReduceMotion(): boolean {
+  try {
+    const t = localStorage.getItem(PREFS_KEY);
+    if (t && t.length < 256) {
+      const p = JSON.parse(t) as unknown;
+      if (p && typeof p === "object" && (p as { v?: unknown }).v === 1 && typeof (p as { reduceMotion?: unknown }).reduceMotion === "boolean") return (p as { reduceMotion: boolean }).reduceMotion;
+    }
+  } catch {
+    /* blocked or junk: fall back to the system setting */
+  }
+  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
 function playStorage(): Storage | null {

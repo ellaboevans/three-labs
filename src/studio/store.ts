@@ -38,6 +38,16 @@ const SAVE_DELAY_MS = 400;
 
 export type ChangeKind = "init" | "command" | "undo" | "redo" | "replace";
 
+/**
+ * A change about to be made to the document or to a light's drag (Phase 7). The photographer
+ * (crew/director.ts) listens so that a change that conflicts with a light it is still carrying
+ * first finishes its job, exactly as Skip does; then the change is made as asked.
+ */
+export type BeforeChange =
+  | { kind: "command"; cmd: Command }
+  | { kind: "undo" | "redo" | "replace" }
+  | { kind: "preview"; id: LightId };
+
 export interface StudioState {
   history: History;
   /** A light being dragged: drawn here, but not in the document until release. */
@@ -100,6 +110,8 @@ function readSaved(s: Storage | null): { doc: StudioDoc; notice: string | null; 
 export interface StudioStore {
   get: () => StudioState;
   subscribe: (fn: () => void) => () => void;
+  /** Called before every change (see `BeforeChange`), with nothing changed yet. */
+  onBeforeChange: (fn: (what: BeforeChange) => void) => () => void;
   dispatch: (cmd: Command) => void;
   undo: () => void;
   redo: () => void;
@@ -190,6 +202,8 @@ export function createStudioStore(
   let timer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((fn) => fn());
+  const beforeListeners = new Set<(what: BeforeChange) => void>();
+  const before = (what: BeforeChange) => beforeListeners.forEach((fn) => fn(what));
 
   const save = () => {
     timer = null;
@@ -224,20 +238,30 @@ export function createStudioStore(
         listeners.delete(fn);
       };
     },
+    onBeforeChange: (fn) => {
+      beforeListeners.add(fn);
+      return () => {
+        beforeListeners.delete(fn);
+      };
+    },
     dispatch: (cmd) => {
       if (cmd.type === "setMood") return; // only the entry screen sets the mood, through chooseMood
+      before({ kind: "command", cmd });
       persist = true;
       change(apply(state.history, cmd, now()), "command", cmd);
     },
     undo: () => {
+      before({ kind: "undo" });
       persist = true;
       change(undoHistory(state.history), "undo", null);
     },
     redo: () => {
+      before({ kind: "redo" });
       persist = true;
       change(redoHistory(state.history), "redo", null);
     },
     replace: (doc, o = {}) => {
+      before({ kind: "replace" });
       persist = o.persist ?? true;
       if (timer && !persist) {
         clearTimeout(timer);
@@ -251,8 +275,12 @@ export function createStudioStore(
       change({ ...startHistory(next), past }, "replace", null);
       if (!persist) set({ saved: "off" });
     },
-    setPreview: (id, x, z) => set({ preview: { ...state.preview, [id]: [x, z] } }),
+    setPreview: (id, x, z) => {
+      before({ kind: "preview", id });
+      set({ preview: { ...state.preview, [id]: [x, z] } });
+    },
     commitPreview: (id) => {
+      before({ kind: "preview", id });
       const p = state.preview[id];
       const rest = { ...state.preview };
       delete rest[id];
@@ -292,6 +320,7 @@ export function createStudioStore(
     },
     openShared: (doc, info) => {
       if (state.mood === null) return;
+      before({ kind: "replace" });
       const own = state.history.present;
       const next: StudioDoc = { ...doc, mood: state.mood, quality: own.quality };
       if (sameDoc(next, own)) {

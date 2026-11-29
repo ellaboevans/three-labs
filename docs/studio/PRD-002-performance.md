@@ -365,6 +365,24 @@ Evidence: `perf/phase6-2026-11-29-apple-m3/`.
 - **Idle:** 0 frames per second, including after each tier switch with the canvas idle (`tier-switch-idle.json`), and after a review.
 - **A pre-existing bug fixed:** some prop changes never redrew the idle canvas (ADR-009 "Correction (Phase 6)"). The fix asks for no extra frames when nothing changes.
 
+## Phase 7 results (measured 2026-11-29)
+
+Evidence: `perf/phase7-2026-11-29-apple-m3/`.
+
+- **Counters (exact), previous commit → Phase 7, at Medium, both moods:**
+  - Walk: 155 → 157 draw calls, 53,945 → 56,173 triangles.
+  - Set: 152 → 153 draw calls, 52,135 → 54,361 triangles.
+  - Shoot: unchanged at 102 and 59,442 (the photographer is hidden in Camera view).
+  - GPU memory: +0.02 MB.
+  - All within Medium's placeholder budget (≤ 200 draw calls, ≤ 400k triangles, ≤ 300 MB). Low and High were not measured; the photographer adds the same 1–2 draw calls at every tier.
+- **The photographer's CPU per frame** (posing and stepping, Chrome, Medium, five recorded jobs): p50 0.2 ms, p95 0.5–0.6 ms, p99 1.0–1.5 ms.
+  - A few single frames per job take 2–7 ms, when a path is planned. One frame of 15.8 ms after a job had ended: cause not found.
+  - **The ≤ 1 ms budget (PRD-004 R7) holds for typical frames but not for every frame.** At rest the photographer costs nothing per frame.
+- **Planning:** about 2 ms to build the floor's distance field (Node, Apple M3), once per setup change, 250 ms after the change settles, outside the frame loop. About 0.8 ms to plan a path.
+- **Idle:** 0 frames per second on both sides; the photographer asked for 0 frames in every idle window.
+  - The tier-switch check drew 5–14 stray frames after a Medium or High switch in Camera view (Phase 6: 0 at lower load). They are not the photographer's, and I didn't run the previous commit under the same load.
+- **Frame times: not measured meaningfully.** Load averages ran from 33 to 132 during the runs (other work on the machine). This is a placeholder (RULES 33).
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.

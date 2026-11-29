@@ -12,11 +12,10 @@ import {
   diffuserTexture,
   ring,
 } from "./softboxGeo";
-import { kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type Vec3 } from "./lights";
+import { KEEP_OUT, kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type Vec3 } from "./lights";
 import { useAblations } from "./perf/bridge";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const KEEP_OUT = 1.9; // radius around the subject (turntable is 1.15) that softboxes can't enter
 const _plane = new Plane(new Vector3(0, 1, 0), 0);
 const _hit = new Vector3();
 const Y = new Vector3(0, 1, 0);

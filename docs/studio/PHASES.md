@@ -326,12 +326,40 @@ Phase 6: Play. Read RULES.md, PRD-003. Add optional briefs, a deterministic fram
 
 **Goal.** A photographer who walks, acts on commands and takes a shot.
 
+**Status: built 2026-11-29, awaiting the owner's acceptance.** ADR-005 "Phase 7 as built" (Proposed, with three stated deviations); evidence in `perf/phase7-2026-11-29-apple-m3/`.
+
 **Definition of Done** (summary; refine when we get there)
-- [ ] Character within budget (≤ 15k triangles, ≤ 60 bones, ≤ 1 ms CPU on Medium).
-- [ ] Walks around props using grid navigation without foot sliding on video.
-- [ ] A "move the key light" command is performed, and skipping the animation yields the same document.
-- [ ] Reduced-motion option teleports.
-- [ ] Source and licence of the character and clips recorded in `ASSETS.md` before use.
+- [ ] Character within budget (≤ 15k triangles, ≤ 60 bones, ≤ 1 ms CPU on Medium). **Partly.**
+  - Triangles and bones are well within: 2,226 triangles, 22 bones, no texture (tested).
+  - CPU: p50 0.2 ms and p99 1.0–1.5 ms per frame in Chrome at Medium, but a few single frames per job take 2–7 ms when a path is planned, and one took 15.8 ms (cause not found). So ≤ 1 ms holds for typical frames, not for every frame.
+  - At rest it costs nothing per frame.
+- [x] Walks around props using grid navigation without foot sliding on video. **Done and verified.**
+  - Navigation is a 0.25 m grid built from the walker's collision proxies, with A* and string pulling; it re-plans when the setup changes. Paths keep 0.3 m from every proxy (tested in the default setup and all six presets).
+  - Planted feet: 0.000 mm drift measured on the solved skeleton in Node (every light and direction in two setups, a circle, a turn on the spot) and on the drawn bones in Chrome.
+  - Recorded on video from a wide camera and one at foot height (`video/`). I looked at the contact sheets and consecutive frames; no person other than me has watched it.
+- [x] A "move the key light" command is performed, and skipping the animation yields the same document. **Done and verified.**
+  - Camera left or right, Closer or Further, for the selected light (the key by default).
+  - The photographer walks over, takes the stand, carries it and lets go: one `moveLight`, one undo step. Skip gives the identical document: tested for every light and direction in two setups, and in Chrome with real clicks.
+  - Conflicting changes (a preset, undo, a drag of the same light) finish the job first; other changes go ahead and the end equals skipping first (tested).
+  - PRD-004's "under 6 s on average" is **not met**: mean 11.0 s, 6.7–15.7 s in the default setup.
+- [x] Reduced-motion option teleports. **Done and verified.** A "Reduce motion" checkbox, starting from the system setting and saved on this device. The change applies at once; the photographer appears beside the light for 1 s, then back in their place, taking 0 steps (tested; checked in Chrome).
+- [x] Source and licence of the character and clips recorded in `ASSETS.md` before use. **Done.** Told to the owner before building: made in this repository, the project's own; no third-party model, clip or runtime. `ASSETS.md` is new; assets from earlier phases have not been audited into it.
+
+**Gate G1–G8**
+- G1: `tsc` and lint are clean; 300 tests pass (20 new in `crew.test.ts`).
+- G2: 0 console errors by message type on every page touched. The `THREE.Clock` deprecation warning predates this phase.
+- G3: looked at: the panel section, the photographer at rest and during a job (close shots, the Plan view, two videos), and the Wide view in both moods at four sizes. **Not looked at:** Low, High and Cinema during a job; imported or picture products; the Set and Tether views during a job (only from custom cameras).
+- G4: counters within Medium's budget (+1 to +2 draw calls, about +2.2k triangles in Studio view, nothing in Camera view, +0.02 MB). Idle 0 fps. Frame times not measured meaningfully: load 33–132. Stray frames after tier switches: not the photographer's, cause not found (PRD-002 "Phase 7 results").
+- G5: RULES respected:
+  - Nothing leaves the device: 217 requests, all GETs to localhost, none with a body.
+  - Mood never changed. Not in the scene document. No raw GLSL. No allocation in the per-step code. On-demand rendering. Hidden in Camera view, so captures and the analyser are unaffected.
+  - Flag: unchanged and uncovered, in both moods.
+  - The scope guard naming the photographer "later, not now" conflicted with this request; I said so before building and updated it (RULES §5).
+- G6: docs updated: ADR-005, PRD-004, PRD-002, SPEC §4 and §9c, README, RULES (28f Proposed, scope guard), this file, and `ASSETS.md` (new).
+- G7: what was not verified is stated above and in the evidence README.
+- G8: the production build was made with my dev server stopped; `__crew`, `__play`, `__screenOf` and `__perf` are absent from the bundle. Nothing committed.
+
+**Also in this phase:** the softbox keep-out radius (`KEEP_OUT`) moved to `lights.ts`, shared by dragging and the photographer. The store gained `onBeforeChange`, so a conflicting change can finish a job first.
 
 **Prompt**
 ```

@@ -28,6 +28,8 @@ export interface LightCfg {
 }
 
 export const SUBJECT_Y = 0.85; // where every light and the camera aim
+/** How close a softbox may come to the subject (the turntable is 1.15 m across): drags and the photographer both keep to it. */
+export const KEEP_OUT = 1.9;
 
 /** Tanner Helland's blackbody approximation, returned as a linear colour. */
 export function kelvinToColor(kelvin: number): Color {

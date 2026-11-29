@@ -1,0 +1,118 @@
+{
+ "mood": "noir",
+ "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+ "seconds": 71.4,
+ "stuck": null,
+ "stoppedBy": [
+  "wall:front",
+  "lounge:plant",
+  "lounge:table",
+  "roadcase",
+  "vflat",
+  "cstand",
+  "props:ball",
+  "cyc:cove",
+  "light0:stand",
+  "turntable",
+  "light1:softbox",
+  "camera:tripod",
+  "tether:desk",
+  "wall:right"
+ ],
+ "overlaps": {
+  "frames": 3825,
+  "overlapping": 0,
+  "tags": []
+ },
+ "pushEnds": [
+  {
+   "x": -0.0006415086992213048,
+   "z": 12.429969244252424,
+   "heading": -3.14109723550749,
+   "placedExactly": true
+  },
+  {
+   "x": -5.479055820631505,
+   "z": 11.176410748733906,
+   "heading": 1.293231060454307,
+   "placedExactly": true
+  },
+  {
+   "x": -7.479686722961663,
+   "z": 10.025322669296292,
+   "heading": 2.2538095280475483,
+   "placedExactly": true
+  },
+  {
+   "x": -10.83490684306354,
+   "z": 7.2300987016584255,
+   "heading": 1.2690142522921095,
+   "placedExactly": true
+  },
+  {
+   "x": -8.140636592355907,
+   "z": -1.6506588249525525,
+   "heading": -0.13621968358693826,
+   "placedExactly": true
+  },
+  {
+   "x": -6.336632442087751,
+   "z": 1.1474074263784129,
+   "heading": -1.8341723396398075,
+   "placedExactly": true
+  },
+  {
+   "x": -3.0272675875186117,
+   "z": -0.49981019355291245,
+   "heading": -1.0678241440449368,
+   "placedExactly": true
+  },
+  {
+   "x": -3.5826459140245,
+   "z": -1.0801960271750435,
+   "heading": 0.009156738848902425,
+   "placedExactly": true
+  },
+  {
+   "x": -4.03923635294824,
+   "z": 3.414731633823612,
+   "heading": -1.2477888130283779,
+   "placedExactly": true
+  },
+  {
+   "x": -0.015022624315509603,
+   "z": 1.4700272964542815,
+   "heading": -0.010295438766347005,
+   "placedExactly": true
+  },
+  {
+   "x": 1.6606826784240063,
+   "z": 3.2519052174171517,
+   "heading": -1.1870412769737086,
+   "placedExactly": true
+  },
+  {
+   "x": 1.6067264906718144,
+   "z": 5.8950326573136405,
+   "heading": -0.9023490792148618,
+   "placedExactly": true
+  },
+  {
+   "x": 6.149872397164824,
+   "z": 3.0044224765329997,
+   "heading": -1.564706069643237,
+   "placedExactly": true
+  },
+  {
+   "x": 11.429899985887168,
+   "z": 6.986867454371895,
+   "heading": -1.579327666982081,
+   "placedExactly": true
+  }
+ ],
+ "consoleErrors": [],
+ "consoleWarnings": [
+  "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+  "using deprecated parameters for the initialization function; pass a single object instead"
+ ]
+}

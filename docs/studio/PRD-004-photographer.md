@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted); see "Built so far". Stages B to D not started.
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, awaiting acceptance):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started.
 
 ## Problem
 
@@ -25,6 +25,26 @@ Stage A has real value on its own and costs very little. It also validates colli
 ### Built so far (Phase 5, 2026-11-29)
 
 Stage A as specified: first person, eye at 1.6 m, W A S D (or the arrow keys) plus the mouse, a capsule that collides with the walls, cyc, turntable, props, stands, softboxes, the camera's tripod and the furniture (ADR-005 "Item 7 as built"). Cables, tape and the rug are stepped over. Not in the scene document: a setup does not remember where you stood. The collision proxies the walk uses are the ones R1's navigation would start from (they are already upright footprints on the floor plan).
+
+### Built so far (Phase 7, 2026-11-29; ADR-005 "Phase 7 as built", Proposed)
+
+- **The character (stage B, partly).**
+  - Made in code, no third-party asset (`ASSETS.md`): 22 bones, 2,226 triangles, no texture, one draw call.
+  - Idle, walk and turn on the spot are built. At rest the photographer stands behind the shooting camera, facing the set, and walks to the new place when the camera moves.
+  - Hidden in Camera view and while you walk in first person.
+- **One directed action (stage C, partly): move a light.**
+  - The panel's Photographer section asks them to move the selected light to the camera's left or right (15° round the subject), or closer or further (0.5 m).
+  - They walk over by grid navigation, take hold of the stand, carry it, let go and walk back. The change is one ordinary `moveLight` command, one undo step, applied when they let go.
+  - **Skip** applies it at once; the document ends the same either way (tested).
+- **R1 built** (grid and A* from the walker's collision proxies; re-plans when the setup changes). **R2 built differently:** six procedural "clips" crossfaded by a hand-written state machine, not 8–12 recorded clips (ADR-005). **R3 built:** two-bone IK on the gripping arm, and look-at.
+  - Not R3's "crouch to adjust a low light": the grip height is clamped to 0.8–1.08 m instead.
+- **R5 built:** asynchronous, interruptible, the document is the source of truth, Skip applies the change. **R6 built:** "Reduce motion" (from the system setting at first) makes the photographer appear, never walk.
+- **R7:** triangles, bones and texture are within budget. CPU is within 1 ms for typical frames (p99 1.0–1.5 ms) but not for every frame; see PRD-002 "Phase 7 results". **R4** (distance LOD) not built: there is one character.
+- **Success measures:**
+  - No foot sliding: 0.000 mm measured on the drawn skeleton, and looked at on video.
+  - Skipping yields the same document: tested for every light and direction in two setups, and in the browser.
+  - **"Command to applied change under 6 s on average": not met.** Mean 11.0 s in the default setup (6.7–15.7 s). The walk from behind the camera to a light, and round the set, is 2–13 m at a brisk 1.4 m/s. Options for the owner: a resting place nearer the set, or accept the walk (Skip exists).
+- **Not built:** crouch, check the tether screen, raise the camera and shoot, reactions, other directed actions, interaction points in glTF.
 
 ## Behaviours (stage B to D)
 

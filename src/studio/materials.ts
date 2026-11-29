@@ -63,6 +63,13 @@ export const FABRICS = {
 } satisfies Record<string, SurfaceDef>;
 export type FabricKind = keyof typeof FABRICS;
 
+/**
+ * The photographer's clothes, skin and shoes (crew/rig.ts, Phase 7): one matte surface; the colours
+ * are the mesh's own vertex colours. Lit like the stands by the room's fill (ADR-002), not by the
+ * products' reflection map.
+ */
+export const CLOTH: SurfaceDef = { color: "#ffffff", roughness: 0.86, metalness: 0, env: 0 };
+
 export interface GemDef {
   /** Body colour: tints everything the stone returns. */
   color: string;

@@ -69,6 +69,11 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/play/masks.ts` | **[Phase 6]** The ID pass: product and label masks from the capturing camera, once per reviewed capture |
 | `src/studio/play/briefs.ts`, `briefs/*.json`, `tutorial.ts`, `progress.ts`, `journal.ts` | **[Phase 6]** Brief schema and loader, the four briefs, tutorial steps, local progress, the Journal's records and validation (`play.test.ts`) |
 | `src/components/play/PlayUI.tsx` | **[Phase 6]** The play card, brief picker, review and Journal dialogs |
+| `src/studio/crew/rig.ts` | **[Phase 7]** The photographer's skeleton (22 bones) and one skinned mesh made in code, with vertex colours |
+| `src/studio/crew/nav.ts` | **[Phase 7]** Floor distance field (0.1 m) from the walker's collision proxies, the 0.25 m A* grid, string pulling |
+| `src/studio/crew/fsm.ts`, `body.ts` | **[Phase 7]** The animation state machine (six states, timed crossfades); the footstep planner, two-bone IK for legs and the gripping arm, look-at |
+| `src/studio/crew/director.ts` | **[Phase 7]** The directed action "move a light": the command decided up front, the job's phases, Skip, conflicts, reduced motion, the place at rest |
+| `src/studio/crew/PhotographerModel.tsx`, `crew.test.ts` | **[Phase 7]** Drawing the photographer (on demand only) and its tests |
 | `scripts/play-references.mjs` | **[Phase 6]** Dev only: renders the analyser's reference images and masks (with `next dev` running) |
 | `src/studio/products/picture/raster.ts`, `silhouette.ts`, `meshes.ts`, `files.ts` | Picture products as plain functions: cut-out tools, the analysis and rung suggestion, Revolve and Card meshes, file checks and the export zip. Unit-tested |
 | `src/studio/products/picture/pictureModel.ts`, `pictureGeometry.ts`, `PictureMesh.tsx`, `PictureEditor.tsx`, `exportProduct.ts` | Opening and storing pictures, the three.js geometry and texture, the product on the turntable, the editor, the export |
@@ -260,6 +265,30 @@ Respect rules: RULES.md §1.5a.
 - **Journal** (IndexedDB store `journal`, key = the PNG's content hash, at most 48): PNG, 320 px JPEG preview, scene document and the review's headline. Validated on read. Export PNG, "Use setup" (one undo step), Delete (confirmed).
 - **Progress:** `localStorage["three-lab.studio.play.v1"]`, records only.
 - **Dev hooks** (development only): `window.__play` (start, leave, act, capture, review, state, snapshot), `window.__screenOf` (project a world point with the live camera, for scripted drags).
+
+## 9c. The photographer [built, Phase 7; PRD-004, ADR-005 "Phase 7 as built"]
+
+- **Body.** 22 bones (root, hips, spine, chest, neck, head, and per side shoulder, upper arm, forearm, hand, thigh, shin, foot, toe), 2,226 triangles, 1.77 m tall. One `SkinnedMesh`, no texture: vertex colours on the `CLOTH` surface (`materials.ts`). Marked to cast a shadow from the key light. A soft contact shadow under the hips (one more draw call). Not baked, not under `StaticBatch`.
+- **At rest.** 1.05 m behind the shooting camera (away from the subject), facing the subject; if that spot is not free, the nearest free point. A function of the scene document (`homeOf`).
+- **Visible** in Studio view, including its named views. Hidden in Camera view and while walking in first person.
+- **Navigation.** Clearance 0.3 m (as the walker). The field caps distances at 0.9 m. After a change to the lights, camera, cards or props, it waits 250 ms for the change to settle, then re-plans.
+- **Gait.** Brisk walk 1.4 m/s (accelerates at 1.4 m/s²); turns at up to 2.6 rad/s, on the spot first if more than 0.5 rad off course. The final steps up to a stand at 0.7 m/s.
+  - Step time 0.40–0.60 s (0.34 s turning on the spot); double support at least 0.05 s; a stride of at most 1.45 m.
+  - Heel lift up to 40° at toe-off, turning about the ball of the foot. The pelvis drops so that no leg stretches beyond 98.5% of its length.
+- **The action.**
+
+| Phase | What happens | Document |
+| --- | --- | --- |
+| toLight, approach, face | Walk to 1.02 m from the light's column, in the gap beside its rear leg (±60° from the rear leg); then 0.5 m from it; then face it | unchanged |
+| reach | The near hand goes to the column at 0.8–1.08 m (0.45 s crossfade) | unchanged |
+| carryTurn, carry | Turn toward the way the light goes; walk beside the stand at 0.75 m/s while it is drawn as a drag preview | unchanged (preview) |
+| release | Let go (0.4 s); the command is applied | **one `moveLight`** |
+| stepBack, home, homeTurn | Step back 0.5 m, walk back to the place at rest, face the subject | unchanged |
+
+- **Requests.** Camera left or right: 15° round the subject, the way the shooting camera's left or right points. Closer or further: 0.5 m. Then clamped to `LIMITS.light` and the 1.9 m keep-out (`KEEP_OUT`, shared with dragging), and rounded to millimetres.
+- **Conflicts** (`store.onBeforeChange`): `applyPreset`, `moveLight` or a drag of the same light, undo, redo, replace or opening a share link → the job finishes first (as Skip). Taking a picture or walking in first person also finishes it.
+- **Reduced motion.** `localStorage["three-lab.studio.prefs.v1"] = { v: 1, reduceMotion }`, read strictly; the default comes from `prefers-reduced-motion`.
+- **Dev hook** (development only): `window.__crew` (move, skip, status, doc, reduced, body, path, stats).
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 
