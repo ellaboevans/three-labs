@@ -37,6 +37,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Walking (2026-11-29) | **First-person walk with a Rapier capsule** against upright collision proxies built from the props' own placements | ADR-005 "Item 7 as built", SPEC §6. Built in Phase 5, accepted |
 | Play (2026-11-29) | **Optional briefs, an analyser that explains its score, and a Studio Journal; no Credits, unlocks or gear gating** | ADR-010 (Proposed), PRD-003 "Built so far", SPEC §9b. Colour is judged from the setup's light, not the frame's hue (a deviation from PRD-003). The Progression section of PRD-003 is not built: it contradicts RULES 8. Built in Phase 6, accepted |
 | Photographer (2026-11-29) | **Made in code, no third-party character or animation; grid navigation; a hand-written state machine; planted feet with leg IK; one directed action, "move a light"** | ADR-005 "Phase 7 as built" (Proposed; three deviations from ADR-005 stated there), PRD-004 "Built so far", SPEC §9c, `ASSETS.md`. At rest behind the shooting camera; hidden in Camera view. Built in Phase 7, accepted |
+| Render (2026-11-29) | **An optional path-traced still of the set only, labelled "Render (path traced, set only)" and never scored.** The owner's decisions: WebGPU first with the WebGL tracer as the fallback; 128 samples per pixel with a hard cap of 256; stop on the least-sampled pixel; refuse only on software rendering or when neither tracer can start | ADR-011 (Proposed), SPEC §9d, PRD-002 "Phase 8b results", `ASSETS.md`. The live view is unchanged when Render is never pressed. The room, both flags and the photographer are never traced. Built in Phase 8b, awaiting acceptance |
 | Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question. Phase 1 (Fast and foundations) built, awaiting acceptance; Medium's frame rate is not verified on a quiet machine.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
@@ -97,6 +98,7 @@ Our recommendation: commit to T1 to T4 and treat T5 as a single opt-in feature.
 | [ADR-008 US flag](./ADR-008-us-flag.md) | The second national flag: where, how, and protocol |
 | [ADR-009 Quality tiers](./ADR-009-quality-tiers.md) | Low / Medium / High / Cinema, Auto quality, on-demand rendering |
 | [ADR-010 Play](./ADR-010-play.md) | Briefs, the frame analyser and its calibration, the Studio Journal |
+| [ADR-011 Render](./ADR-011-render.md) | The optional path-traced still: what is traced, which tracer, when it stops, what the live view never pays |
 | [PHASES](./PHASES.md) | What "finished" means for each phase, and the prompt to send |
 | [SPEC](./SPEC.md) | Technical specification: layout, code map, schemas, acceptance tests |
 | [RULES](./RULES.md) | Standing project rules (also loaded via `CLAUDE.md`) |
@@ -117,7 +119,7 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup. **Built and accepted 2026-11-29** (PHASES "Phase 5") |
 | **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score. **Built and accepted 2026-11-29** (PHASES "Phase 6"; ADR-010). Gentle progression is local best scores only: no unlocks (RULES 8) |
 | **7 Inhabit** | Photographer character, diegetic actions (PRD-004) | Character moves a light on command and takes a shot. **Built and accepted 2026-11-29** (PHASES "Phase 7"): moves a light on command; taking a shot is not built |
-| **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned**. **8b Render: approved 2026-11-29, spike first** (PHASES "Phase 8b"). 8a Relief: proposed, not approved |
+| **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned**. **8b Render: built 2026-11-29, awaiting acceptance** (PHASES "Phase 8b"; ADR-011, Proposed). 8a Relief: proposed, not approved |
 
 Phases 5 and 6 can swap. Phases 0 and 1 cannot be skipped: every later phase adds cost.
 

@@ -21,6 +21,8 @@ Our code also depends on things that may not carry over cleanly: custom GLSL `Sh
 3. **Run a time-boxed spike (Phase 1)** to try `WebGPURenderer` on the studio scene: does it load, what are the frame times, which effects break. The spike decides whether to migrate. *Not done in Phase 1 (2026-11-28): the Phase 1 scope in PHASES.md does not include it. Still open; it needs a phase of its own.*
 4. **Migrate only if** the spike shows a clear gain on real devices and every feature we use has a working equivalent on both backends.
 
+*Note (Phase 8b, 2026-11-29; Proposed with ADR-011).* The optional path-traced Render uses three.js's `WebGPURenderer` where the browser has WebGPU, in a canvas of its own, loaded only when Render is pressed. **This does not change the decision above:** the studio's live view is still drawn by `WebGLRenderer`, and nothing in it depends on WebGPU. It is the project's first working WebGPU code, and it answers one of the open questions in part: three.js's rectangular area lights work under the WebGPU path tracer. It says nothing about the live view's effects under `WebGPURenderer`; that spike is still not done. The path tracer's WebGL fallback is GLSL inside the library, not studio code (RULES 26).
+
 ## Consequences
 
 - No big-bang rewrite; risk stays low.

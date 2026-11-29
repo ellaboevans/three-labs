@@ -109,6 +109,130 @@ export const PICTURE_SURFACES = {
   fabric: { roughness: 0.95, metalness: 0, env: 0.2, grain: true },
 } satisfies Record<string, PictureSurfaceDef>;
 
+/* ------------------------------------------------------------------ */
+/* Traced counterparts (Phase 8b, ADR-011)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * How a surface is drawn by the path-traced Render. Every class above has one (tested), so a
+ * product never writes its own numbers for the Render either (RULES 28a).
+ *
+ * Where the live look is a trick, the traced surface is the physical thing instead, and the two
+ * pictures differ on purpose:
+ * - **Glass** is a thin wall that light passes straight through (a hollow bottle, a watch
+ *   crystal), not the live view's refraction pass or its additive stand-in.
+ * - **A gem** is a solid stone that refracts at its true index (the live view caps it at 2.33 and
+ *   fakes the sparkle with inner mirrors, which the Render leaves out).
+ * - **No clear coat anywhere.** With the WebGL tracer on Chrome and an Apple M3, a clear-coated
+ *   surface renders black whenever the tracer's shader is freshly compiled (found in the 8b
+ *   spike; the cause is below the library and not established). Coated surfaces (the liquid, the
+ *   acrylic turntable, picture plastics) are traced as plain glossy surfaces on both tracers, so
+ *   both make the same picture.
+ * - **No grain or bump.** The tracer reads no bump maps: leather, paper and the cyc are smooth.
+ */
+export interface TracedDef {
+  /** Null: the colour comes from the product (a parameter, or the picture itself). */
+  color: string | null;
+  roughness: number;
+  metalness: number;
+  /** 0 opaque (the default), 1 lets all light through. */
+  transmission?: number;
+  ior?: number;
+  /** 0: a thin wall, light passes straight through. Above 0: a solid, light bends and is tinted with depth. */
+  thickness?: number;
+  /** For a solid: the colour light takes on, and the depth (set units) at which it has. */
+  attenuationColor?: string;
+  attenuationDistance?: number;
+  /** Strength of the mirror-like reflection, 1 by default. */
+  specularIntensity?: number;
+  /** Drawn from both sides (open shells: a label, a thin wall). */
+  doubleSided?: boolean;
+}
+
+/** How far a glass tint shows in a thin wall (the wall is too thin to tint much). */
+const THIN_TINT = 0.25;
+const hexMix = (a: string, b: string, t: number) => {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, "0")).join("")}`;
+};
+
+export const tracedMetal = (finish: MetalFinish): TracedDef => {
+  const d = METALS[finish];
+  return { color: d.color, roughness: d.roughness, metalness: d.metalness };
+};
+export const tracedGlass = (kind: GlassKind, tint?: string): TracedDef => ({
+  color: tint ? hexMix("#ffffff", tint, THIN_TINT) : "#ffffff",
+  roughness: 0,
+  metalness: 0,
+  transmission: 1,
+  ior: GLASSES[kind].ior,
+  thickness: 0,
+  // a coated watch crystal reflects weakly; bottle glass fully
+  specularIntensity: kind === "crystal" ? 0.35 : 1,
+  doubleSided: true,
+});
+export const tracedPlastic = (kind: PlasticKind, color?: string): TracedDef => {
+  const d = PLASTICS[kind];
+  return { color: color ?? d.color, roughness: d.roughness, metalness: d.metalness };
+};
+export const tracedMatte = (color: string): TracedDef => ({ color, roughness: MATTE.roughness, metalness: MATTE.metalness });
+/** Paper: the print is the colour (the caller's picture). */
+export const tracedPaper = (): TracedDef => ({ color: null, roughness: PAPER.roughness, metalness: PAPER.metalness, doubleSided: true });
+export const tracedFabric = (kind: FabricKind, color?: string): TracedDef => {
+  const d = FABRICS[kind];
+  return { color: color ?? d.color, roughness: d.roughness, metalness: d.metalness };
+};
+/** How deep a coloured stone must be for its colour to show fully, set units (a one-carat stone is about 0.1 across). */
+const GEM_TINT_DEPTH = 0.12;
+export const tracedGem = (gem: keyof typeof GEM_DEFS): TracedDef => {
+  const d = GEM_DEFS[gem];
+  const clear = d.color.toLowerCase() === "#ffffff";
+  return {
+    color: "#ffffff",
+    roughness: 0,
+    metalness: 0,
+    transmission: 1,
+    ior: d.ior, // the true index: the tracer has no 2.33 limit
+    thickness: 0.1,
+    attenuationColor: d.color,
+    attenuationDistance: clear ? Infinity : GEM_TINT_DEPTH,
+  };
+};
+/** A product made from a picture: the picture (or a plain colour) is the colour, the class sets the finish. */
+export const tracedPicture = (kind: keyof typeof PICTURE_SURFACES): TracedDef => {
+  const d: PictureSurfaceDef = PICTURE_SURFACES[kind];
+  const seeThrough = d.opacity !== undefined && d.opacity < 1;
+  return {
+    color: null,
+    roughness: d.roughness,
+    metalness: d.metalness,
+    ...(seeThrough ? { transmission: 1 - d.opacity!, ior: GLASSES.bottle.ior, thickness: 0 } : {}),
+    doubleSided: true,
+  };
+};
+/**
+ * Bounces a traced ray is followed for. A cut stone needs about 30 for light to find its way back
+ * out (with 10 a diamond traces black); everything else is settled by 10.
+ */
+export const TRACED_BOUNCES = { standard: 10, gem: 30 } as const;
+
+/**
+ * The set's own surfaces as the Render draws them. They mirror the numbers in `set.tsx` and
+ * `subject.tsx` (the set is not on the material library yet: ADR-003 §4), without bump or coat.
+ */
+export const TRACED_SET = {
+  /** The painted cyc: the colour is the document's backdrop colour. */
+  backdrop: { color: null, roughness: 0.92, metalness: 0, doubleSided: true },
+  cycTrim: { color: "#d8d6d0", roughness: 0.8, metalness: 0 },
+  turntable: tracedPlastic("acrylic"),
+  ball: { color: "#e2e2e7", roughness: 0.05, metalness: 1 },
+  cube: { color: "#d8c3a3", roughness: 0.42, metalness: 0 },
+  drum: { color: "#1c1c20", roughness: 0.3, metalness: 0.2 },
+  card: { color: "#050506", roughness: 0.9, metalness: 0 },
+  cardStand: { color: "#1b1b1f", roughness: 0.5, metalness: 0 },
+  cardBase: { color: "#18181b", roughness: 0.6, metalness: 0.4 },
+} satisfies Record<string, TracedDef>;
+
 /** Every class in the library, with the names of its entries. */
 export const MATERIAL_LIBRARY: Record<MaterialClass, string[]> = {
   glass: Object.keys(GLASSES),

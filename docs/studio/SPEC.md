@@ -74,6 +74,12 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/crew/fsm.ts`, `body.ts` | **[Phase 7]** The animation state machine (six states, timed crossfades); the footstep planner, two-bone IK for legs and the gripping arm, look-at |
 | `src/studio/crew/director.ts` | **[Phase 7]** The directed action "move a light": the command decided up front, the job's phases, Skip, conflicts, reduced motion, the place at rest |
 | `src/studio/crew/PhotographerModel.tsx`, `crew.test.ts` | **[Phase 7]** Drawing the photographer (on demand only) and its tests |
+| `src/studio/render/rules.ts`, `probe.ts` | **[Phase 8b]** The Render's label, sample target and cap, stop rule and tracer choice (plain, unit-tested); the one-off check of what the browser offers. In the main bundle; no tracer code |
+| `src/studio/render/plan.ts` | **[Phase 8b]** Scene document → what is traced: camera, one area light per softbox that is on, and the things on the set by role. Plain data, unit-tested |
+| `src/studio/render/tracedSet.ts`, `productParts.ts` | **[Phase 8b]** Builds the traced scene from the plan and nothing else; the product rebuilt from the live products' own geometry builders, with the material library's traced counterparts |
+| `src/studio/render/session.ts`, `pathtracer.d.ts` | **[Phase 8b]** One Render: WebGPU tracer first, WebGL fallback, the stop rule, Stop, and freeing everything when it ends |
+| `src/components/render/RenderDialog.tsx`, `src/studio/render/render.test.ts` | **[Phase 8b]** The dialog (lazy; with the four files above it is the Render's own chunk), and the Render's tests |
+| `src/studio/cycGeometry.ts` | **[Phase 8b]** The cyc's sweep and end caps as plain geometry, shared by the live backdrop and the Render |
 | `scripts/play-references.mjs` | **[Phase 6]** Dev only: renders the analyser's reference images and masks (with `next dev` running) |
 | `src/studio/products/picture/raster.ts`, `silhouette.ts`, `meshes.ts`, `files.ts` | Picture products as plain functions: cut-out tools, the analysis and rung suggestion, Revolve and Card meshes, file checks and the export zip. Unit-tested |
 | `src/studio/products/picture/pictureModel.ts`, `pictureGeometry.ts`, `PictureMesh.tsx`, `PictureEditor.tsx`, `exportProduct.ts` | Opening and storing pictures, the three.js geometry and texture, the product on the turntable, the editor, the export |
@@ -289,6 +295,34 @@ Respect rules: RULES.md §1.5a.
 - **Conflicts** (`store.onBeforeChange`): `applyPreset`, `moveLight` or a drag of the same light, undo, redo, replace or opening a share link → the job finishes first (as Skip). Taking a picture or walking in first person also finishes it.
 - **Reduced motion.** `localStorage["three-lab.studio.prefs.v1"] = { v: 1, reduceMotion }`, read strictly; the default comes from `prefers-reduced-motion`.
 - **Dev hook** (development only): `window.__crew` (move, skip, status, doc, reduced, body, path, stats).
+
+## 9d. Render: an optional path-traced still [built, Phase 8b; ADR-011]
+
+- **Where.** A "Render…" button on the capture bar, in Camera view only, in the sandbox and in a brief. Nothing of it is loaded until it is pressed.
+- **What it draws.** The set only, built from the scene document:
+
+| Role | Built from | Surface |
+| --- | --- | --- |
+| product | `subject` and the live products' own geometry builders; a user's model or picture from this device's store | The material library's traced counterparts |
+| turntable | `TURNTABLE_RADIUS`, `TURNTABLE_TOP` | Acrylic, no clear coat |
+| backdrop | `cycGeometry.ts` (sweep, two end caps, two trims) in `backdrop.color` | Matte paint, no grain |
+| prop (ball, cube, drum) | `SET_PROPS`, when `set.props` | `TRACED_SET` |
+| card (two) | `CARDS`, when `set.cards` | Black board on its stand |
+| softbox | Each light that is on: a rectangle or disc of `panelDims`, 6 cm in front of its position, facing (0, 0.85, 0), in its colour temperature and power | An area light (emitter only) |
+| fill | The mood's three fill panels as an environment, at the mood's intensity | |
+| behind everything | The mood's background colour | |
+
+  Never: the room, either flag, the photographer, the softboxes' bodies and stands, the shooting camera's model, the tether.
+- **Camera.** The shot's position and aim. Field of view: the viewfinder's share (0.78 of the height, less in a narrow window) of a 24 mm-high sensor behind the shot's lens. Focus at the product's near face (`focusDistance`). Lens opening `SET_SCALE × focal / f-number` millimetres, so the blur is the real lens's on the real product. Exposure 2^EV with ACES tone mapping, as the live view.
+- **Size.** Longer side 1,024 px: 819 × 1,024 (4:5), 1,024 × 1,024, 1,024 × 683 (3:2), 1,024 × 576 (16:9).
+- **Tracer.** WebGPU (`WebGPUPathTracer` in a `WebGPURenderer`) where the browser has a real WebGPU adapter; otherwise `WebGLPathTracer`, which needs WebGL 2 with `EXT_color_buffer_float`. Refused on software rendering, or when neither can start, with the reason on screen.
+- **Samples.** Target 128 per pixel; never above 256. Ends when the least-sampled pixel reaches the target (WebGPU: `maxSamples`; WebGL: checked after every tile). Also ends if the average reaches 256, or if the least-sampled pixel has not advanced for 45 s. Bounces: 10, or 30 with the ring.
+- **Dialog.** The picture forming; the label "Render (path traced, set only) · WebGPU|WebGL · N samples per pixel"; least-sampled count, average and elapsed time; Stop (keeps the picture so far); then Download PNG, Save to Journal, Close.
+- **File name.** `render-path-traced-set-only-<product>-<aspect>-<N>spp-<tracer>[-stopped].png`. From the Journal: `journal-render-path-traced-set-only-<N>spp-<tracer>-<date>.png`.
+- **Journal.** A record gains `render: { tracer, samples, target, stopped } | null`. A record with both `render` and `score` is refused on read. Records from before Phase 8b have no `render` and read as ordinary shots.
+- **Never scored.** No review; no attempt recorded in a brief.
+- **Memory and frames.** Its own canvas and renderer; freed when the Render ends. The turntable rests while the dialog is open. Figures in PRD-002 "Phase 8b results".
+- **Dev hook** (development only, inside the Render's chunk): `window.__render` (progress, result, error, plan, png) and `window.__renderOptions` (`target`, `longSide`, `order`).
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 

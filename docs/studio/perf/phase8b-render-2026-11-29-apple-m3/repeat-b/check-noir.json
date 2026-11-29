@@ -1,0 +1,341 @@
+{
+  "date": "2026-11-29T22:46:10.886Z",
+  "mood": "noir",
+  "loadStart": 5.7,
+  "runs": [
+    {
+      "product": "bottle",
+      "shot": "hero",
+      "loadBefore": 5.48,
+      "memBefore": {
+        "textureMB": 179.10071182250977,
+        "renderbufferMB": 37.564453125,
+        "drawingBufferMB_estimated": 17.578125,
+        "totalMB": 234.24328994750977,
+        "textures": 46,
+        "renderbuffers": 18,
+        "unknownFormats": 0,
+        "draws": 24015,
+        "framesWithDraws": 194,
+        "framesSeen": 455
+      },
+      "heapBeforeMB": 77,
+      "wallMs": 39720,
+      "result": {
+        "info": {
+          "tracer": "webgpu",
+          "samples": 128,
+          "target": 128,
+          "stopped": false
+        },
+        "counts": {
+          "min": 128,
+          "avg": 128,
+          "max": 128
+        },
+        "ended": "target",
+        "elapsedMs": 39009.5,
+        "firstPictureMs": 721.1000000014901,
+        "traceMs": 38288.39999999851,
+        "passedOver": [],
+        "gpu": "WebGPU apple metal-3",
+        "report": {
+          "objects": [
+            {
+              "role": "product",
+              "name": "product:bottle",
+              "meshes": 4,
+              "triangles": 7104,
+              "min": [
+                -0.4699999988079071,
+                0.08,
+                -0.4699999988079071
+              ],
+              "max": [
+                0.4699999988079071,
+                1.9079999494552613,
+                0.4779999852180481
+              ]
+            },
+            {
+              "role": "turntable",
+              "name": "turntable",
+              "meshes": 2,
+              "triangles": 480,
+              "min": [
+                -1.149999976158142,
+                8.940696724635266e-10,
+                -1.149999976158142
+              ],
+              "max": [
+                1.149999976158142,
+                0.08050000000000025,
+                1.149999976158142
+              ]
+            },
+            {
+              "role": "backdrop",
+              "name": "backdrop",
+              "meshes": 5,
+              "triangles": 188,
+              "min": [
+                -4.609999998658895,
+                0,
+                -3.0000000007450582
+              ],
+              "max": [
+                4.609999998658895,
+                7,
+                9
+              ]
+            },
+            {
+              "role": "prop",
+              "name": "prop:ball",
+              "meshes": 1,
+              "triangles": 8064,
+              "min": [
+                -2.8,
+                0,
+                -1.4
+              ],
+              "max": [
+                -1.7999999999999998,
+                1,
+                -0.4
+              ]
+            },
+            {
+              "role": "prop",
+              "name": "prop:cube",
+              "meshes": 1,
+              "triangles": 12,
+              "min": [
+                1.8224110826173123,
+                1.3113021835042815e-8,
+                -1.4775889173826875
+              ],
+              "max": [
+                2.9775889173826875,
+                0.8399999868869781,
+                -0.32241108261731255
+              ]
+            },
+            {
+              "role": "prop",
+              "name": "prop:drum",
+              "meshes": 1,
+              "triangles": 256,
+              "min": [
+                1.3399999856948852,
+                -1.19209286886246e-9,
+                1.1399999856948853
+              ],
+              "max": [
+                2.060000014305115,
+                0.5600000011920929,
+                1.8600000143051147
+              ]
+            }
+          ],
+          "lights": [
+            {
+              "id": "key",
+              "circular": false,
+              "width": 2,
+              "height": 1.5,
+              "position": [
+                -2.3605775250070473,
+                2.1778248578164643,
+                2.3605775250070473
+              ],
+              "facing": [
+                0.6570412498825455,
+                -0.36958570305893185,
+                -0.6570412498825454
+              ],
+              "intensity": 13,
+              "color": [
+                1,
+                0.8361273501729412,
+                0.7093433673085581
+              ]
+            },
+            {
+              "id": "fill",
+              "circular": false,
+              "width": 2.4,
+              "height": 1.7999999999999998,
+              "position": [
+                2.75773835649637,
+                1.1947172945620461,
+                2.75773835649637
+              ],
+              "facing": [
+                -0.704360725060499,
+                -0.08804509063256236,
+                -0.7043607250604991
+              ],
+              "intensity": 3,
+              "color": [
+                1,
+                0.922842719414901,
+                0.8455763698332801
+              ]
+            },
+            {
+              "id": "rim",
+              "circular": false,
+              "width": 0.5599999999999999,
+              "height": 1.8199999999999998,
+              "position": [
+                1.7663851397771262,
+                1.9785238393020528,
+                -2.3551801863695014
+              ],
+              "facing": [
+                -0.5602476703812298,
+                -0.3579360116324524,
+                0.7469968938416397
+              ],
+              "intensity": 7,
+              "color": [
+                1,
+                0.9920793408468109,
+                0.9563375706713277
+              ]
+            }
+          ],
+          "camera": {
+            "position": [
+              2.359072529839641,
+              1.2,
+              5.298563654327085
+            ],
+            "facing": [
+              -0.40599809415310056,
+              -0.06023525396366021,
+              -0.91188664960289
+            ],
+            "fovDeg": 21.20609881745829,
+            "aspect": 0.8,
+            "focusDistance": 5.360550748423077,
+            "apertureMm": 200
+          },
+          "meshes": 14,
+          "triangles": 16104,
+          "background": "#08080a",
+          "fillIntensity": 0.5
+        }
+      },
+      "plan": {
+        "keys": [
+          "width",
+          "height",
+          "camera",
+          "lights",
+          "objects",
+          "fill",
+          "background",
+          "exposure",
+          "bounces",
+          "samples"
+        ]
+      },
+      "loadDuring": 3.16,
+      "scriptsAfterRender": [
+        {
+          "n": "static/chunks/node_modules_1yl5j32-oasa-._.js",
+          "kb": 1
+        },
+        {
+          "n": "static/chunks/src_0mw6dc2q74_5t._.js",
+          "kb": 103
+        },
+        {
+          "n": "static/chunks/node_modules_three_examples_jsm_1c49oxht4waxb._.js",
+          "kb": 46
+        },
+        {
+          "n": "static/chunks/node_modules_three_build_three_tsl_16d8u0-gf5gqv.js",
+          "kb": 215
+        },
+        {
+          "n": "static/chunks/node_modules_three_build_three_webgpu_10ahwqjj4mdry.js",
+          "kb": 6
+        },
+        {
+          "n": "static/chunks/node_modules_three_build_three_webgpu_03ifktd4hfpji.js",
+          "kb": 268
+        },
+        {
+          "n": "static/chunks/node_modules_three_build_three_tsl_0w8pij13ifgww.js",
+          "kb": 1
+        },
+        {
+          "n": "static/chunks/node_modules_three_examples_jsm_postprocessing_Pass_1lul4gxc1lldy.js",
+          "kb": 2
+        },
+        {
+          "n": "static/chunks/node_modules_three-mesh-bvh_src_217lcszqyup73._.js",
+          "kb": 63
+        },
+        {
+          "n": "static/chunks/node_modules_three-gpu-pathtracer_src_1548kciz0srhz._.js",
+          "kb": 122
+        },
+        {
+          "n": "static/chunks/node_modules_three-gpu-pathtracer_src_objects_PhysicalCamera_1v0pspjas4p23.js",
+          "kb": 1
+        },
+        {
+          "n": "static/chunks/node_modules_three-gpu-pathtracer_src_objects_ShapedAreaLight_12p4qn7jv9pgx.js",
+          "kb": 1
+        }
+      ],
+      "heapDuringMB": 186,
+      "memAfter": {
+        "textureMB": 179.10071182250977,
+        "renderbufferMB": 37.564453125,
+        "drawingBufferMB_estimated": 17.578125,
+        "totalMB": 234.24328994750977,
+        "textures": 46,
+        "renderbuffers": 18,
+        "unknownFormats": 0,
+        "draws": 24423,
+        "framesWithDraws": 198,
+        "framesSeen": 2982
+      },
+      "heapAfterMB": 188,
+      "dialogGone": true,
+      "loadAfter": 3.16
+    }
+  ],
+  "info": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "three": "187",
+    "devicePixelRatio": 2,
+    "rendererPixelRatio": 1.5,
+    "drawingBuffer": [
+      1920,
+      1200
+    ],
+    "cssSize": [
+      1280,
+      800
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  },
+  "scriptsBeforeRender": 46,
+  "requestsWithBody": [],
+  "externalRequests": [],
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    ]
+  },
+  "loadEnd": 3.16
+}

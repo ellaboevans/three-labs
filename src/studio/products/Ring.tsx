@@ -17,7 +17,10 @@ import { brilliantCut } from "./gemGeometry";
 import { RING_MM as R } from "./shapes";
 
 const MM = SET_SCALE / 1000;
-const FINISH: Record<RingMetal, MetalFinish> = { gold: "goldPolished", platinum: "platinum", rose: "roseGold" };
+/** The band's finish per metal, and how the ring stands. Exported for the path-traced Render (render/productParts.ts). */
+export const RING_FINISH: Record<RingMetal, MetalFinish> = { gold: "goldPolished", platinum: "platinum", rose: "roseGold" };
+// turned so the band is seen at an angle, as rings are usually shot
+export const RING_PLACEMENT = { scale: MM, rotationY: -0.5 } as const;
 const UP = new Vector3(0, 1, 0);
 
 /** A round bar from a to b, tapering from r0 to r1. */
@@ -29,7 +32,7 @@ function bar(a: Vector3, b: Vector3, r0: number, r1: number) {
   return new CylinderGeometry(r1, r0, len, 10).applyQuaternion(q).translate(mid.x, mid.y, mid.z);
 }
 
-function buildMetal() {
+export function buildRingMetal() {
   const top = R.bandR * 2 + R.bandr * 2; // the band's highest point
   const parts: BufferGeometry[] = [
     // the band: a round wire, a little wider than it is thick, standing on its edge
@@ -54,7 +57,7 @@ function buildMetal() {
   return g;
 }
 
-function buildGem(gem: GemKind) {
+export function buildGem(gem: GemKind) {
   const cut = brilliantCut(R.gemR, GEM_DEFS[gem].fire);
   const make = (m: { positions: number[]; normals: number[]; colors?: number[] }) => {
     const g = new BufferGeometry();
@@ -68,7 +71,7 @@ function buildGem(gem: GemKind) {
 }
 
 export function Ring({ params }: { params: RingParams }) {
-  const metal = useMemo(() => buildMetal(), []);
+  const metal = useMemo(() => buildRingMetal(), []);
   const gem = useMemo(() => buildGem(params.gem), [params.gem]);
   useEffect(() => () => metal.dispose(), [metal]);
   useEffect(
@@ -79,10 +82,9 @@ export function Ring({ params }: { params: RingParams }) {
     [gem],
   );
   return (
-    // turned so the band is seen at an angle, as rings are usually shot
-    <group scale={MM} rotation={[0, -0.5, 0]}>
+    <group scale={RING_PLACEMENT.scale} rotation={[0, RING_PLACEMENT.rotationY, 0]}>
       <mesh geometry={metal} castShadow>
-        <Metal finish={FINISH[params.metal]} />
+        <Metal finish={RING_FINISH[params.metal]} />
       </mesh>
       <group position={[0, R.girdleY, 0]}>
         <mesh geometry={gem.fire} castShadow>

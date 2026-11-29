@@ -27,7 +27,8 @@ import { SET_SCALE, type WatchMetal, type WatchParams } from "./catalog";
 import { handAngles, strapMesh, strapPoint, WATCH_MM as W, WATCH_TIME } from "./shapes";
 
 const MM = SET_SCALE / 1000;
-const FINISH: Record<WatchMetal, { brushed: MetalFinish; polished: MetalFinish; hands: MetalFinish }> = {
+/** Which metal finish each part takes. Exported for the path-traced Render (render/productParts.ts). */
+export const WATCH_FINISH: Record<WatchMetal, { brushed: MetalFinish; polished: MetalFinish; hands: MetalFinish }> = {
   // hands and markers have a satin finish: a mirror finish goes black whenever it reflects the dark room
   steel: { brushed: "steel", polished: "steelPolished", hands: "steelSatin" },
   gold: { brushed: "gold", polished: "goldPolished", hands: "goldSatin" },
@@ -43,7 +44,8 @@ const merge = (parts: BufferGeometry[]) => {
   return g;
 };
 
-function buildWatch() {
+/** The watch's six geometries (millimetres) and how far to lift it onto its strap. Shared by the live watch and the Render. */
+export function buildWatch() {
   // case body (brushed) with its four lugs
   const body = lathe([[0.01, 0], [17, 0], [19.2, 1], [20, 2.8], [20, 7.6], [19.4, 8.8], [18.8, 9.2]], 96);
   // lugs slope down from the case toward the strap
@@ -111,6 +113,16 @@ function buildWatch() {
 const LABEL = { region: "label" } as const;
 const SEE_THROUGH = { seeThrough: true } as const;
 
+/** Where the parts sit: the whole watch scaled from millimetres, leaned back on its strap, the head in front of the loop. */
+export function watchPlacement(lift: number) {
+  return {
+    scale: MM,
+    // set back so the whole watch, strap and head together, is centred on the turntable
+    body: { position: [0, lift, -(W.caseT + 0.3) / 2] as [number, number, number], rotationX: -W.tilt },
+    headZ: W.loopB + W.strapT / 2,
+  };
+}
+
 export function Watch({ params }: { params: WatchParams }) {
   const g = useMemo(() => buildWatch(), []);
   useEffect(
@@ -119,12 +131,12 @@ export function Watch({ params }: { params: WatchParams }) {
     },
     [g],
   );
-  const f = FINISH[params.metal];
-  const headZ = W.loopB + W.strapT / 2;
+  const f = WATCH_FINISH[params.metal];
+  const at = watchPlacement(g.lift);
+  const headZ = at.headZ;
   return (
-    <group scale={MM}>
-      {/* set back so the whole watch, strap and head together, is centred on the turntable */}
-      <group position={[0, g.lift, -(W.caseT + 0.3) / 2]} rotation={[-W.tilt, 0, 0]}>
+    <group scale={at.scale}>
+      <group position={at.body.position} rotation={[at.body.rotationX, 0, 0]}>
         <mesh geometry={g.strap} castShadow>
           <Fabric kind="leather" color={params.strap} />
         </mesh>

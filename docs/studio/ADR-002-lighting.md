@@ -20,7 +20,7 @@ three.js offers: baked lightmaps (static, cheap, high quality), light probes (di
 3. **Reflections stay data-driven.** Keep the PMREM reflection map built from the real setup, but: lower resolution while dragging, full resolution on release, and add static room reflections from the baked room (windows visible on glass). *Built in Phase 1 (2026-11-28): 64 px while dragging or during a burst of changes, one full-size rebuild on release or after 250 ms of quiet (SPEC §7, ADR-009). Room reflections from a bake wait for the spike.*
 4. **Separate static from dynamic.** Anything that can move (lights, stands, flags, products) carries no baked shadow or light. Anything that cannot move can. Props are tagged `static` or `dynamic` in the scene document (ADR-004).
 5. **Fake bounce for the set.** A cheap "bounce card" approximation: a low-intensity coloured fill from the cyc direction, scaled by backdrop colour and live power. Revisit with probes if it looks wrong.
-6. **Optional Cinema render** (Phase 8): progressive path tracing for stills, using a library such as `three-gpu-pathtracer`. Not yet evaluated.
+6. **Optional Cinema render** (Phase 8): progressive path tracing for stills, using a library such as `three-gpu-pathtracer`. Not yet evaluated. *Built in Phase 8b (2026-11-29) as "Render": see ADR-011 (Proposed). It traces the set only. The baked room is not in it, because the path tracer reads no lightmaps; so it gives real soft shadows, refraction and depth of field on the set, and it still does not give the cyc-to-subject bounce of a whole traced room beyond what the traced cyc itself returns.*
 
 ## Procedural-only consequence (decided: no Blender for now)
 

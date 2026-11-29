@@ -14,6 +14,7 @@ import type { Brief } from "@/studio/play/briefs";
 import type { BriefRecord, Progress } from "@/studio/play/progress";
 import { finished, type TutorialState } from "@/studio/play/tutorial";
 import { exportName, type JournalEntry } from "@/studio/play/journal";
+import { RENDER_LABEL, renderCaption } from "@/studio/render/rules";
 
 const pill = "rounded-lg px-2.5 py-1.5 text-xs transition border border-white/10 text-white/75 hover:bg-white/10 disabled:opacity-40";
 const primary = "rounded-lg px-3 py-1.5 text-xs font-medium transition bg-white text-black hover:bg-white/90";
@@ -43,7 +44,7 @@ function Bar({ score }: { score: number }) {
 }
 
 /** A modal panel: focus goes in, Escape closes, focus comes back. */
-function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -362,8 +363,10 @@ export function JournalDialog({
             const date = Number.isNaN(when.getTime()) ? e.savedAt : when.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
             return (
               <li key={e.id} className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] p-2">
-                <Thumb blob={e.thumb} alt={e.score ? `Shot for ${e.score.briefTitle}, ${e.score.stars} of 5 stars` : "Sandbox shot"} />
-                <p className="text-[11px] text-white/75">{e.score ? e.score.briefTitle : "Sandbox"}</p>
+                <Thumb blob={e.thumb} alt={e.render ? renderCaption(e.render) : e.score ? `Shot for ${e.score.briefTitle}, ${e.score.stars} of 5 stars` : "Sandbox shot"} />
+                {/* a Render is labelled as one, and is never scored */}
+                <p className="text-[11px] text-white/75" title={e.render ? renderCaption(e.render) : undefined}>{e.render ? RENDER_LABEL : e.score ? e.score.briefTitle : "Sandbox"}</p>
+                {e.render ? <p className="text-[11px] text-white/50">{renderCaption(e.render).slice(RENDER_LABEL.length + 3)} · not scored</p> : null}
                 <p className="text-[11px] text-white/50">
                   {e.score ? (
                     <>

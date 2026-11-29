@@ -150,7 +150,7 @@ describe("Journal records", () => {
   const PNG = new Blob([Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13)], { type: "image/png" });
   const JPG = new Blob([Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0, 16)], { type: "image/jpeg" });
   const doc: StudioDoc = reduce(defaultDoc(), { type: "setProduct", id: "watch" });
-  const entry = (over: Partial<JournalEntry> = {}): JournalEntry => ({ id: "0123456789abcdef", savedAt: "2026-11-29T10:00:00.000Z", width: 960, height: 1200, png: PNG, thumb: JPG, doc, score: null, ...over });
+  const entry = (over: Partial<JournalEntry> = {}): JournalEntry => ({ id: "0123456789abcdef", savedAt: "2026-11-29T10:00:00.000Z", width: 960, height: 1200, png: PNG, thumb: JPG, doc, score: null, render: null, ...over });
   const brief = BRIEFS.find((b) => b.id === "catalogue")!;
   it("a stored shot reads back as it was stored, with or without a score", () => {
     const e = entry();

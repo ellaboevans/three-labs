@@ -82,6 +82,8 @@ Differences from the decision above, and why:
 
 ### Material library
 
+*Phase 8b (2026-11-29; Proposed with ADR-011): every class also has a traced counterpart in `materials.ts`, used only by the optional path-traced Render. Where the live material is a trick (the gem, glass, clear coat), the traced one is the physical surface, and the two pictures differ on purpose (ADR-011 §5). The gem's "Alternative not taken" below, a ray-traced stone, is what the Render now does, outside the live view.*
+
 `materials.ts` (numbers) and `materialsLib.tsx` (components) hold the seven classes: glass, metal, plastic, matte, paper, fabric, gem. The three presets and the turntable use only these. The room and props still carry their own materials; moving them over is room work. The material *picker* in §5 above is for products made from pictures (Phase 3); imports keep the materials they were made with.
 
 ## Phase 3 notes (2026-11-28): Card and Revolve as built

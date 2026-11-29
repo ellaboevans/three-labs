@@ -8,7 +8,8 @@ import { useAblations } from "../perf/bridge";
 import type { BottleParams } from "./catalog";
 import { bottleShape } from "./shapes";
 
-function labelTexture() {
+/** The label's print, drawn in code. Exported for the path-traced Render (render/productParts.ts), which draws the same label. */
+export function labelTexture() {
   const c = document.createElement("canvas");
   c.width = 2048;
   c.height = 1024;
@@ -55,6 +56,21 @@ const CAP: [number, number][] = [
 ];
 const lathe = (pts: [number, number][], segments: number) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), segments);
 
+/** The label wraps the front of the body: its radius, and the angle it covers. */
+export const LABEL_WRAP = { radius: 0.478, theta: 2.3 } as const;
+
+/** The bottle's geometry for a height and shoulder. Shared by the live bottle and the path-traced Render. */
+export function buildBottle(p: Pick<BottleParams, "heightCm" | "shoulder">) {
+  const shape = bottleShape(p);
+  // neck collar and cap share one metal, so they are one mesh
+  const cap = lathe(CAP, 96).translate(0, shape.capY, 0);
+  const collar = new TorusGeometry(0.158, 0.02, 14, 48).rotateX(Math.PI / 2).translate(0, shape.collarY, 0);
+  const metal = mergeGeometries([cap, collar], false)!;
+  cap.dispose();
+  collar.dispose();
+  return { shape, glass: lathe(shape.glass, 128), liquid: lathe(shape.liquid, 96), metal };
+}
+
 /**
  * The parametric bottle (PRD-005): height, shoulder, glass tint and liquid colour. Everything is
  * in set units; the pivot is the centre of the base. The label is the made-up "AURÉ" (RULES 10).
@@ -64,16 +80,7 @@ const lathe = (pts: [number, number][], segments: number) => new LatheGeometry(p
  */
 export function Bottle({ params, transmission: wanted = true }: { params: BottleParams; transmission?: boolean }) {
   const { heightCm, shoulder } = params;
-  const geo = useMemo(() => {
-    const shape = bottleShape({ heightCm, shoulder });
-    // neck collar and cap share one metal, so they are one mesh
-    const cap = lathe(CAP, 96).translate(0, shape.capY, 0);
-    const collar = new TorusGeometry(0.158, 0.02, 14, 48).rotateX(Math.PI / 2).translate(0, shape.collarY, 0);
-    const metal = mergeGeometries([cap, collar], false)!;
-    cap.dispose();
-    collar.dispose();
-    return { shape, glass: lathe(shape.glass, 128), liquid: lathe(shape.liquid, 96), metal };
-  }, [heightCm, shoulder]);
+  const geo = useMemo(() => buildBottle({ heightCm, shoulder }), [heightCm, shoulder]);
   useEffect(
     () => () => {
       geo.glass.dispose();
@@ -83,7 +90,7 @@ export function Bottle({ params, transmission: wanted = true }: { params: Bottle
     [geo],
   );
   const label = useMemo(() => labelTexture(), []);
-  const thetaLength = 2.3;
+  const thetaLength = LABEL_WRAP.theta;
   // The dev perf harness can also switch transmission off (it then becomes opaque, as in Phase 0).
   const ablated = useAblations().transmission;
   const mode = ablated ? "opaque" : wanted ? "refract" : "cheap";
@@ -98,7 +105,7 @@ export function Bottle({ params, transmission: wanted = true }: { params: Bottle
       </mesh>
       {/* label wraps the front only */}
       <mesh position={[0, geo.shape.labelY, 0]} castShadow userData={LABEL}>
-        <cylinderGeometry args={[0.478, 0.478, geo.shape.labelH, 96, 1, true, -thetaLength / 2, thetaLength]} />
+        <cylinderGeometry args={[LABEL_WRAP.radius, LABEL_WRAP.radius, geo.shape.labelH, 96, 1, true, -thetaLength / 2, thetaLength]} />
         <Paper map={label} />
       </mesh>
       <mesh geometry={geo.metal} castShadow>

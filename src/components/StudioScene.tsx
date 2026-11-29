@@ -84,6 +84,8 @@ import { addToJournal, deleteFromJournal, exportName, listJournal, productKeys, 
 import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
 import { Photographer, type MoveDir } from "@/studio/crew/director";
+import { probeRender, type LiveGl } from "@/studio/render/probe";
+import { RENDER_LABEL, type Availability, type RenderInfo } from "@/studio/render/rules";
 import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
 
 // First-person walking (PHASES "Phase 5"): loaded the first time the user walks, with Rapier.
@@ -97,6 +99,9 @@ const CaptureProbe = process.env.NODE_ENV === "development" ? lazy(() => import(
 // Dev-only: bakes the room's lightmaps (ADR-002). `npm run bake` drives it.
 const BakeProbe = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/bake/BakeProbe")) : null;
 const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/perf/PerfOverlay")) : null;
+// The path-traced Render (Phase 8b): its dialog, the traced set and both tracers are one lazy chunk,
+// fetched only when Render is pressed. The live view never loads or runs any of it.
+const RenderDialog = lazy(() => import("./render/RenderDialog"));
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
 RectAreaLightUniformsLib.init();
@@ -194,10 +199,12 @@ function StudioRig({
 interface CaptureBridge {
   redraw: () => Promise<void>;
   masks: (req: MaskRequest) => Masks;
+  /** What the live canvas draws with: read once, to decide whether a Render can be made here. */
+  glInfo: () => LiveGl;
 }
 
 function Stage({
-  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying,
+  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying, tracing,
   onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused,
 }: {
   doc: StudioDoc;
@@ -225,6 +232,8 @@ function Stage({
   /** The photographer (PRD-004, Phase 7), and whether they are carrying a light right now. */
   crew: Photographer;
   carrying: boolean;
+  /** The Render dialog is open: the turntable rests, so the live canvas is idle and the GPU is the tracer's. */
+  tracing: boolean;
 }) {
   const camMode = doc.camera.mode === "camera";
   const getState = useThree((s) => s.get);
@@ -239,6 +248,14 @@ function Stage({
       masks: (req) => {
         const st = getState();
         return renderMasks(st.gl, st.scene, st.camera, req);
+      },
+      glInfo: () => {
+        const gl = getState().gl.getContext();
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        return {
+          renderer: String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)),
+          floatTargets: typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext && !!gl.getExtension("EXT_color_buffer_float"),
+        };
       },
     };
     return () => {
@@ -362,7 +379,7 @@ function Stage({
       <Ceiling />
       <SetDressing lights={lights} />
       <Backdrop color={doc.backdrop.color} />
-      <Subject subject={subject} spin={subject.spin} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
+      <Subject subject={subject} spin={subject.spin && !tracing} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
       {/* a product the setup names but this device does not have (a shared link): shown as missing */}
       <MissingProduct subject={subject} importStatus={imported?.status ?? null} pictureStatus={pictured?.status ?? null} />
       {doc.set.props && <Props />}
@@ -534,6 +551,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [reviewing, setReviewing] = useState<ReviewState | null>(null);
   const [journal, setJournal] = useState<{ open: boolean; loading: boolean; entries: JournalEntry[]; skipped: number }>({ open: false, loading: false, entries: [], skipped: 0 });
   const [shotMsg, setShotMsg] = useState<string | null>(null);
+  // The path-traced Render (Phase 8b). `renderAvail` is null until Camera view is first opened.
+  const [renderAvail, setRenderAvail] = useState<Availability | null>(null);
+  const [rendering, setRendering] = useState<{ doc: StudioDoc; frameShare: number } | null>(null);
   /** Where the Studio-view camera starts when entering Studio view. */
   const [start, setStart] = useState<RoomView>(() => viewOf(doc.camera.view));
 
@@ -1045,10 +1065,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     });
   };
   /** Keep a shot in the Journal. Its id is its picture's content, so the same capture is kept once. */
-  const keepShot = async (png: Blob, thumb: Blob, width: number, height: number, docAt: StudioDoc, score: JournalScore | null) => {
+  const keepShot = async (png: Blob, thumb: Blob, width: number, height: number, docAt: StudioDoc, score: JournalScore | null, render: RenderInfo | null = null) => {
     const id = await contentKey(new Uint8Array(await png.arrayBuffer()));
     const { entries } = await listJournal();
-    return addToJournal({ savedAt: new Date().toISOString(), width, height, png, thumb, doc: docAt, score }, id, entries);
+    return addToJournal({ savedAt: new Date().toISOString(), width, height, png, thumb, doc: docAt, score, render }, id, entries);
   };
   const saveReview = async () => {
     const r = reviewing;
@@ -1070,6 +1090,40 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     if (!png || !thumb) return showShotMsg("That capture could not be kept. Capture again.");
     const res = await keepShot(png, thumb, g.out.width, g.out.height, store.get().history.present, null);
     showShotMsg(res.ok ? (res.duplicate ? "That shot is already in the Journal." : "Saved to the Journal.") : res.error);
+  };
+
+  /* ---------- the path-traced Render (Phase 8b) ---------- */
+  // Once, when Camera view is first opened: can a Render be made here, and with which tracer?
+  // Two questions to the browser; nothing is drawn and no tracer code is loaded.
+  useEffect(() => {
+    if (!camMode || renderAvail) return;
+    let live = true;
+    let tries = 0;
+    const ask = () => {
+      const gl = maskFn.current?.glInfo() ?? null;
+      // the canvas may not be up yet on a page that opens straight into Camera view
+      if (!gl && tries++ < 120) return void requestAnimationFrame(() => live && ask());
+      void probeRender(gl).then((a) => live && setRenderAvail(a));
+    };
+    ask();
+    return () => {
+      live = false;
+    };
+  }, [camMode, renderAvail]);
+  const openRender = () => {
+    if (!renderAvail?.ok) return;
+    // a light still in the photographer's hands: put it down first, so the Render matches the setup
+    if (crew.getStatus().pending) crew.skip();
+    setSweep(false);
+    setRendering({ doc: store.get().history.present, frameShare: size.h > 0 ? fh / size.h : 0.78 });
+  };
+  /** Keep a Render in the Journal: labelled as one, never scored. */
+  const keepRender = async (png: Blob, picture: HTMLCanvasElement, width: number, height: number, info: RenderInfo) => {
+    const at = rendering;
+    const thumb = await makeThumb(picture);
+    if (!at || !thumb) return "That picture could not be kept. Render again.";
+    const res = await keepShot(png, thumb, width, height, at.doc, null, info);
+    return res.ok ? (res.duplicate ? "That Render is already in the Journal." : "Saved to the Journal as a Render. It is not scored.") : res.error;
   };
 
   const openJournal = async () => {
@@ -1225,6 +1279,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           masksRef={maskFn}
           crew={crew}
           carrying={crewStatus.carrying}
+          tracing={rendering !== null}
         />
       </Canvas>
 
@@ -1763,7 +1818,14 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       </div>
 
       {camMode && (
-        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2">
+        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+          {/* why a Render cannot be made here, when it cannot: said plainly, not hidden */}
+          {renderAvail && !renderAvail.ok ? (
+            <p id="render-unavailable" role="note" className="max-w-[34rem] rounded-xl bg-black/65 px-3 py-1.5 text-center text-[11px] leading-snug text-amber-100/90 backdrop-blur">
+              {renderAvail.reason}
+            </p>
+          ) : null}
+          <div className="flex items-center gap-2">
           {brief ? (
             // a brief: the capture is reviewed (the review can download it or keep it in the Journal)
             <button
@@ -1792,6 +1854,18 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               </button>
             </>
           )}
+          {/* an optional, slower, path-traced still of the set. Never scored, in a brief or out of one. */}
+          <button
+            type="button"
+            onClick={openRender}
+            disabled={!renderAvail?.ok}
+            aria-describedby={renderAvail && !renderAvail.ok ? "render-unavailable" : undefined}
+            title={renderAvail?.ok ? `${RENDER_LABEL}. Slower than a capture; it is not scored.` : renderAvail ? renderAvail.reason : "Checking whether this browser can make a Render…"}
+            className="rounded-full border border-white/30 bg-black/60 px-4 py-3 text-sm text-white shadow-xl backdrop-blur transition hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            Render…
+          </button>
+          </div>
         </div>
       )}
       {shotMsg && (
@@ -1824,6 +1898,20 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onDownload={() => downloadBlob(reviewing.png, shotName())}
           onClose={closeReview}
         />
+      )}
+      {rendering && renderAvail?.ok && (
+        <Suspense fallback={null}>
+          <RenderDialog
+            doc={rendering.doc}
+            mood={room.mood}
+            order={renderAvail.order}
+            frameShare={rendering.frameShare}
+            product={product.name}
+            onDownload={downloadBlob}
+            onKeep={keepRender}
+            onClose={() => setRendering(null)}
+          />
+        </Suspense>
       )}
       {journal.open && (
         <JournalDialog

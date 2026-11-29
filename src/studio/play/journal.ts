@@ -9,6 +9,7 @@
 import { validateDoc, type StudioDoc } from "../doc";
 import { sniff } from "../products/picture/files";
 import { storeDelete, storeEntries, storePut } from "../products/localStore";
+import { RENDER_SAMPLES, type RenderInfo } from "../render/rules";
 import { METRIC_KEYS, type MetricKey, type Review } from "./analyse";
 
 export const JOURNAL_LIMITS = {
@@ -41,6 +42,11 @@ export interface JournalEntry {
   doc: StudioDoc;
   /** Null for a sandbox shot: it was never scored. */
   score: JournalScore | null;
+  /**
+   * Set when the picture is a path-traced Render (PHASES "Phase 8b"), not a capture of the live
+   * view: which tracer made it and how far it got. A Render is never scored, so `score` is null.
+   */
+  render: RenderInfo | null;
 }
 
 const ID = /^[0-9a-f]{16}$/;
@@ -72,6 +78,16 @@ function validScore(v: unknown): JournalScore | null | undefined {
   return { briefId: s.briefId as string, briefTitle: s.briefTitle as string, overall: s.overall as number, stars: s.stars as number, metrics };
 }
 
+/** A stored Render note, checked. Null: not a Render (records from before Phase 8b have none). Undefined: wrong. */
+function validRender(v: unknown): RenderInfo | null | undefined {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "object" || Array.isArray(v)) return undefined;
+  const r = v as Record<string, unknown>;
+  if (r.tracer !== "webgpu" && r.tracer !== "webgl") return undefined;
+  if (!int(r.samples, 0, RENDER_SAMPLES.cap) || !int(r.target, 1, RENDER_SAMPLES.cap) || typeof r.stopped !== "boolean") return undefined;
+  return { tracer: r.tracer, samples: r.samples as number, target: r.target as number, stopped: r.stopped };
+}
+
 /**
  * A stored record, checked. Null if anything about it is wrong; the pictures' contents are checked
  * separately (`checkPictures`), since reading a Blob is asynchronous.
@@ -94,11 +110,14 @@ export function validateEntry(key: unknown, raw: unknown): JournalEntry | null {
   if (!d.ok) return null;
   const score = validScore(r.score);
   if (score === undefined) return null;
-  return { id: key, savedAt: r.savedAt, width: r.width as number, height: r.height as number, png: r.png, thumb: r.thumb, doc: d.doc, score };
+  const render = validRender(r.render);
+  // a Render is never scored: a record claiming both is not one this studio wrote
+  if (render === undefined || (render && score)) return null;
+  return { id: key, savedAt: r.savedAt, width: r.width as number, height: r.height as number, png: r.png, thumb: r.thumb, doc: d.doc, score, render };
 }
 
 /** The stored form: the setup as JSON text, so the record holds only plain values and Blobs. */
-export const toRecord = (e: JournalEntry) => ({ v: 1, savedAt: e.savedAt, width: e.width, height: e.height, png: e.png, thumb: e.thumb, doc: JSON.stringify(e.doc), score: e.score });
+export const toRecord = (e: JournalEntry) => ({ v: 1, savedAt: e.savedAt, width: e.width, height: e.height, png: e.png, thumb: e.thumb, doc: JSON.stringify(e.doc), score: e.score, render: e.render });
 
 /** The pictures really are a PNG and a PNG or JPEG preview (their first bytes), before anything shows them. */
 export async function checkPictures(e: Pick<JournalEntry, "png" | "thumb">): Promise<boolean> {
@@ -151,7 +170,9 @@ export function productKeys(entries: JournalEntry[]): { imports: string[]; pictu
 }
 
 /** A file name for an exported shot: what it was and when, nothing personal. */
-export function exportName(e: Pick<JournalEntry, "savedAt" | "score">): string {
+export function exportName(e: Pick<JournalEntry, "savedAt" | "score" | "render">): string {
   const stamp = e.savedAt.slice(0, 19).replace(/[:T]/g, "-");
+  // a Render's file says so, like its label: it is never mistaken for a capture of the live view
+  if (e.render) return `journal-render-path-traced-set-only-${e.render.samples}spp-${e.render.tracer}-${stamp}.png`;
   return `journal-${e.score ? e.score.briefId : "sandbox"}-${stamp}.png`;
 }
