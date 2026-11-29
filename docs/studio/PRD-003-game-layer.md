@@ -1,6 +1,6 @@
 # PRD-003 — The game layer
 
-Status: Proposed · Depends on: ADR-004, PRD-002 · Related: PRD-004
+Status: Proposed · Depends on: ADR-004, PRD-002 · Related: PRD-004 · Briefs, the analyser and the Journal built in Phase 6 (2026-11-29, accepted); see "Built so far". Progression not built.
 
 ## Problem
 

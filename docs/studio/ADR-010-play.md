@@ -1,6 +1,6 @@
 # ADR-010 — Play: briefs, the frame analyser and the Studio Journal
 
-Status: **Proposed** (built in Phase 6, 2026-11-29; awaiting the owner's acceptance).
+Status: **Proposed** (built in Phase 6, 2026-11-29, accepted).
 
 ## Context
 
