@@ -385,7 +385,7 @@ Both parts, always:
 
 **Proposed Definition of Done**
 - [ ] **Licences read and recorded first.** `ASSETS.md` has a row for the depth model and for the runtime, each with source, author, licence, date, the exact file and its SHA-256, before either is installed (RULES 38, 39). The runtime's licence text has been read; today it has not.
-- [ ] **Spike, reported before the rest is built.** On this machine, with real GPU rendering: inference time and peak memory on WebGPU and on single-thread WASM, for each candidate model file; depth error against ground truth for the studio's own test renders; which one file ships. If no file gives a usable relief within the download cap, stop and say so.
+- [x] **Spike, reported before the rest is built.** **Reported, and approved by the owner 2026-11-29** (evidence: `perf/phase8b-spike-2026-11-29-apple-m3/`; the spike's own code was throwaway and is not kept). On this machine, with real GPU rendering: inference time and peak memory on WebGPU and on single-thread WASM, for each candidate model file; depth error against ground truth for the studio's own test renders; which one file ships. If no file gives a usable relief within the download cap, stop and say so.
 - [ ] **Opt-in download.** The first use shows what will be downloaded and its size, and asks. The total is at most 80 MB; the measured figure is shown in the UI and recorded in PRD-002. The files are served by the studio itself, checked against a pinned SHA-256 before use, and cached. Nothing loads on entry.
 - [ ] **Nothing leaves the device.** Browser network log: every request is a GET to the studio's own origin, none has a body, and none goes to a third party (no model hub, no CDN).
 - [ ] **Runs off the main thread.** Inference runs in a Web Worker with a progress indicator and a Cancel button. The longest main-thread task while it runs is at most 200 ms (measured).
@@ -404,12 +404,26 @@ Both parts, always:
 
 **Approved by the owner 2026-11-29.** Order set by the owner: (1) housekeeping, (2) licences into `ASSETS.md` before installing, (3) the spike, then **stop and report**; (4) the rest is built only after the owner approves the spike result. Not to do: touch 8a; change the live view's cost when Render is never pressed; put either flag or the room in the Render; score a Render; claim a number from software GL. Machine load is reported with every run.
 
+**Spike approved by the owner 2026-11-29** (evidence: `perf/phase8b-spike-2026-11-29-apple-m3/`), with these decisions for the build. They are recorded in full in ADR-011 (Proposed).
+
+| Topic | The owner's decision |
+| --- | --- |
+| Tracer | **WebGPU first, with the WebGL tracer as the fallback where WebGPU is missing.** Both are real path traces; the label says which one made the picture. |
+| Refusal | Refuse **only** on software GL, or when neither tracer can start, and say why. No fake fallback. |
+| Target | **128 samples per pixel** is the standard still, with a **hard cap of 256** so it always ends. |
+| Controls | Progress (samples, elapsed time), a Stop button at any time, and the picture so far is kept if stopped. |
+| Noise | The WebGPU tracer leaves its slowest pixels at about half the average. So **stop on the least-sampled pixel reaching the target, not on the average**, and report how long that takes on the M3 for bottle, watch and ring. |
+| The build | Lazy-loaded. A "Render" button in Camera view only. The traced set is built from the scene document: the set only, no room, no flags, no photographer. Labelled "Render (path traced, set only)" in the UI, the file name and the Journal. Never scored. |
+| The spike hook | Out of the main path once its job is done; anything kept is clearly development-only. |
+| Not to do | Touch 8a (Relief). Change the live view's cost. Claim a number from software GL. Use a tracer never verified to run. Commit. |
+| Reporting | Machine load with every run. Item by item: done and verified, done but not verified, not done; with numbers, screenshots and what was not checked, including Daylight and Cinema. |
+
 **Definition of Done**
 - [x] **Licences recorded first.** `ASSETS.md` has rows for the path tracer and each package it brings in, with exact pinned versions, before installing (RULES 38, 39). **Done 2026-11-29, before installing.**
   - Three packages, each MIT, each licence read in full from the file inside the npm tarball, each tarball checked against the registry's hash: `three-gpu-pathtracer` 0.0.28, `three-mesh-bvh` 0.9.17, `xatlas-web` 0.1.0 (a required peer that is never used).
   - Code inside them under other credits is listed in `ASSETS.md`: a BSD 2-Clause denoise shader and an MPL-2.0-derived helper (neither reached by either tracer), an MIT sampler, and **three shader snippets that cite Shadertoy pages whose own terms could not be read** (the site refused the request). That last point is not established and matters only for commercial use.
   - npm refused to install all three at once (the tracer needs `three-mesh-bvh` ≥ 0.9.17; drei already had 0.8.3 in the top-level slot). Installed in two steps without `--force`; drei keeps its own 0.8.3.
-- [ ] **Spike, reported before the rest is built.** On this machine, with real GPU rendering, for bottle, watch and ring at the hero shot: time to first picture (including shader compilation), samples per second, time to a clean picture, peak GPU memory, and whether the three products look right. It also settles which of the library's two tracers is used (the WebGL one is deprecated; the WebGPU one is marked not yet stable). If neither gives a clean still in a time the owner accepts, stop and say so.
+- [x] **Spike, reported before the rest is built.** **Reported, and approved by the owner 2026-11-29** (evidence: `perf/phase8b-spike-2026-11-29-apple-m3/`; the spike's own code was throwaway and is not kept). On this machine, with real GPU rendering, for bottle, watch and ring at the hero shot: time to first picture (including shader compilation), samples per second, time to a clean picture, peak GPU memory, and whether the three products look right. It also settles which of the library's two tracers is used (the WebGL one is deprecated; the WebGPU one is marked not yet stable). If neither gives a clean still in a time the owner accepts, stop and say so.
 - [ ] **Opt-in and lazy.** Nothing of the tracer is downloaded or run until "Render" is pressed. The added download is at most 1 MB of code and no model; the measured size is recorded.
 - [ ] **The live view is untouched.** With Render never pressed: draw calls, triangles, memory and frame times are unchanged from Phase 7 (counters exact).
 - [ ] **What is traced, stated.** The set only: product, turntable, backdrop, softboxes as real emitters, black cards and props, lit also by the mood's fill. The room, both flags and the photographer are not in it, and the label says so.

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Evidence kept with the docs (measurement scripts and their output), not source.
+    "docs/studio/perf/**",
   ]),
 ]);
 

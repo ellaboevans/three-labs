@@ -1,0 +1,259 @@
+{
+  "date": "2026-11-29T20:04:24.622Z",
+  "tracer": "webgl",
+  "height": 600,
+  "until": 64,
+  "maxMs": 150000,
+  "loadStart": "1.74",
+  "products": {
+    "bottle": {
+      "loadBefore": "1.60",
+      "heapBeforeMB": 61,
+      "prepare": {
+        "importMs": 10.900000000372529,
+        "tracer": "webgl",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+        "width": 480,
+        "height": 600,
+        "bounces": 10,
+        "scene": {
+          "meshes": 14,
+          "triangles": 16104,
+          "lights": 3,
+          "product": "bottle",
+          "skipped": [],
+          "fovDeg": 21.20609881745829,
+          "focusDist": 5.360550748423077,
+          "apertureMm": 200,
+          "materials": [
+            "CylinderGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "CircleGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "LatheGeometry MeshPhysicalMaterial#8a3b0c -> #8a3b0c r0.1 m0",
+            "LatheGeometry MeshPhysicalMaterial#ffffff -> #f4faf9 r0 m0 t1 ior1.5 thick0",
+            "CylinderGeometry MeshStandardMaterial#ffffff -> #ffffff r0.72 m0 map",
+            "BufferGeometry MeshStandardMaterial#c9a45c -> #c9a45c r0.2 m1",
+            "BufferGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0"
+          ]
+        },
+        "ms": {
+          "buildSet": 4.7000000001862645,
+          "tracerSetup": 170.09999999962747,
+          "firstSample": 232.70000000018626,
+          "firstPicture": 407.5
+        },
+        "firstSampleSteps": 39,
+        "compileWaits": 0,
+        "samples": 1
+      },
+      "prepareWallMs": 419,
+      "runs": [
+        {
+          "samples": 8,
+          "minSamples": 8,
+          "from": 1,
+          "steps": 28,
+          "ms": 814.0999999996275,
+          "totalTraceMs": 1046.7999999998137,
+          "samplesPerSecond": 8.598452278593788,
+          "loadAfter": "1.63"
+        },
+        {
+          "samples": 64,
+          "minSamples": 64,
+          "from": 8,
+          "steps": 224,
+          "ms": 7724.200000000186,
+          "totalTraceMs": 8771,
+          "samplesPerSecond": 7.249941741539402,
+          "loadAfter": "1.58"
+        }
+      ],
+      "heapAfterMB": 63,
+      "heapAfterDisposeMB": 63,
+      "loadAfter": "1.58"
+    },
+    "watch": {
+      "loadBefore": "1.58",
+      "heapBeforeMB": 69,
+      "prepare": {
+        "importMs": 0.09999999962747097,
+        "tracer": "webgl",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+        "width": 480,
+        "height": 600,
+        "bounces": 10,
+        "scene": {
+          "meshes": 16,
+          "triangles": 14468,
+          "lights": 3,
+          "product": "watch",
+          "skipped": [],
+          "fovDeg": 21.20609881745829,
+          "focusDist": 4.097328587724503,
+          "apertureMm": 200,
+          "materials": [
+            "CylinderGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "CircleGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "BufferGeometry MeshStandardMaterial#3b2a20 -> #3b2a20 r0.62 m0",
+            "BufferGeometry MeshStandardMaterial#b9bdc3 -> #b9bdc3 r0.34 m1",
+            "BufferGeometry MeshStandardMaterial#d4d7dc -> #d4d7dc r0.07 m1",
+            "CircleGeometry MeshStandardMaterial#16324a -> #16324a r0.55 m0.15",
+            "BufferGeometry MeshStandardMaterial#e3e5e8 -> #e3e5e8 r0.45 m0.85",
+            "CircleGeometry MeshPhysicalMaterial#000000 -> #ffffff r0 m0 t1 ior1.77 thick0",
+            "BufferGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0"
+          ]
+        },
+        "ms": {
+          "buildSet": 4.599999999627471,
+          "tracerSetup": 149.80000000074506,
+          "firstSample": 179,
+          "firstPicture": 333.40000000037253
+        },
+        "firstSampleSteps": 6,
+        "compileWaits": 0,
+        "samples": 1
+      },
+      "prepareWallMs": 335,
+      "runs": [
+        {
+          "samples": 8,
+          "minSamples": 8,
+          "from": 1,
+          "steps": 28,
+          "ms": 646.6999999992549,
+          "totalTraceMs": 825.6999999992549,
+          "samplesPerSecond": 10.824184320408326,
+          "loadAfter": "1.54"
+        },
+        {
+          "samples": 64,
+          "minSamples": 64,
+          "from": 8,
+          "steps": 224,
+          "ms": 5216.300000000745,
+          "totalTraceMs": 6042,
+          "samplesPerSecond": 10.735578858576385,
+          "loadAfter": "1.65"
+        }
+      ],
+      "heapAfterMB": 78,
+      "heapAfterDisposeMB": 78,
+      "loadAfter": "1.65"
+    },
+    "ring": {
+      "loadBefore": "1.65",
+      "heapBeforeMB": 75,
+      "prepare": {
+        "importMs": 0,
+        "tracer": "webgl",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+        "width": 480,
+        "height": 600,
+        "bounces": 10,
+        "scene": {
+          "meshes": 12,
+          "triangles": 16934,
+          "lights": 3,
+          "product": "ring",
+          "skipped": [
+            "BufferGeometry"
+          ],
+          "fovDeg": 21.20609881745829,
+          "focusDist": 1.6300423117430622,
+          "apertureMm": 200,
+          "materials": [
+            "CylinderGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "CircleGeometry MeshPhysicalMaterial#0a0a0c -> #0a0a0c r0.08 m0",
+            "BufferGeometry MeshStandardMaterial#d3ad62 -> #d3ad62 r0.07 m1",
+            "BufferGeometry MeshPhysicalMaterial#000000 -> #ffffff r0 m0 t1 ior2.42 thick0.1",
+            "BufferGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0",
+            "ShapeGeometry MeshStandardMaterial#3a3a40 -> #3a3a40 r0.92 m0",
+            "BoxGeometry MeshStandardMaterial#d8d6d0 -> #d8d6d0 r0.8 m0"
+          ]
+        },
+        "ms": {
+          "buildSet": 9.599999999627471,
+          "tracerSetup": 136.7000000011176,
+          "firstSample": 190,
+          "firstPicture": 336.30000000074506
+        },
+        "firstSampleSteps": 5,
+        "compileWaits": 0,
+        "samples": 1
+      },
+      "prepareWallMs": 337,
+      "runs": [
+        {
+          "samples": 8,
+          "minSamples": 8,
+          "from": 1,
+          "steps": 28,
+          "ms": 708.0999999996275,
+          "totalTraceMs": 898.0999999996275,
+          "samplesPerSecond": 9.88560937721181,
+          "loadAfter": "1.65"
+        },
+        {
+          "samples": 64,
+          "minSamples": 64,
+          "from": 8,
+          "steps": 224,
+          "ms": 6401.199999999255,
+          "totalTraceMs": 7299.299999998882,
+          "samplesPerSecond": 8.748359682560539,
+          "loadAfter": "1.95"
+        }
+      ],
+      "heapAfterMB": 86,
+      "heapAfterDisposeMB": 86,
+      "loadAfter": "1.95"
+    }
+  },
+  "info": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "three": "187",
+    "devicePixelRatio": 2,
+    "rendererPixelRatio": 1.5,
+    "drawingBuffer": [
+      1920,
+      1200
+    ],
+    "cssSize": [
+      1280,
+      800
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "WebGLPathTracer: This class has been deprecated and will be removed in a future release. Use \"WebGPUPathTracer\" instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead.",
+      "THREE.MeshPhysicalMaterial: The \"iridescenceThicknessRange\" property has been replaced by \"iridescenceThicknessMinimum\" and \"iridescenceThicknessMaximum\".",
+      "WebGLPathTracer: This class has been deprecated and will be removed in a future release. Use \"WebGPUPathTracer\" instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead.",
+      "WebGLPathTracer: This class has been deprecated and will be removed in a future release. Use \"WebGPUPathTracer\" instead.",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead.",
+      "MeshBVH: \"maxLeafTris\" option has been deprecated. Use \"targetLeafSize\", instead."
+    ]
+  },
+  "loadEnd": "1.95"
+}
