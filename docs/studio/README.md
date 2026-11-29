@@ -33,6 +33,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Quality (2026-11-28) | **Low / Medium / High / Cinema tiers with Auto (the default)**; heavy effects in Camera view only | ADR-009. Studio view looks slightly different from before (glass, no bloom); Camera view at High is unchanged |
 | Saving (2026-11-28) | **Setups save on this device automatically**, with undo and redo | ADR-004, SPEC §5. No file export yet |
 | Sharing (2026-11-29) | **Share links carry the setup in the address's fragment**, never pictures or models; read strictly; nothing is uploaded | ADR-004 "Share links as built", SPEC §5. Built in Phase 5, accepted |
+| Performance and framing pass (2026-11-29) | **Wide view reframed to show the whole Ghana flag** (it no longer shows the sign or the US flag); **depth of field's background blur at half size on Medium and Low**; Camera view at Medium measured on a quiet machine | ADR-007 "Wide view reframed", ADR-009 "Performance pass", PRD-002 "Performance and framing pass". Built, awaiting acceptance |
 | Walking (2026-11-29) | **First-person walk with a Rapier capsule** against upright collision proxies built from the props' own placements | ADR-005 "Item 7 as built", SPEC §6. Built in Phase 5, accepted |
 | Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question. Phase 1 (Fast and foundations) built, awaiting acceptance; Medium's frame rate is not verified on a quiet machine.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
@@ -46,7 +47,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Props | All procedural boxes and cylinders: C-stands, V-flats, cases, tether desk, lounge, paper rolls |
 | Camera | Studio view (orbit, named views, auto tour) and Camera view (6 shots, DOF, viewfinder, PNG capture) |
 | Verified | Types, lint, unit tests, zero console errors, screenshots. **Phase 0 (2026-11-28):** real-GPU frame time, draw calls and triangles on one machine (Apple M3 MacBook). **Phase 1 (2026-11-28):** before/after draw calls, triangles and GPU memory (allocation ledger), idle rate, reflection rebuilds, Auto log, save/load |
-| **Not** verified | Any other machine (integrated-GPU Windows laptop, discrete-GPU desktop), load time, **Phase 1 frame rates on a quiet machine** (the GPU was shared with other work throughout) |
+| **Not** verified | Any other machine (integrated-GPU Windows laptop, discrete-GPU desktop), load time, Low and High tiers' frame rates. *(Medium on a quiet machine was measured on 2026-11-29: PRD-002 "Performance and framing pass".)* |
 
 Measured on the M3 MacBook at 2560 × 1600 (full numbers in PRD-002 "Baseline"):
 

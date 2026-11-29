@@ -91,11 +91,38 @@ export interface RoomView {
   target: Vec3;
 }
 
+/** The Studio-view camera's vertical field of view, degrees. (Walking widens it; the shooting camera has its own lens.) */
+export const STUDIO_FOV = 45;
+
 export const VIEWS: RoomView[] = [
-  { key: "wide", label: "Wide", pos: [-8.6, 3.5, 11.6], target: [1.0, 1.4, 0.2] },
+  // Wide: from the front of the room, a little right of centre, looking across the set to the back-left
+  // corner, so the whole Ghana flag is in frame and clear of the control panel (ADR-007; flag.test.ts
+  // checks it). Reframed 2026-11-29: from the old place by the windows only the flag's edge showed.
+  { key: "wide", label: "Wide", pos: [1.25, 3.3, 12.3], target: [-3.5, 1.25, 1.6] },
   { key: "set", label: "Set", pos: [4.4, 5.6, 7.8], target: [0, 0.85, 0] },
   { key: "tether", label: "Tether", pos: [2.4, 1.8, 7.2], target: [6.9, 0.9, 3.8] },
   { key: "plan", label: "Plan", pos: [0.01, 15.5, 5.2], target: [0, 0, 4.6] },
 ];
+
+/**
+ * Where a point in the room lands in a Studio view's picture: x and y from -1 (left, bottom) to 1
+ * (right, top), and its depth in front of the camera (negative: behind it). `aspect` is the
+ * picture's width over its height. Plain maths, matching the camera three.js builds from the same
+ * position, target and field of view, so framing can be unit-tested.
+ */
+export function viewPoint(view: Pick<RoomView, "pos" | "target">, p: Vec3, aspect: number, fov = STUDIO_FOV): { x: number; y: number; depth: number } {
+  const f = [view.target[0] - view.pos[0], view.target[1] - view.pos[1], view.target[2] - view.pos[2]];
+  const fl = Math.hypot(f[0], f[1], f[2]) || 1;
+  f[0] /= fl; f[1] /= fl; f[2] /= fl;
+  // right = forward × up (0, 1, 0); up' = right × forward
+  let r = [-f[2], 0, f[0]];
+  const rl = Math.hypot(r[0], r[2]) || 1;
+  r = [r[0] / rl, 0, r[2] / rl];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const d = [p[0] - view.pos[0], p[1] - view.pos[1], p[2] - view.pos[2]];
+  const depth = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+  const t = Math.tan((fov * Math.PI) / 360);
+  return { x: (d[0] * r[0] + d[2] * r[2]) / depth / (t * aspect), y: (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / depth / t, depth };
+}
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

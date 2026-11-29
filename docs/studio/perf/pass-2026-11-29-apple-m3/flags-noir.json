@@ -1,0 +1,835 @@
+{
+  "mood": "noir",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "rows": [
+    {
+      "flag": "ghana",
+      "preset": "rembrandt",
+      "red": {
+        "rgb": [
+          168,
+          0,
+          11
+        ],
+        "hue": 356,
+        "lum": 0.084,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          205,
+          168,
+          31
+        ],
+        "hue": 47,
+        "lum": 0.412,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          53,
+          17
+        ],
+        "hue": 139,
+        "lum": 0.026,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.01,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          170,
+          0,
+          12
+        ],
+        "hue": 356,
+        "lum": 0.087,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          52,
+          17
+        ],
+        "hue": 140,
+        "lum": 0.025,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          116,
+          68,
+          16
+        ],
+        "hue": 31,
+        "lum": 0.149,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "ghana",
+      "preset": "stripedge",
+      "red": {
+        "rgb": [
+          167,
+          0,
+          11
+        ],
+        "hue": 356,
+        "lum": 0.084,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          205,
+          168,
+          31
+        ],
+        "hue": 47,
+        "lum": 0.411,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          53,
+          17
+        ],
+        "hue": 139,
+        "lum": 0.027,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.01,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          170,
+          0,
+          11
+        ],
+        "hue": 356,
+        "lum": 0.087,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          52,
+          16
+        ],
+        "hue": 138,
+        "lum": 0.025,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          116,
+          68,
+          16
+        ],
+        "hue": 31,
+        "lum": 0.149,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "ghana",
+      "preset": "butterfly",
+      "red": {
+        "rgb": [
+          172,
+          0,
+          12
+        ],
+        "hue": 356,
+        "lum": 0.089,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          207,
+          171,
+          34
+        ],
+        "hue": 48,
+        "lum": 0.427,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          58,
+          19
+        ],
+        "hue": 140,
+        "lum": 0.031,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.011,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          175,
+          0,
+          13
+        ],
+        "hue": 356,
+        "lum": 0.092,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          56,
+          19
+        ],
+        "hue": 140,
+        "lum": 0.029,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          119,
+          71,
+          19
+        ],
+        "hue": 31,
+        "lum": 0.16,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "ghana",
+      "preset": "clamshell",
+      "red": {
+        "rgb": [
+          173,
+          0,
+          13
+        ],
+        "hue": 355,
+        "lum": 0.09,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          208,
+          172,
+          35
+        ],
+        "hue": 48,
+        "lum": 0.429,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          58,
+          20
+        ],
+        "hue": 141,
+        "lum": 0.031,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.011,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          175,
+          0,
+          13
+        ],
+        "hue": 356,
+        "lum": 0.093,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          57,
+          19
+        ],
+        "hue": 140,
+        "lum": 0.03,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          120,
+          71,
+          19
+        ],
+        "hue": 31,
+        "lum": 0.162,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "ghana",
+      "preset": "highkey",
+      "red": {
+        "rgb": [
+          171,
+          0,
+          12
+        ],
+        "hue": 356,
+        "lum": 0.088,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          207,
+          171,
+          33
+        ],
+        "hue": 48,
+        "lum": 0.424,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          56,
+          19
+        ],
+        "hue": 140,
+        "lum": 0.029,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.011,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          174,
+          0,
+          13
+        ],
+        "hue": 356,
+        "lum": 0.091,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          55,
+          18
+        ],
+        "hue": 140,
+        "lum": 0.028,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          118,
+          70,
+          18
+        ],
+        "hue": 31,
+        "lum": 0.157,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "ghana",
+      "preset": "rimlit",
+      "red": {
+        "rgb": [
+          167,
+          0,
+          11
+        ],
+        "hue": 356,
+        "lum": 0.083,
+        "clipped": 0
+      },
+      "gold": {
+        "rgb": [
+          205,
+          168,
+          30
+        ],
+        "hue": 47,
+        "lum": 0.409,
+        "clipped": 0
+      },
+      "green": {
+        "rgb": [
+          0,
+          53,
+          17
+        ],
+        "hue": 139,
+        "lum": 0.026,
+        "clipped": 0
+      },
+      "star": {
+        "rgb": [
+          6,
+          5,
+          1
+        ],
+        "hue": 48,
+        "lum": 0.01,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          170,
+          0,
+          11
+        ],
+        "hue": 356,
+        "lum": 0.086,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          0,
+          51,
+          16
+        ],
+        "hue": 139,
+        "lum": 0.024,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          115,
+          67,
+          15
+        ],
+        "hue": 31,
+        "lum": 0.147,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "rembrandt",
+      "redStripe": {
+        "rgb": [
+          222,
+          2,
+          57
+        ],
+        "hue": 345,
+        "lum": 0.159,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          237,
+          232,
+          224
+        ],
+        "hue": 37,
+        "lum": 0.808,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          54,
+          81
+        ],
+        "hue": 218,
+        "lum": 0.106,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          228,
+          89,
+          120
+        ],
+        "hue": 347,
+        "lum": 0.401,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          200,
+          77,
+          100
+        ],
+        "hue": 349,
+        "lum": 0.315,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          178,
+          99,
+          121
+        ],
+        "hue": 343,
+        "lum": 0.365,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "stripedge",
+      "redStripe": {
+        "rgb": [
+          222,
+          1,
+          57
+        ],
+        "hue": 345,
+        "lum": 0.159,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          237,
+          231,
+          224
+        ],
+        "hue": 32,
+        "lum": 0.807,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          53,
+          80
+        ],
+        "hue": 219,
+        "lum": 0.106,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          228,
+          89,
+          120
+        ],
+        "hue": 347,
+        "lum": 0.4,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          199,
+          77,
+          100
+        ],
+        "hue": 349,
+        "lum": 0.313,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          178,
+          99,
+          120
+        ],
+        "hue": 344,
+        "lum": 0.363,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "butterfly",
+      "redStripe": {
+        "rgb": [
+          221,
+          0,
+          56
+        ],
+        "hue": 345,
+        "lum": 0.157,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          236,
+          231,
+          223
+        ],
+        "hue": 37,
+        "lum": 0.804,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          53,
+          80
+        ],
+        "hue": 219,
+        "lum": 0.105,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          227,
+          88,
+          119
+        ],
+        "hue": 347,
+        "lum": 0.397,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          198,
+          76,
+          99
+        ],
+        "hue": 349,
+        "lum": 0.311,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          177,
+          98,
+          120
+        ],
+        "hue": 343,
+        "lum": 0.361,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "clamshell",
+      "redStripe": {
+        "rgb": [
+          221,
+          0,
+          56
+        ],
+        "hue": 345,
+        "lum": 0.157,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          236,
+          231,
+          224
+        ],
+        "hue": 35,
+        "lum": 0.805,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          53,
+          80
+        ],
+        "hue": 219,
+        "lum": 0.105,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          227,
+          88,
+          119
+        ],
+        "hue": 347,
+        "lum": 0.398,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          199,
+          76,
+          99
+        ],
+        "hue": 349,
+        "lum": 0.312,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          178,
+          98,
+          120
+        ],
+        "hue": 344,
+        "lum": 0.362,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "highkey",
+      "redStripe": {
+        "rgb": [
+          223,
+          2,
+          58
+        ],
+        "hue": 345,
+        "lum": 0.16,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          237,
+          232,
+          224
+        ],
+        "hue": 37,
+        "lum": 0.809,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          54,
+          81
+        ],
+        "hue": 218,
+        "lum": 0.107,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          228,
+          89,
+          121
+        ],
+        "hue": 346,
+        "lum": 0.402,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          200,
+          77,
+          101
+        ],
+        "hue": 348,
+        "lum": 0.316,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          179,
+          99,
+          121
+        ],
+        "hue": 344,
+        "lum": 0.366,
+        "clipped": 0
+      }
+    },
+    {
+      "flag": "us",
+      "preset": "rimlit",
+      "redStripe": {
+        "rgb": [
+          222,
+          1,
+          57
+        ],
+        "hue": 345,
+        "lum": 0.158,
+        "clipped": 0
+      },
+      "whiteStripe": {
+        "rgb": [
+          237,
+          231,
+          224
+        ],
+        "hue": 32,
+        "lum": 0.806,
+        "clipped": 0
+      },
+      "union": {
+        "rgb": [
+          38,
+          53,
+          80
+        ],
+        "hue": 219,
+        "lum": 0.105,
+        "clipped": 0
+      },
+      "top": {
+        "rgb": [
+          228,
+          88,
+          120
+        ],
+        "hue": 346,
+        "lum": 0.399,
+        "clipped": 0
+      },
+      "bottom": {
+        "rgb": [
+          198,
+          76,
+          99
+        ],
+        "hue": 349,
+        "lum": 0.311,
+        "clipped": 0
+      },
+      "whole": {
+        "rgb": [
+          178,
+          98,
+          120
+        ],
+        "hue": 344,
+        "lum": 0.362,
+        "clipped": 0
+      }
+    }
+  ],
+  "console": []
+}

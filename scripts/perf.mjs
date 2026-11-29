@@ -44,6 +44,9 @@
  *                      The shooting camera is framed for it (studio versions without products ignore it)
  *   --mood <m>         the room for every run: noir (default) | daylight. The harness cannot click the
  *                      entry screen, so it asks the development build for a mood directly
+ *   --with <keys>      switches applied to every run, comma separated (the harness's ablation keys). For
+ *                      comparing two variants in the vsync pass, alternated in one session: for example
+ *                      --with dofFull draws depth of field as it was before the 2026-11-29 performance pass
  *   --label <name>     added to the output file name and recorded in it
  *   --headless         run Chrome headless on the GPU (ANGLE Metal on macOS). Use when the machine is
  *                      in use: a visible window that is covered or on another Space stops getting frames.
@@ -85,6 +88,7 @@ const AUTO = Number(opt("auto", 0));
 const LABEL = opt("label", "");
 const PRODUCT = opt("product", null);
 const HEADLESS = flag("headless");
+const WITH = (opt("with", "") ?? "").split(",").filter(Boolean);
 const GLMEM = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "perf-glmem.js"), "utf8");
 
 const log = (...a) => console.log(...a);
@@ -257,6 +261,7 @@ async function openStudio(extraFlags) {
 
 async function measure(chrome, label, o) {
   const opts = { ...(TIER ? { tier: TIER } : {}), ...(PRODUCT ? { product: PRODUCT } : {}), ...o, durationMs: o.durationMs ?? DURATION, warmupMs: o.warmupMs ?? WARMUP };
+  if (WITH.length) opts.ablate = [...new Set([...(o.ablate ?? []), ...WITH])];
   const run = await chrome.eval(`window.__perf.run(${JSON.stringify(opts)})`);
   const mem = await chrome.eval("window.__glmem ? window.__glmem() : null");
   if (mem) {
@@ -299,6 +304,7 @@ async function main() {
     tier: TIER,
     mood: (URL_.match(/[?&]mood=(\w+)/) ?? [])[1] ?? MOOD,
     product: PRODUCT ?? "bottle",
+    with: WITH,
     headless: HEADLESS,
     date: new Date().toISOString(),
     build: "development (next dev): the hook does not exist in production builds",

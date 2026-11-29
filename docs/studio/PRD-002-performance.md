@@ -265,6 +265,96 @@ Apple M3, Medium at pixel ratio 1.5 (1920 × 1200), both moods. New harness scen
 - Rapier is a separate 2.2 MB chunk (its WebAssembly inlined) loaded only when the user first walks; nothing of it loads otherwise (checked in the production build).
 - Not measured: Low and High tiers, other machines, the user's own walk with the mouse (the lap is scripted).
 
+## Performance and framing pass (measured 2026-11-29)
+
+Asked for by the owner: why Camera view does not hold 60 fps at Medium, the watch's frame rate on its own, and the Wide view reframed to show the whole Ghana flag. Apple M3 (integrated GPU, 8 GB), Chrome, `ANGLE Metal Renderer: Apple M3`, development build, Medium pinned at 1.5× (1920 × 1200) unless said. Files: `perf/pass-2026-11-29-apple-m3/` (its README lists every run, including the spoilt ones).
+
+**How runs were kept honest.** Each run started only when the 1-minute load was under 4.5 and no other measurement browser was rendering, and was marked spoilt if either changed during it. This mattered: another session was measuring on the same machine for part of the day, a system cache purge pushed the load to 27 during one run, and one run was slow in every scene at a low load average. **The load is given with every number below.** Earlier phases did not check for other measurement browsers, which is the likeliest reason for their "contended machine" notes.
+
+### 1. Camera view at Medium
+
+**Before any change** (commit `550e52c`, vsync, Shoot scene, quiet machine): it already held 60 fps.
+
+| Product | p50 / p95 / p99 ms | Load |
+| --- | --- | --- |
+| Bottle | 16.7 / 18.6 / 18.7 | 3.6 |
+| Watch | 16.7 / 18.7 / 18.7 | 3.4 |
+| Ring | 16.7 / 18.7 / 33.4 | 4.2 |
+
+**What stops it, then.** The graphics chip, with little to spare: the main thread uses under 1 ms a frame, and with the frame-rate cap off a frame costs about **11 ms for the watch, 12 ms for the ring and 14 ms for the bottle** against 16.7 ms. Anything else using the GPU takes the 3 to 6 ms that are left.
+
+**Where the time goes** (cap off; each cost removed between two baselines; only clean, quiet pairings are quoted):
+
+| Removed | Frame cost | Saving |
+| --- | --- | --- |
+| Depth of field (watch) | 9.2–9.6 → 6.1 ms | **about 3.2 ms** |
+| Depth of field (bottle) | 11.8 → 7.9 ms | about 3.9 ms |
+| Glass refraction (bottle only) | 11.9 → 9.6 ms | about 2.3 ms |
+| Key light's shadow (bottle) | 15.5 / 11.9 → 16.0 ms | none measurable |
+
+Inside depth of field (watch, the effect's buffers shrunk one at a time): as built 10.6 and 9.4 ms; the background's last blur pass at half size 8.8 ms; the masking pass too 7.9 ms; the focus map too 7.5 ms. The blur itself at quarter size instead of half saved only 0.5 ms.
+
+**The fix (ADR-009 "Performance pass").** Medium and Low draw the background's last blur pass at half size, as the foreground's already is. The masking pass and focus map stay full size because shrinking them left a fringe on in-focus edges.
+
+**Old against new, cap off** (alternated inside short browser sessions with rests between; median of all runs, ms):
+
+| Product | Old | New | Saving | Load |
+| --- | --- | --- | --- | --- |
+| Watch | 11.85 | 10.85 | **1.0 ms** | 2.3–4.8 (first session 2.7 → 9.9) |
+| Bottle | 14.65 | 14.25 | **0.4 ms** | 2.3–3.8 |
+| Ring | 14.13 | 13.20 | **0.5 ms** (quiet sessions: 11.8–13.1 → 11.1–12.0) | two sessions quiet at 4.0–8.0, two spoilt at 9–27 |
+
+In the quiet sessions new was faster than the old run beside it in all but one of 16 comparisons, by up to 1.3 ms (the exception: the ring once, 12.0 against 11.9 ms). With the effect wrongly left unapplied (a mistake caught by the memory ledger), the same protocol read 10.60 against 10.45 ms: its noise is about ±0.3 ms. Memory in Camera view: bottle 267.5 → 254.3 MB, watch 233.4 → 220.2 MB, ring 233.1 → 219.9 MB.
+
+**Old against new, vsync, Shoot scene** (p50 / p95 / p99 ms, load in brackets; `--with dofFull` is old):
+
+| Product | Old | New |
+| --- | --- | --- |
+| Bottle | 16.7 / 18.2 / 18.7 (2.3) · 16.7 / 17.9 / 18.5 (3.6) · 16.7 / 18.3 / 18.5 (3.5) · 16.7 / 33.4 / 34.4 (5.1) · 33.3 / 50.0 / 51.6 (5.9) | 16.7 / 33.7 / 35.2 (3.3) · 16.7 / 18.2 / 18.5 (3.1) · 16.7 / 33.6 / 35.1 (3.6) · 16.7 / 18.3 / 18.5 (3.4) · Daylight 16.7 / 18.3 / 18.6 (3.4) |
+| Watch | 16.7 / 17.2 / 17.6 (4.4) | 16.7 / 17.4 / 17.7 (4.8) · 16.7 / 18.2 / 18.6 (4.2) · 16.7 / 18.3 / 18.6 (6.4) · 16.7 / 18.5 / 121.6 (2.6) · 16.7 / 18.2 / 18.5 (1.9) · 16.7 / 33.3 / 83.4 (3.5) · Daylight 16.7 / 18.2 / 18.6 (2.7) |
+| Ring | 16.7 / 17.2 / 17.6 (3.2) · 16.7 / 18.0 / 18.5 (3.5) | 16.7 / 17.5 / 18.1 (7.0) · 16.7 / 18.3 / 18.5 (3.7) · 16.7 / 18.2 / 18.5 (2.7) · Daylight 16.7 / 18.2 / 18.4 (2.4) |
+
+Not in the table: three runs spoilt by a load spike (bottle new at load 23, watch old at 23, bottle new at 11) and one watch run that was slow in every scene (below).
+
+- **Watch and ring hold 60 fps at Medium in Camera view** (p50 16.7 ms, p99 18.1–18.7 ms) whenever the GPU is free: the ring in 4 of 4 runs, the watch in 5 of 7. The watch's other two had a brief stall (1 to 5% of frames) at a quiet load.
+- **The bottle holds it only some of the time, before and after:** 3 of 5 undisturbed new runs and 3 of 5 old ones. In the others about 5% of frames took two refreshes (p99 34–35 ms, just over twice p50) or, once, most of them did. Reason: it costs about 14 ms of 16.7 ms, the refraction pass re-draws the whole scene, and the machine gets slower as it warms. The fix's 0.4 ms does not change that.
+- **As the app runs Medium** (a pinned tier adapts its resolution, ADR-009 decision 5), the bottle steps from 1.5× to 1× within 1.5 s and then holds: 16.7 / 18.3 / 18.5 and 16.7 / 18.3 / 18.6 ms (load 2.4 and 4.1; a third run was spoilt at load 16). Pinned at 1.5× in the same session: held in 2 of 3.
+- **Not changed, and why:** the refraction buffer's size (half → a third saves about 0.5 ms; half → a quarter 0.7 ms) and Medium's resolution, which is the one lever with real effect and is the owner's decision.
+
+### 2. The watch on its own
+
+Medium, vsync, all four harness scenes, the watch on the turntable. p50 was 16.7 ms in every row but run 4.
+
+| Run | Walk p95 / p99 | Set | Shoot | Lap | Load |
+| --- | --- | --- | --- | --- | --- |
+| Noir 1 | 18.2 / 18.5 | 18.3 / 18.5 | 18.3 / 18.6 | 18.3 / 18.6 | 3.1–6.4 |
+| Noir 2 | 18.2 / 18.5 | 18.2 / 18.5 | 18.5 / **121.6** | 18.5 / **83.3** | 2.3–2.7 |
+| Noir 3 | 18.2 / 18.5 | 18.3 / 18.5 | 18.2 / 18.5 | 18.3 / 18.5 | 1.8–2.1 |
+| Noir 4 | **33.4 / 100.0** | **p50 33.6**, 66.5 / 66.9 | **p50 50.9**, 100.2 / 116.6 | 33.4 / 68.8 | 2.2–6.9 |
+| Noir 5 | 18.2 / 18.4 | 18.2 / 18.5 | **33.3 / 83.4** | 18.1 / 18.5 | 3.5–5.1 |
+| Daylight | 18.2 / 18.5 | 18.2 / 18.5 | 18.2 / 18.6 | 18.2 / 18.5 | 2.4–2.7 |
+
+- **The watch is not slow.** It is the cheapest of the three to draw in Camera view (62 draw calls, 34.5k triangles, about 11 ms a frame against the bottle's 14 ms) and held 60 fps in every scene in three runs. Nothing in the watch was changed.
+- Run 4 was slow in **every** scene, including Walk and Set which have the most room, at a low load average: something else was on the GPU that the load does not show. Runs 2 and 5 stalled briefly in Camera view only. The cause of those two was not found.
+- This closes Phase 2's open item as far as this machine can: held when the GPU is free, not held in 3 of 6 runs when something else intervened.
+
+### 3. Budgets after the pass (Medium; exact counters)
+
+| Product | Draw calls Walk / Set / Shoot | Triangles | Memory once everything has been seen: Studio view / Camera view |
+| --- | --- | --- | --- |
+| Bottle | 153 / 142 / 98 | 53,931 / 50,641 / 56,370 | 156.2 (190.6 once Camera view has been used: three.js keeps the refraction buffer, as before) / **254.3 MB** (was 267.5) |
+| Watch | 155 / 153 / 62 | 52,723 / 50,749 / 34,502 | 156.5 / **220.2 MB** (was 233.4) |
+| Ring | 151 / 149 / 52 | 59,449 / 57,515 / 31,798 | 156.2 / **219.9 MB** (was 233.1) |
+
+- All inside the Medium budget (200 calls, 400k triangles, 300 MB), and none worse than before. Idle: 0 frames a second.
+- **Walk's numbers are of a new picture.** The Wide view was reframed (ADR-007), and the Walk scene starts from it. It now draws 153 calls and 53.9k triangles with the bottle (181 and 57.1k from the old view). Frame time: p50 16.7, p99 18.5–18.6 ms in every undisturbed run, both moods.
+- **A memory reading that is not a saving.** In a fresh session the harness now reads 136 MB in Walk and 235 MB in Shoot (bottle), about 20 MB less than the worst case in the table, because the new Wide view does not look at the US flag and its texture is not sent to the GPU until it is seen. The table gives the figures after it has been.
+- **Found, not fixed (it predates this pass):** after visiting High and returning to Medium, Camera view keeps about 25 MB more (bottle 234.2 → 259.4 MB in one session; the previous commit does the same, 267.5 → 292.7 MB). Still inside the budget.
+
+### 4. What was not measured
+
+Low and High tiers' frame rates; any other machine; a production build; the bottle on a machine with nothing else running at all (this one had other sessions and system services coming and going). Cap-off numbers after the first 20 s of a browser session are unreliable on this machine and were not used.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.
@@ -286,8 +376,8 @@ Written before anything was measured. The "Cost" column is how each feature cost
 
 - R1. **Stats overlay** (dev only): fps, frame time, draw calls, triangles, textures, geometries, JS heap. Toggle with a key. **Built (Phase 0):** the backtick key (`` ` ``) toggles it; it is absent from production builds.
 - R2. **Perf harness:** a scripted camera path and a fixed scene state, run on real hardware, outputting JSON. Software GL runs do not count. **Built (Phase 0):** `npm run perf`; it refuses software GL.
-- R3b. **Each mood holds the Medium budget with one mood loaded.** **Built (Phase 4):** draw calls, triangles and memory measured and inside the budget in Noir and Daylight; Studio view held 60 fps in the quietest runs; Camera view does not.
-- R3a. **Each product preset holds the Medium budget.** **Built (Phase 2):** draw calls, triangles and memory measured and inside the budget for Bottle, Watch and Jewellery; frame rate not verified (busy machine).
+- R3b. **Each mood holds the Medium budget with one mood loaded.** **Built (Phase 4):** draw calls, triangles and memory measured and inside the budget in Noir and Daylight; Studio view held 60 fps in the quietest runs; Camera view does not. **Updated 2026-11-29:** on a quiet machine Camera view holds 60 fps for the watch and the ring in both moods, and for the bottle in about three runs in five ("Performance and framing pass").
+- R3a. **Each product preset holds the Medium budget.** **Built (Phase 2):** draw calls, triangles and memory measured and inside the budget for Bottle, Watch and Jewellery; frame rate not verified (busy machine). **Updated 2026-11-29:** verified on a quiet machine for the watch and ring in all scenes; the bottle holds in Studio view and, at its top resolution, only some of the time in Camera view ("Performance and framing pass").
 - R3. **Quality tiers** (Low / Medium / High / Cinema) with the table above as acceptance. **Built (Phase 1, ADR-009).** Medium meets its draw-call, triangle and memory budget in all three scenes; its frame rate is not yet verified on a quiet machine.
 - R4. **Adaptive quality:** monitor frame time; step resolution first, then effects, then tier. Hysteresis so it does not oscillate. Show the current tier; the user can pin one. **Built (Phase 1, ADR-009):** Auto uses GPU timer queries where available; the current tier and resolution show under the Quality buttons.
 - R5. **Mode-aware cost (and product-aware):** Walk mode never pays for DOF, mirror or transmission. **Built (Phase 1):** Studio view never pays for transmission, mirror, depth of field or bloom, at any tier.

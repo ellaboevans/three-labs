@@ -33,7 +33,7 @@ describe("tiers", () => {
     const h = TIERS.high;
     assert.equal(h.msaa, 4);
     assert.equal(h.dprMax, 2);
-    assert.deepEqual(h.camera, { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 512, bloom: true, dof: true });
+    assert.deepEqual(h.camera, { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 512, bloom: true, dof: true, dofBackground: "full" });
     assert.equal(h.shadowMapSize, 1024);
     assert.equal(h.envSize, 256);
   });

@@ -1,6 +1,6 @@
 # ADR-009 — Quality tiers, Auto quality and on-demand rendering
 
-Status: **Proposed** (built in Phase 1, 2026-11-28; awaiting the owner's acceptance).
+Status: **Proposed** (built in Phase 1, 2026-11-28; awaiting the owner's acceptance). **One addition on 2026-11-29, also Proposed:** Medium and Low draw part of depth of field smaller; see "Performance pass".
 
 ## Context
 
@@ -40,6 +40,33 @@ Phase 1 also found, by counting WebGL allocations, that GPU memory was 768 MB in
 Found while testing imports: picking High from Medium or Low, going back down, or Auto stepping between tiers on its own, could leave the canvas black until something else moved. Cause: the canvas renders on demand, and applying a new pixel ratio resizes the drawing buffer, which clears it, after the last frame had been drawn; nothing asked for another. Phase 1's checks went through the perf harness, which keeps frames coming, so it did not show. Confirmed on the Phase 1 code before any Phase 2 change.
 
 Fix: `QualityDirector` asks for three frames whenever the applied pixel ratio or the MSAA sample count changes (three, so the rebuilt effects chain is in place). Checked with the canvas idle: Low → High → Medium → Cinema → Auto, then a product change, each showing the picture. Idle still renders 0 frames per second. RULES 23 now says so.
+
+## Performance pass (2026-11-29): depth of field's background blur on Medium and Low
+
+Proposed until the owner accepts it. Asked for by the owner: find what stops Camera view holding 60 fps at Medium and fix the biggest cost first. Numbers and method are in PRD-002 "Performance and framing pass".
+
+**What was found.** Camera view at Medium is limited by the graphics chip (the main thread uses under 1 ms a frame). With nothing else using the machine it already held 60 fps for all three products; what stopped it in Phases 1, 2 and 4 was other work on the same GPU, because the margin is thin: a frame costs about 11 ms for the watch, 12 ms for the ring and 14 ms for the bottle, against 16.7 ms. The largest single cost is **depth of field, about 3 ms**. Inside it, the largest part is one pass: the effect library blurs what is in front of the focus at half the picture's resolution, but draws the last blur pass of what is behind it at full resolution.
+
+**Decision.** Add one row to the tier table in decision 1:
+
+| | Low | Medium | High | Cinema |
+| --- | --- | --- | --- | --- |
+| Depth of field: background blur's last pass | half size | half size | full size (the library's) | full size |
+
+Built in `src/studio/dof.ts` (the tier field is `camera.dofBackground`). It changes the size of one of the library's own buffers and adds no shader code. Depth of field stays **on** at every tier, as decided in decision 1.
+
+**What it changes in the picture.** The focus map and the mask that keeps sharp things out of the background blur stay at full size, so in-focus edges are as before (compared at 2× zoom on the bottle, watch and ring). Small bright highlights in the blurred background are slightly softer. High and Cinema are untouched.
+
+**What it saves** (old and new alternated in the same sessions): about 1.0 ms a frame for the watch, 0.4 ms for the bottle and 0.5 ms for the ring, and 13 MB of memory in Camera view. Small against the 3 ms depth of field costs, because the rest of it cannot be made smaller without touching in-focus edges.
+
+**Tried and not done.**
+- *The masking pass and the focus map at half size as well:* saves about 1.3 ms more, but leaves a soft fringe on in-focus edges (seen on the watch's lug and the ring). Rejected.
+- *The whole blur at quarter size:* saves about 0.5 ms and puts dotted artefacts on blurred curves. Rejected.
+- *A smaller refraction buffer for the bottle's glass* (decision 1's "half-resolution buffer"): from half to a third saves about 0.5 ms, to a quarter 0.7 ms; the pass's cost is re-drawing the whole scene, not its pixels. Not changed.
+
+**Not decided here, for the owner.** The bottle at Medium's top resolution (1.5×) holds 60 fps only when the machine is cool and idle. The one lever that would give it real room is the resolution itself, for example Medium at 1.25× in Camera view, which is a change to decision 1 and was not made. As the app actually runs a pinned Medium (decision 5: it adapts within its range), the bottle steps down to 1× within 1.5 s and then holds 60 fps; Auto's GPU timer reads high on this chip, so it steps further than it needs to (1× where 1.25× would probably do). Not changed.
+
+**For whoever measures next.** Three things spoilt runs on this machine: another browser measuring at the same time (in earlier phases this was not checked for; the harness wrapper used here refuses to start until the machine is quiet); system housekeeping (a cache purge pushed the load to 27 during one run); and the frame-rate-cap-off pass itself, which after about 20 s of rendering puts the machine into a slower state that lasts minutes, so its later rows cannot be compared with its earlier ones. Cap-off comparisons here were made in short browser sessions with rests between.
 
 ## Consequences
 

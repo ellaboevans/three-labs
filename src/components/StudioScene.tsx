@@ -11,7 +11,7 @@ import {
   PerspectiveCamera,
 } from "@react-three/drei";
 import { Bloom, DepthOfField, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { BlendFunction, ToneMappingMode } from "postprocessing";
+import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect } from "postprocessing";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import {
   BACKDROPS,
@@ -58,6 +58,7 @@ import {
   poseToPos,
   ROOM,
   SHOTS,
+  STUDIO_FOV,
   VIEWS,
   lerp,
   type CamPose,
@@ -68,6 +69,7 @@ import { useStudio, type StudioStore } from "@/studio/store";
 import { RoomContext, type RoomAssets, type RoomValue } from "@/studio/roomLight";
 import { MOOD_SPECS } from "@/studio/mood";
 import { QUALITY_SETTINGS, TIERS, type QualitySetting } from "@/studio/quality";
+import { setBackgroundBlurSmall } from "@/studio/dof";
 import { QualityDirector, useQuality } from "@/studio/qualityRuntime";
 import { encodeShare, SHARE_PARAM } from "@/studio/share";
 import type { DynamicScene } from "@/studio/walk/proxies";
@@ -242,6 +244,20 @@ function Stage({
   const mirror = camMode && fx.mirror && !ab.mirror;
   const dof = camMode && fx.dof && !ab.dof;
   const bloom = camMode && fx.bloom && !ab.bloom;
+  // Medium and Low draw depth of field's background blur at half size (dof.ts). A callback ref, not
+  // an effect: the library makes a new effect object whenever the active camera changes (every
+  // Studio↔Camera switch), and each one has to be told. The buffer changes size, so ask for a frame
+  // afterwards: the canvas draws on demand (RULES 23).
+  const dofSmall = fx.dofBackground === "half" && !ab.dofFull;
+  const invalidateFrame = useThree((s) => s.invalidate);
+  const dofRef = useCallback(
+    (effect: DepthOfFieldEffect | null) => {
+      if (!effect) return;
+      setBackgroundBlurSmall(effect, dofSmall);
+      invalidateFrame();
+    },
+    [dofSmall, invalidateFrame],
+  );
 
   // Both cameras stay mounted. three.js keeps a transmission buffer per camera object and never
   // frees it, so re-creating the camera on every mode switch leaked one buffer each time.
@@ -256,7 +272,7 @@ function Stage({
       <color attach="background" args={[mood.background]} />
 
       {/* walking widens the view to a natural eye; the same camera either way (RULES 23a) */}
-      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={walk ? 70 : 45} near={0.15} far={80} position={start.pos} />
+      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={walk ? 70 : STUDIO_FOV} near={0.15} far={80} position={start.pos} />
       <PerspectiveCamera makeDefault={camMode} fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
       {camMode ? <CameraLook ty={pose.ty} /> : null}
       <OrbitControls
@@ -322,7 +338,7 @@ function Stage({
       )}
 
       <EffectComposer multisampling={spec.msaa}>
-        {dof ? <DepthOfField focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
+        {dof ? <DepthOfField ref={dofRef} focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
         {bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         {camMode ? <Vignette offset={0.28} darkness={0.55} /> : <></>}
@@ -1441,7 +1457,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       {st.shareNotice && (
         <div
           role={st.shareNotice.ok ? "status" : "alert"}
-          className={`absolute left-1/2 top-12 z-10 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl border p-3 text-[12px] leading-snug backdrop-blur-xl ${
+          // at the bottom, clear of the Capture button: at the top it would lie over the flag in the Wide view (RULES 5)
+          className={`absolute bottom-24 left-1/2 z-10 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl border p-3 text-[12px] leading-snug backdrop-blur-xl ${
             st.shareNotice.ok ? "border-white/15 bg-black/60 text-white/85" : "border-red-300/30 bg-red-950/60 text-red-100"
           }`}
         >

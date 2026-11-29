@@ -1,0 +1,353 @@
+{
+ "view": {
+  "pos": [
+   1.25,
+   3.3,
+   12.3
+  ],
+  "target": [
+   -3.5,
+   1.25,
+   1.6
+  ]
+ },
+ "note": "The flag as the Wide view shows it (oblique, 145 px wide at 1280 x 800): mean colour of each band. The star is too small here to sample reliably; it is measured straight on in flags-*.json.",
+ "rows": [
+  {
+   "mood": "noir",
+   "preset": "rembrandt",
+   "red": {
+    "rgb": [
+     175,
+     0,
+     12
+    ],
+    "hue": 356
+   },
+   "gold": {
+    "rgb": [
+     206,
+     170,
+     34
+    ],
+    "hue": 47
+   },
+   "green": {
+    "rgb": [
+     0,
+     55,
+     18
+    ],
+    "hue": 140
+   }
+  },
+  {
+   "mood": "noir",
+   "preset": "stripedge",
+   "red": {
+    "rgb": [
+     175,
+     0,
+     12
+    ],
+    "hue": 356
+   },
+   "gold": {
+    "rgb": [
+     206,
+     170,
+     34
+    ],
+    "hue": 47
+   },
+   "green": {
+    "rgb": [
+     0,
+     55,
+     18
+    ],
+    "hue": 140
+   }
+  },
+  {
+   "mood": "noir",
+   "preset": "butterfly",
+   "red": {
+    "rgb": [
+     179,
+     0,
+     13
+    ],
+    "hue": 356
+   },
+   "gold": {
+    "rgb": [
+     208,
+     172,
+     36
+    ],
+    "hue": 47
+   },
+   "green": {
+    "rgb": [
+     0,
+     59,
+     20
+    ],
+    "hue": 140
+   }
+  },
+  {
+   "mood": "noir",
+   "preset": "clamshell",
+   "red": {
+    "rgb": [
+     180,
+     0,
+     14
+    ],
+    "hue": 355
+   },
+   "gold": {
+    "rgb": [
+     208,
+     173,
+     37
+    ],
+    "hue": 48
+   },
+   "green": {
+    "rgb": [
+     0,
+     60,
+     20
+    ],
+    "hue": 140
+   }
+  },
+  {
+   "mood": "noir",
+   "preset": "highkey",
+   "red": {
+    "rgb": [
+     178,
+     0,
+     13
+    ],
+    "hue": 356
+   },
+   "gold": {
+    "rgb": [
+     208,
+     172,
+     36
+    ],
+    "hue": 47
+   },
+   "green": {
+    "rgb": [
+     0,
+     58,
+     19
+    ],
+    "hue": 140
+   }
+  },
+  {
+   "mood": "noir",
+   "preset": "rimlit",
+   "red": {
+    "rgb": [
+     174,
+     0,
+     12
+    ],
+    "hue": 356
+   },
+   "gold": {
+    "rgb": [
+     206,
+     169,
+     33
+    ],
+    "hue": 47
+   },
+   "green": {
+    "rgb": [
+     0,
+     55,
+     17
+    ],
+    "hue": 139
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "rembrandt",
+   "red": {
+    "rgb": [
+     223,
+     0,
+     31
+    ],
+    "hue": 352
+   },
+   "gold": {
+    "rgb": [
+     234,
+     218,
+     97
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     125,
+     64
+    ],
+    "hue": 151
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "stripedge",
+   "red": {
+    "rgb": [
+     223,
+     0,
+     31
+    ],
+    "hue": 352
+   },
+   "gold": {
+    "rgb": [
+     234,
+     218,
+     96
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     125,
+     64
+    ],
+    "hue": 151
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "butterfly",
+   "red": {
+    "rgb": [
+     225,
+     0,
+     32
+    ],
+    "hue": 351
+   },
+   "gold": {
+    "rgb": [
+     234,
+     219,
+     98
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     127,
+     65
+    ],
+    "hue": 151
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "clamshell",
+   "red": {
+    "rgb": [
+     225,
+     0,
+     32
+    ],
+    "hue": 351
+   },
+   "gold": {
+    "rgb": [
+     234,
+     219,
+     98
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     127,
+     65
+    ],
+    "hue": 151
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "highkey",
+   "red": {
+    "rgb": [
+     225,
+     0,
+     32
+    ],
+    "hue": 351
+   },
+   "gold": {
+    "rgb": [
+     234,
+     219,
+     98
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     126,
+     65
+    ],
+    "hue": 151
+   }
+  },
+  {
+   "mood": "daylight",
+   "preset": "rimlit",
+   "red": {
+    "rgb": [
+     223,
+     0,
+     31
+    ],
+    "hue": 352
+   },
+   "gold": {
+    "rgb": [
+     234,
+     218,
+     96
+    ],
+    "hue": 53
+   },
+   "green": {
+    "rgb": [
+     0,
+     124,
+     63
+    ],
+    "hue": 150
+   }
+  }
+ ]
+}

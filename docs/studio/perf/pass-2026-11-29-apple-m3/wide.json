@@ -1,0 +1,90 @@
+{
+ "noir 1280x800": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "noir 1440x900": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "noir 1920x1080": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "noir 1100x700": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "daylight 1280x800": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "daylight 1440x900": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "daylight 1920x1080": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ },
+ "daylight 1100x700": {
+  "view": "wide (default, nothing saved yet)",
+  "mode": "studio",
+  "panelRight": 328,
+  "panelOpen": true,
+  "wideSelected": true,
+  "consoleErrors": [],
+  "consoleWarnings": [
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+ }
+}

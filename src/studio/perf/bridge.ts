@@ -26,6 +26,12 @@ export interface Ablations {
   shadows: boolean;
   /** The reflection map is frozen: light changes no longer rebuild it. */
   envRebuild: boolean;
+  /**
+   * Not a cost removed but one put back: depth of field's background blur at full size at every
+   * tier, as Medium and Low drew it before the 2026-11-29 performance pass (`dof.ts`). Lets the
+   * harness show, in one session, what the smaller pass saves.
+   */
+  dofFull: boolean;
 }
 export type AblationKey = keyof Ablations;
 
@@ -36,6 +42,7 @@ export const NO_ABLATIONS: Readonly<Ablations> = Object.freeze({
   bloom: false,
   shadows: false,
   envRebuild: false,
+  dofFull: false,
 });
 
 let current: Readonly<Ablations> = NO_ABLATIONS;

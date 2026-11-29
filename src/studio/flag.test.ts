@@ -31,7 +31,7 @@ import {
   usStripes,
   usUnion,
 } from "./flagGeometry";
-import { CYC, ROOM } from "./shots";
+import { CYC, ROOM, STUDIO_FOV, VIEWS, viewPoint } from "./shots";
 
 const EPS = 1e-9;
 const close = (a: number, b: number, eps = EPS, msg?: string) =>
@@ -167,6 +167,66 @@ describe("placement (SPEC §3)", () => {
   it("is left of the cyc and inside the room", () => {
     assert.ok(FLAG_CENTRE[0] + FLAG_W / 2 < -CYC.halfW);
     assert.ok(FLAG_CENTRE[0] - FLAG_W / 2 > ROOM.x0);
+  });
+});
+
+/**
+ * The Wide view must show the whole flag, not its edge (ADR-007, PHASES "Phase 0b", owner 2026-11-29).
+ * "Whole" is the cloth with its rod, finials, cords and picture lamp; "shown" is inside the picture
+ * and to the right of the control panel, which covers the left 328 px of the window when open
+ * (1 rem inset + 19.5 rem wide). Checked by projecting the flag's box through the view's camera.
+ */
+describe("the Wide view shows the whole Ghana flag", () => {
+  const wide = VIEWS.find((v) => v.key === "wide")!;
+  const PANEL_PX = 328;
+  // the cloth plus hardware: rod ends and finials reach 0.22 m past the cloth, the lamp's hooks to 5.72 m, the lamp 0.34 m off the wall
+  const box = {
+    x: [FLAG_CENTRE[0] - FLAG_W / 2 - 0.22, FLAG_CENTRE[0] + FLAG_W / 2 + 0.22],
+    y: [FLAG_CENTRE[1] - FLAG_H / 2, FLAG_CENTRE[1] + FLAG_H / 2 + 0.42],
+    z: [FLAG_CENTRE[2], FLAG_CENTRE[2] + 0.34],
+  };
+  const corners = box.x.flatMap((x) => box.y.flatMap((y) => box.z.map((z) => [x, y, z] as [number, number, number])));
+  const SIZES: [number, number][] = [[1100, 700], [1280, 720], [1280, 800], [1366, 768], [1440, 900], [1536, 864], [1680, 1050], [1920, 1080], [2560, 1440], [3440, 1440]];
+
+  it("in front of the camera and inside the picture, at desktop window sizes", () => {
+    assert.equal(STUDIO_FOV, 45);
+    for (const [w, h] of SIZES) {
+      for (const c of corners) {
+        const q = viewPoint(wide, c, w / h);
+        assert.ok(q.depth > 1, `${w}×${h}: in front of the camera`);
+        assert.ok(q.x < 0.95 && q.y < 0.92 && q.y > -0.92, `${w}×${h}: inside the picture (${q.x.toFixed(2)}, ${q.y.toFixed(2)})`);
+      }
+    }
+  });
+
+  it("clear of the open control panel by at least 24 px, from 1100 px wide upward", () => {
+    for (const [w, h] of SIZES) {
+      const left = Math.min(...corners.map((c) => ((viewPoint(wide, c, w / h).x + 1) / 2) * w));
+      assert.ok(left >= PANEL_PX + 24, `${w}×${h}: the flag starts at ${left.toFixed(0)} px, the panel ends at ${PANEL_PX}`);
+    }
+  });
+
+  it("large enough to recognise: the cloth is at least 120 px wide and the star 25 px tall at 1280 × 800", () => {
+    const px = (p: [number, number, number]) => viewPoint(wide, p, 1280 / 800);
+    const cloth = ((px([FLAG_CENTRE[0] + FLAG_W / 2, FLAG_CENTRE[1], FLAG_CENTRE[2]]).x - px([FLAG_CENTRE[0] - FLAG_W / 2, FLAG_CENTRE[1], FLAG_CENTRE[2]]).x) / 2) * 1280;
+    const star = ((px([FLAG_CENTRE[0], FLAG_CENTRE[1] + FLAG_H / 6, FLAG_CENTRE[2]]).y - px([FLAG_CENTRE[0], FLAG_CENTRE[1] - FLAG_H / 6, FLAG_CENTRE[2]]).y) / 2) * 800;
+    assert.ok(cloth >= 120, `cloth ${cloth.toFixed(0)} px`);
+    assert.ok(star >= 25, `star ${star.toFixed(0)} px`);
+  });
+
+  it("is seen from inside the room, looking toward the back wall", () => {
+    const [x, y, z] = wide.pos;
+    assert.ok(x > ROOM.x0 + 0.6 && x < ROOM.x1 - 0.6 && z > ROOM.z0 + 0.4 && z < ROOM.z1 - 0.6 && y > 0.25 && y < ROOM.h, "inside the walls the Studio camera is kept within");
+    assert.ok(wide.target[2] < wide.pos[2]);
+  });
+
+  it("viewPoint matches a camera: the target is at the centre, right is +x on screen", () => {
+    const v = { pos: [0, 2, 10] as [number, number, number], target: [0, 2, 0] as [number, number, number] };
+    const c = viewPoint(v, [0, 2, 0], 1.6);
+    assert.ok(Math.abs(c.x) < 1e-12 && Math.abs(c.y) < 1e-12 && Math.abs(c.depth - 10) < 1e-12);
+    const edge = viewPoint(v, [10 * Math.tan((22.5 * Math.PI) / 180) * 1.6, 2 + 10 * Math.tan((22.5 * Math.PI) / 180), 0], 1.6);
+    assert.ok(Math.abs(edge.x - 1) < 1e-9 && Math.abs(edge.y - 1) < 1e-9, "the picture's top-right corner");
+    assert.ok(viewPoint(v, [0, 2, 20], 1.6).depth < 0, "behind the camera");
   });
 });
 

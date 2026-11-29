@@ -1,0 +1,147 @@
+{
+ "medium-bottle-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.836,
+   "max": 140,
+   "over8pct": 0.192
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.773,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1920,
+   1200
+  ]
+ },
+ "medium-watch-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.8,
+   "max": 115,
+   "over8pct": 0.127
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.755,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1920,
+   1200
+  ]
+ },
+ "medium-ring-macro": {
+  "oldVsNew": {
+   "meanLevels": 0.255,
+   "max": 182,
+   "over8pct": 0.032
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.236,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1920,
+   1200
+  ]
+ },
+ "low-bottle-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.873,
+   "max": 115,
+   "over8pct": 0.33
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.775,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1280,
+   800
+  ]
+ },
+ "low-watch-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.845,
+   "max": 147,
+   "over8pct": 0.237
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.761,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1280,
+   800
+  ]
+ },
+ "low-ring-macro": {
+  "oldVsNew": {
+   "meanLevels": 0.278,
+   "max": 153,
+   "over8pct": 0.071
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.242,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   1280,
+   800
+  ]
+ },
+ "high-bottle-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.797,
+   "max": 6,
+   "over8pct": 0
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.797,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   2560,
+   1600
+  ]
+ },
+ "high-watch-hero": {
+  "oldVsNew": {
+   "meanLevels": 0.786,
+   "max": 6,
+   "over8pct": 0
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.786,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   2560,
+   1600
+  ]
+ },
+ "high-ring-macro": {
+  "oldVsNew": {
+   "meanLevels": 0.616,
+   "max": 6,
+   "over8pct": 0
+  },
+  "newTwice_grainOnly": {
+   "meanLevels": 0.616,
+   "max": 6,
+   "over8pct": 0
+  },
+  "size": [
+   2560,
+   1600
+  ]
+ },
+ "consoleErrors": []
+}

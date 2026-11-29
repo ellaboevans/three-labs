@@ -1,0 +1,97 @@
+{
+ "label": "bottle-adaptive-noir",
+ "mood": "noir",
+ "note": "vsync, Shoot scene, Medium, 20 s measured after 3 s; 'adaptive' is how the app runs a pinned tier, 'max' is the harness's pinned top resolution",
+ "rows": [
+  {
+   "product": "bottle",
+   "resolution": "adaptive",
+   "p50": 16.700000000000728,
+   "p95": 18.299999999999272,
+   "p99": 18.5,
+   "frames": 1200,
+   "tier": "medium@1",
+   "hidden": false,
+   "log": [
+    "medium@1.5>medium@1@1.5s"
+   ],
+   "loadBefore": 2.4,
+   "load": 2.55,
+   "disturbed": false
+  },
+  {
+   "product": "bottle",
+   "resolution": "max",
+   "p50": 16.799999999999272,
+   "p95": 34,
+   "p99": 35.10000000000182,
+   "frames": 921,
+   "tier": "medium@1.5",
+   "hidden": false,
+   "log": [],
+   "loadBefore": 2.78,
+   "load": 3.23,
+   "disturbed": false
+  },
+  {
+   "product": "bottle",
+   "resolution": "adaptive",
+   "p50": 17.299999999999272,
+   "p95": 50,
+   "p99": 116.25500000000073,
+   "frames": 790,
+   "tier": "medium@1",
+   "hidden": false,
+   "log": [
+    "medium@1.5>medium@1@1.5s"
+   ],
+   "loadBefore": 3.41,
+   "load": 16.24,
+   "disturbed": true
+  },
+  {
+   "product": "bottle",
+   "resolution": "max",
+   "p50": 16.69999999999891,
+   "p95": 18.399999999997817,
+   "p99": 18.599999999998545,
+   "frames": 1200,
+   "tier": "medium@1.5",
+   "hidden": false,
+   "log": [],
+   "loadBefore": 4.21,
+   "load": 5.54,
+   "disturbed": false
+  },
+  {
+   "product": "bottle",
+   "resolution": "adaptive",
+   "p50": 16.700000000000728,
+   "p95": 18.299999999999272,
+   "p99": 18.599999999998545,
+   "frames": 1200,
+   "tier": "medium@1",
+   "hidden": false,
+   "log": [
+    "medium@1.5>medium@1@1.5s"
+   ],
+   "loadBefore": 4.05,
+   "load": 3.86,
+   "disturbed": false
+  },
+  {
+   "product": "bottle",
+   "resolution": "max",
+   "p50": 16.69999999999891,
+   "p95": 18.299999999999272,
+   "p99": 18.5,
+   "frames": 1200,
+   "tier": "medium@1.5",
+   "hidden": false,
+   "log": [],
+   "loadBefore": 4.11,
+   "load": 3.9,
+   "disturbed": false
+  }
+ ]
+}

@@ -28,7 +28,20 @@ export interface TierSpec {
    * them at any tier: glass uses a cheaper see-through material, the turntable top is plain,
    * and there is no depth of field or bloom.
    */
-  camera: { transmission: boolean; transmissionScale: number; mirror: boolean; mirrorSize: number; bloom: boolean; dof: boolean };
+  camera: {
+    transmission: boolean;
+    transmissionScale: number;
+    mirror: boolean;
+    mirrorSize: number;
+    bloom: boolean;
+    dof: boolean;
+    /**
+     * Depth of field's final blur pass for what is behind the focus: at the picture's resolution
+     * as the effect library draws it ("full"), or at the blur's own half resolution ("half"), which
+     * is cheaper and a little softer on small bright highlights (`dof.ts`).
+     */
+    dofBackground: "full" | "half";
+  };
   shadowMapSize: number;
   /** Reflection map (PMREM) cube size when settled. */
   envSize: number;
@@ -46,7 +59,7 @@ export const TIERS: Record<Tier, TierSpec> = {
     dprMax: 1,
     dprMin: 0.75,
     msaa: 0,
-    camera: { transmission: false, transmissionScale: 0.5, mirror: false, mirrorSize: 256, bloom: false, dof: true },
+    camera: { transmission: false, transmissionScale: 0.5, mirror: false, mirrorSize: 256, bloom: false, dof: true, dofBackground: "half" },
     shadowMapSize: 512,
     envSize: 128,
   },
@@ -56,7 +69,7 @@ export const TIERS: Record<Tier, TierSpec> = {
     dprMax: 1.5,
     dprMin: 1,
     msaa: 0,
-    camera: { transmission: true, transmissionScale: 0.5, mirror: false, mirrorSize: 256, bloom: false, dof: true },
+    camera: { transmission: true, transmissionScale: 0.5, mirror: false, mirrorSize: 256, bloom: false, dof: true, dofBackground: "half" },
     shadowMapSize: 1024,
     envSize: 256,
   },
@@ -66,7 +79,7 @@ export const TIERS: Record<Tier, TierSpec> = {
     dprMax: 2,
     dprMin: 1.25,
     msaa: 4,
-    camera: { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 512, bloom: true, dof: true },
+    camera: { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 512, bloom: true, dof: true, dofBackground: "full" },
     shadowMapSize: 1024,
     envSize: 256,
   },
@@ -76,7 +89,7 @@ export const TIERS: Record<Tier, TierSpec> = {
     dprMax: 3,
     dprMin: 3,
     msaa: 4,
-    camera: { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 1024, bloom: true, dof: true },
+    camera: { transmission: true, transmissionScale: 1, mirror: true, mirrorSize: 1024, bloom: true, dof: true, dofBackground: "full" },
     shadowMapSize: 2048,
     envSize: 256,
   },

@@ -35,6 +35,7 @@ As for the Ghana flag (ADR-007 "Phase 4"): the cloth is a baked surface lit by t
 
 - Cost (PRD-002 "Flag cost"): Walk +7 to +8 draw calls and +5,636 triangles, because the glass's transmission pass draws it a second time; nothing in Set or Shoot. +2 textures (by calculation about 17 MB for the face with mipmaps; not measured).
 - **Visibility is uneven.** The Wide view shows the US flag in full, while the Ghana flag is only a sliver at the frame's left edge (the open item in ADR-007 and PHASES Phase 0b). The studio's own identity flag is currently the less visible of the two.
+- **Changed 2026-11-29: the Wide view no longer shows the US flag.** The owner had the Wide view reframed so the whole Ghana flag is in it (ADR-007 "Wide view reframed"). With the control panel open, no camera position in the room shows both flags whole, so this flag left the Wide view. It was not moved or changed. **No named view now shows it whole:** the Tether view shows its lower part and cuts off the top (checked by projecting it through each view's camera); it is seen whole by orbiting or walking. Visibility is still uneven, now the other way round.
 - **Position of honour.** In flag protocol the position of honour is the flag's own right (the observer's left). Here the flags are on different walls, at the same height and size, so neither is in a superior position. Stated so it is not mistaken for a choice.
 - The flag sits in the right wall's existing bright patch from the room light at (10, 4.8, 1): its upper stripes read lighter than its lower ones. Nothing clips (peak white 236/255) and the six lighting presets do not affect it.
 - Not reflected in glossy products (not part of the reflection map), like the Ghana flag.
@@ -49,7 +50,8 @@ As for the Ghana flag (ADR-007 "Phase 4"): the cloth is a baked surface lit by t
 
 ## Open questions
 
-- Should the Wide view be reframed so both flags read (see ADR-007)? That changes the Phase 0 Walk scene and needs its baseline re-measured.
+- ~~Should the Wide view be reframed so both flags read (see ADR-007)? That changes the Phase 0 Walk scene and needs its baseline re-measured.~~ *Reframed 2026-11-29 for the Ghana flag; both flags whole in one view is not possible with the panel open (above).*
+- **Open for the owner (2026-11-29):** no named view shows this flag whole any more. Options: raise the Tether view's aim so it does, or add a view of the right wall. Not done in the framing pass, which was asked only to reframe the Wide view.
 
 ## Sources
 
