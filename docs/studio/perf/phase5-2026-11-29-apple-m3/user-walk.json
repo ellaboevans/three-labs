@@ -1,0 +1,28 @@
+{
+ "pointer locked after a real click": null,
+ "start (from the Wide view's position)": {
+  "x": -9.71375815523546,
+  "z": 12.167488124674433,
+  "yaw": -0.6998928697192435,
+  "pitch": 0
+ },
+ "after 2 s of W: moved (m)": 2.03,
+ "after 1 s of ←: turned (rad)": 1.8,
+ "mouse moved 100 px right: yaw change (rad)": 0,
+ "after 1.5 s of Shift+W: moved (m)": 3.17,
+ "backing into the front wall for 4 s: stopped at z": 12.43,
+ "overlaps while walking": {
+  "frames": 572,
+  "overlapping": 0,
+  "tags": []
+ },
+ "paused overlay shown": true,
+ "locked again after click": null,
+ "second Esc stops walking": true,
+ "panel back": true,
+ "console errors": [],
+ "console warnings": [
+  "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+  "using deprecated parameters for the initialization function; pass a single object instead"
+ ]
+}

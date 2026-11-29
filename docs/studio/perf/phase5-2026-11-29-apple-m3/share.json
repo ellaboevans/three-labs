@@ -1,0 +1,72 @@
+{
+ "backdrop picked": "Ink",
+ "link 1 (watch, Butterfly, Camera view, Low hero, 16:9)": "http://localhost:3310/studio#s=1.bZLBrtowEEX_5bKdRokJPPC2i_Yfqi6cZCAuTuzaDoiH8u_VBJ4AqatkLM-Z67n3hjN0TRi876DRmauzxz6DYDses81X6BsOzhzl2_ppzPEKjR8_QTjbZBvH0DlOPM-ExrSnLvpwv-t8hMaq-qg-qgaEkx1lRnttMRPS1PzhNstVK8cXk9sehBTsCH0wLjGh8TnLgBt6Fl3fB-iqKmq1IaTeT67jCF0WG0K2Y5Zx7YF3XIPg7N9pIa92Zt2Uy9D7EH3DwNk4aKTM7EDo7FKuqu1a1UZk5GiCnKwbZVQpzdGOx9feo3cdCEceZHPWDH7s5J4dgo8ZepycIwTb5inyvZxF1rHPSTgnXpYbfIL-VZIq9qSK7W-CHTOPadl9VREyDwF6sy1LQrKfDK0KJe83gaHh2yyC_fjwgXCwzr2SZT-q2L2T6_-D6yc4ij1v4GiHJ7cqdqTomyrqd3D5Bd5unuDqFZxytOFBXoyW7ITIicXBZsqZ48FdxQVeAhKiD-mugtCa2KWvRikHjmbxxXdCfxxIPPkiwbIdg0T0EiTzCV3VhINvxcX1hmACx7tHtSQhZVnEfr8mLO8ptmtF6OVPzUvuRKbzFxBMCkuIUW31HgQ-Q5fz_A8",
+ "link 1 length": 660,
+ "recipient entry screen": "SMALL GOD’S STUDIO |  | Open a shared setup |  | Someone shared a studio setup made in the Daylight room. Pick the room to open it in: in Daylight it looks as it was made. Opening it replaces your setup on this device; Undo puts yours back. | ",
+ "Daylight marked as the shared room": true,
+ "address after opening": "http://localhost:3310/studio",
+ "recipient setup vs sender's: fields that differ": [
+  "quality: \"medium\" vs \"auto\""
+ ],
+ "recipient banner": "You opened a shared setup. Undo, or “Put my setup back” in the controls, restores yours.",
+ "pixels, sender vs recipient (Camera view, Medium)": {
+  "meanAbs": 7.488,
+  "max": 253,
+  "over8": "8.952%"
+ },
+ "after Undo: recipient's own product": "bottle",
+ "sender imported": {
+  "key": "3d6b887075c405a8",
+  "name": "test-vase.glb",
+  "aspect": 0.6,
+  "heightCm": 12
+ },
+ "link 2 (with the imported model) length": 715,
+ "link 2 holds no model data: decoded JSON": {
+  "key": "3d6b887075c405a8",
+  "name": "test-vase.glb",
+  "heightCm": 12,
+  "aspect": 0.6
+ },
+ "recipient banner (missing product)": "You opened a shared setup. Undo, or “Put my setup back” in the controls, restores yours. Its product, “test-vase.glb”, was a 3D model on the sender's device. Links never carry those, so it shows as missing until you import the same file.",
+ "panel says missing with a restore button": true,
+ "restored: same key and the link's height": true,
+ "restore note": "Restored “test-vase.glb”: the same file the setup was made with.",
+ "remembered Noir, link from Daylight: entry screen asks": true,
+ "opened in Noir: document mood": "noir",
+ "banner explains the room": "It was made in the Daylight room and you are in Noir, so the room's own light differs; lights, camera, backdrop and product are as shared. “Change mood…” shows ",
+ "malformed: garbage": {
+  "refused": true,
+  "setupUnchanged": true,
+  "message": "This shared link could not be opened: the link is not a studio link, or it was cut short or changed. Your own setup is unchanged."
+ },
+ "malformed: cut short": {
+  "refused": true,
+  "setupUnchanged": true,
+  "message": "This shared link could not be opened: the link was cut short or changed. Your own setup is unchanged."
+ },
+ "malformed: too long": {
+  "refused": true,
+  "setupUnchanged": true,
+  "message": "This shared link could not be opened: the link is too long (5002 characters; the most a studio link can be is 4096). Your own setup is uncha"
+ },
+ "malformed: zip bomb (2760 chars, 2 MB inside)": {
+  "refused": true,
+  "setupUnchanged": true,
+  "message": "This shared link could not be opened: the setup in the link is larger than 16 KB. Your own setup is unchanged."
+ },
+ "malformed: extra field": {
+  "refused": true,
+  "setupUnchanged": true,
+  "message": "This shared link could not be opened: the link carries a field a studio setup does not have (extra). Your own setup is unchanged."
+ },
+ "pasted into an open tab: the studio reloads and opens it": true,
+ "requests": 504,
+ "requests carrying a share code": 0,
+ "requests not to localhost": [],
+ "requests with a body": [],
+ "console errors": [],
+ "console warnings": [
+  "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+ ]
+}

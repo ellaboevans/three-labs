@@ -23,6 +23,22 @@ import { GhanaFlag, UsFlag } from "./flag";
 import { useBaked, useRoom, withChart } from "./roomLight";
 import { StaticBatch } from "./batch";
 import { STUDIO_SIGN } from "./identity";
+import {
+  C_STANDS,
+  CSTAND_FLAG,
+  CSTAND_LEG,
+  cStandTip,
+  DISTRO,
+  DISTRO_SIZE,
+  LOUNGE,
+  PAPER_ROLLS_AT,
+  roadCases,
+  TETHER_YAW,
+  V_FLAT_BOARD,
+  V_FLAT_OPEN,
+  V_FLATS,
+  type CStandSpot,
+} from "./layout";
 
 /* ------------------------------------------------------------------ */
 /* Procedural textures                                                 */
@@ -445,19 +461,15 @@ export function Ceiling() {
 /* Set dressing: stands, flats, cases, rolls, tether station, lounge   */
 /* ------------------------------------------------------------------ */
 
-function CStand({
-  pos, h = 1.8, yaw, armLen = 1.1, flag = "black", flagRot = 0,
-}: {
-  pos: [number, number]; h?: number; yaw: number; armLen?: number;
-  flag?: "black" | "white" | "silver" | "none"; flagRot?: number;
-}) {
+function CStand({ pos, h, yaw, armLen, flag, flagRot }: CStandSpot) {
   const a0 = yaw;
   const feet = [0, 1, 2].map((k) => {
     const a = a0 + (k * 2 * Math.PI) / 3;
-    return [Math.cos(a) * 0.62, 0.02, Math.sin(a) * 0.62] as Vec3;
+    return [Math.cos(a) * CSTAND_LEG, 0.02, Math.sin(a) * CSTAND_LEG] as Vec3;
   });
-  const tip: Vec3 = [Math.cos(yaw + 0.9) * armLen, h + 0.06, Math.sin(yaw + 0.9) * armLen];
+  const tip = cStandTip({ pos, h, yaw, armLen, flag, flagRot });
   const col = flag === "white" ? "#eeeeea" : flag === "silver" ? "#c9ccd0" : "#060607";
+  const F = CSTAND_FLAG;
   return (
     <group position={[pos[0], 0, pos[1]]}>
       {feet.map((f, i) => (
@@ -471,8 +483,8 @@ function CStand({
       <B p={[Math.cos(a0 + 0.2) * 0.36, 0.055, Math.sin(a0 + 0.2) * 0.36]} s={[0.34, 0.11, 0.2]} c="#2d3029" r={0.95} rot={[0, -a0, 0]} />
       {flag !== "none" && (
         <group position={tip} rotation={[0, flagRot, 0]}>
-          <B p={[0, -0.12, 0]} s={[0.9, 0.9, 0.018]} c={col} r={flag === "silver" ? 0.25 : 0.9} m={flag === "silver" ? 0.8 : 0} />
-          <B p={[0, -0.12, -0.012]} s={[0.94, 0.94, 0.006]} c="#1a1a1c" />
+          <B p={[0, -F.drop, 0]} s={[F.cloth, F.cloth, 0.018]} c={col} r={flag === "silver" ? 0.25 : 0.9} m={flag === "silver" ? 0.8 : 0} />
+          <B p={[0, -F.drop, -0.012]} s={[F.size, F.size, 0.006]} c="#1a1a1c" />
         </group>
       )}
     </group>
@@ -480,11 +492,12 @@ function CStand({
 }
 
 function VFlat({ pos, yaw }: { pos: [number, number]; yaw: number }) {
-  const open = 0.55;
+  const open = V_FLAT_OPEN;
+  const { w, h } = V_FLAT_BOARD;
   const board = (rot: number, k: number) => (
     <group key={k} rotation={[0, rot, 0]}>
-      <B p={[k * 0.6, 1.2, 0.014]} s={[1.2, 2.4, 0.014]} c="#f1f0ec" r={0.85} />
-      <B p={[k * 0.6, 1.2, -0.0]} s={[1.2, 2.4, 0.014]} c="#07070a" r={0.9} />
+      <B p={[k * (w / 2), h / 2, 0.014]} s={[w, h, 0.014]} c="#f1f0ec" r={0.85} />
+      <B p={[k * (w / 2), h / 2, -0.0]} s={[w, h, 0.014]} c="#07070a" r={0.9} />
     </group>
   );
   return (
@@ -510,7 +523,7 @@ function RoadCase({ p, s, yaw = 0 }: { p: Vec3; s: Vec3; yaw?: number }) {
 
 function PaperRolls() {
   return (
-    <group position={[5.8, 0, ROOM.z0 + 0.45]}>
+    <group position={PAPER_ROLLS_AT}>
       <B p={[1.05, 0.03, 0]} s={[2.3, 0.06, 0.55]} c="#26272b" m={0.4} />
       {BACKDROPS.map((b, i) => (
         <group key={b.name} position={[i * 0.3 + 0.15, 1.38, 0.02 * (i % 2)]} rotation={[-0.045, 0, 0]}>
@@ -553,7 +566,7 @@ function TetherStation() {
     return { monitor: m, lap: l };
   }, []);
   return (
-    <group position={[TETHER[0], 0, TETHER[2]]} rotation={[0, -Math.PI / 2, 0]}>
+    <group position={[TETHER[0], 0, TETHER[2]]} rotation={[0, TETHER_YAW, 0]}>
       {/* desk */}
       <B p={[0, 0.76, 0]} s={[1.9, 0.04, 0.8]} c="#1a1a1d" r={0.4} m={0.1} />
       {[-0.9, 0.9].flatMap((x) => [-0.34, 0.34].map((z) => [x, z] as const)).map(([x, z]) => (
@@ -596,7 +609,7 @@ function TetherStation() {
 function Lounge() {
   const fab = "#4b5058";
   return (
-    <group position={[-8.2, 0, 10.6]} rotation={[0, 0.25, 0]}>
+    <group position={LOUNGE.pos} rotation={[0, LOUNGE.yaw, 0]}>
       <mesh position={[0, 0.006, -0.1]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[3.6, 2.6]} />
         <meshStandardMaterial color="#6b5a4a" roughness={1} />
@@ -638,8 +651,6 @@ function TapeMarks() {
   );
 }
 
-const DISTRO: Record<"L" | "R", Vec3> = { L: [-5.4, 0.1, -1.8], R: [5.4, 0.1, -1.8] };
-
 /** Mains cables from each light stand to a power distribution box. */
 function Cables({ lights }: { lights: Record<LightId, LightCfg> }) {
   const key = JSON.stringify((Object.values(lights) as LightCfg[]).map((l) => l.pos));
@@ -674,7 +685,7 @@ function Cables({ lights }: { lights: Record<LightId, LightCfg> }) {
       ))}
       {(["L", "R"] as const).map((k) => (
         <group key={k} position={DISTRO[k]}>
-          <B p={[0, 0, 0]} s={[0.34, 0.2, 0.24]} c="#111113" r={0.5} m={0.3} />
+          <B p={[0, 0, 0]} s={DISTRO_SIZE} c="#111113" r={0.5} m={0.3} />
           <B p={[0, 0.115, 0]} s={[0.2, 0.03, 0.04]} c="#e07b00" r={0.5} />
           <B p={[0, 0.0, 0.122]} s={[0.3, 0.1, 0.004]} c="#2c2d31" r={0.5} />
         </group>
@@ -695,20 +706,20 @@ export function SetDressing({ lights }: { lights: Record<LightId, LightCfg> }) {
       <Lounge />
 
       {/* V-flats leaning on the back wall */}
-      <VFlat pos={[-8.6, ROOM.z0 + 0.55]} yaw={0.05} />
-      <VFlat pos={[-6.9, ROOM.z0 + 0.5]} yaw={-0.1} />
+      {V_FLATS.map((v) => (
+        <VFlat key={v.pos.join()} pos={v.pos} yaw={v.yaw} />
+      ))}
 
       {/* stands holding flags and a silver reflector around the set */}
-      <CStand pos={[-5.4, 1.4]} h={1.9} yaw={0.4} flag="black" flagRot={0.7} />
-      <CStand pos={[-5.9, 3.4]} h={1.6} yaw={1.6} flag="white" flagRot={0.9} armLen={0.9} />
-      <CStand pos={[5.6, -1.2]} h={2.0} yaw={2.6} flag="silver" flagRot={-0.8} />
-      <CStand pos={[5.4, 8.4]} h={1.5} yaw={3.4} flag="none" armLen={0.8} />
+      {C_STANDS.map((c) => (
+        <CStand key={c.pos.join()} {...c} />
+      ))}
 
       {/* road cases under the windows */}
-      {[1.6, 3.4, 5.2, 7.0, 9.0].map((z, i) => (
-        <group key={z}>
-          <RoadCase p={[ROOM.x0 + 0.5, 0.26, z]} s={[0.6, 0.52, 0.9 + (i % 2) * 0.2]} yaw={0.02 * i} />
-          {i % 2 === 0 && <RoadCase p={[ROOM.x0 + 0.5, 0.78, z]} s={[0.56, 0.5, 0.8]} yaw={-0.03} />}
+      {roadCases().map((c) => (
+        <group key={c.p[2]}>
+          <RoadCase p={c.p} s={c.s} yaw={c.yaw} />
+          {c.top && <RoadCase p={c.top.p} s={c.top.s} yaw={c.top.yaw} />}
         </group>
       ))}
       </StaticBatch>

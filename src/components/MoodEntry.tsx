@@ -48,7 +48,7 @@ function Sketch({ mood }: { mood: Mood }) {
 }
 
 export function MoodEntry({
-  current, changing, loading, fixed, error, onChoose, onRetry,
+  current, changing, loading, fixed, error, shared = null, onChoose, onRetry,
 }: {
   /** The mood of the setup on this device, to mark as current when changing. */
   current: Mood;
@@ -59,6 +59,8 @@ export function MoodEntry({
   /** The session's mood once it is fixed. If its room failed to load, only that mood can be tried again. */
   fixed: Mood | null;
   error: string | null;
+  /** A shared link is being opened: the mood it was made in. */
+  shared?: Mood | null;
   onChoose: (mood: Mood) => void;
   onRetry: () => void;
 }) {
@@ -68,11 +70,13 @@ export function MoodEntry({
     <main className="grid min-h-screen place-items-center bg-neutral-950 p-8 text-white">
       <div className="w-full max-w-[860px]">
         <p className="text-[11px] uppercase tracking-[0.32em] text-[#ffd7a1]/80">{STUDIO_SIGN}</p>
-        <h1 className="mt-3 text-3xl font-medium tracking-tight">{changing ? "Change the mood" : "Choose your studio"}</h1>
+        <h1 className="mt-3 text-3xl font-medium tracking-tight">{shared ? "Open a shared setup" : changing ? "Change the mood" : "Choose your studio"}</h1>
         <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-white/55">
-          {changing
-            ? "Pick the room to carry on in. Your lights, camera and product are kept."
-            : "The same room in two moods. You choose once, here; the room is then loaded in that mood only."}
+          {shared
+            ? `Someone shared a studio setup made in the ${MOOD_SPECS[shared].label} room. Pick the room to open it in: in ${MOOD_SPECS[shared].label} it looks as it was made. Opening it replaces your setup on this device; Undo puts yours back.`
+            : changing
+              ? "Pick the room to carry on in. Your lights, camera and product are kept."
+              : "The same room in two moods. You choose once, here; the room is then loaded in that mood only."}
         </p>
 
         <div className="mt-8 grid grid-cols-2 gap-5" role="group" aria-label="Mood">
@@ -82,7 +86,7 @@ export function MoodEntry({
             return (
               <button
                 key={m}
-                ref={i === (changing ? MOODS.indexOf(current) : 0) ? first : undefined}
+                ref={i === (shared ? MOODS.indexOf(shared) : changing ? MOODS.indexOf(current) : 0) ? first : undefined}
                 type="button"
                 disabled={loading !== null || (fixed !== null && fixed !== m)}
                 onClick={() => onChoose(m)}
@@ -94,7 +98,11 @@ export function MoodEntry({
                 <Sketch mood={m} />
                 <span className="mt-4 flex items-baseline justify-between gap-3">
                   <span className="text-xl font-medium">{spec.label}</span>
-                  {changing && m === current && <span className="rounded-full border border-white/25 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white/70">Current</span>}
+                  {shared === m ? (
+                    <span className="rounded-full border border-[#ffd7a1]/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[#ffd7a1]/90">Shared in this room</span>
+                  ) : (
+                    changing && m === current && <span className="rounded-full border border-white/25 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white/70">Current</span>
+                  )}
                 </span>
                 <span className="mt-1 block text-sm text-white/75">{spec.blurb}</span>
                 <span id={`mood-${m}-detail`} className="mt-2 block text-xs leading-relaxed text-white/45">

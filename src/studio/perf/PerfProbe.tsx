@@ -124,6 +124,8 @@ export interface PerfHook {
   autoLog: () => ReturnType<typeof qualityRuntime.log>;
   /** Event counters so far (reflection rebuilds, total and by size). */
   counters: () => { envRebuilds: number; envBySize: Record<number, number> };
+  /** Start or stop first-person walking (`window.__walk` appears while it runs). */
+  walk: (mode: "user" | "lap" | "lap-loop" | null) => void;
 }
 
 declare global {
@@ -239,6 +241,13 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
     driver.apply({ ...state, quality: tier });
     setAblations(Object.fromEntries(ablate.map((k) => [k, true])));
     if (a.lightDrag) driver.setDragging(true);
+    if (scene.firstPerson) {
+      if (!driver.walk) throw new Error("__perf: this studio cannot walk");
+      driver.walk("lap-loop");
+      // the walker loads its physics engine the first time
+      for (let i = 0; i < 300 && !Number.isFinite(window.__walk?.pos().x); i++) await sleep(20);
+      if (!Number.isFinite(window.__walk?.pos().x)) throw new Error("__perf: the walker did not start");
+    }
     // Let the mode switch, shader recompiles and the reflection bake land before any timing.
     await sleep(600);
     for (let i = 0; i < 30; i++) await nextFrame();
@@ -284,6 +293,7 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
       pageWasHidden: a.hidden,
     };
   } finally {
+    if (scene.firstPerson) driver.walk?.(null);
     if (a.lightDrag) {
       driver.setDragging(false);
       driver.apply({ ...state, quality: tier });
@@ -414,6 +424,11 @@ export default function PerfProbe() {
       },
       autoLog: () => qualityRuntime.log(),
       counters: () => ({ envRebuilds: perfCounters.envRebuilds, envBySize: { ...perfCounters.envBySize } }),
+      walk: (mode) => {
+        const d = getDriver();
+        if (!d?.walk) throw new Error("__perf.walk: this studio cannot walk");
+        d.walk(mode);
+      },
     };
     window.__perf = hook;
 
@@ -444,6 +459,7 @@ export default function PerfProbe() {
       state.camera.lookAt(T);
       return;
     }
+    if (a.scene.firstPerson) return; // the walker has the camera
     a.scene.camera(0.5 - 0.5 * Math.cos(a.u * Math.PI * 2), P, T, a.pose);
     state.camera.position.copy(P);
     state.camera.lookAt(T);

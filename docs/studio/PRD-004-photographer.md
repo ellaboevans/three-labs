@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · **Stage A (first-person walk) built in Phase 5 (2026-11-29), awaiting acceptance**; see "Built so far". Stages B to D not started.
 
 ## Problem
 
@@ -21,6 +21,10 @@ A photographer who works the room. They walk between the tether desk, the lights
 | **E. Crew** | An assistant character handles stands and flags | Optional, later |
 
 Stage A has real value on its own and costs very little. It also validates collision and navigation before we spend on art.
+
+### Built so far (Phase 5, 2026-11-29)
+
+Stage A as specified: first person, eye at 1.6 m, W A S D (or the arrow keys) plus the mouse, a capsule that collides with the walls, cyc, turntable, props, stands, softboxes, the camera's tripod and the furniture (ADR-005 "Item 7 as built"). Cables, tape and the rug are stepped over. Not in the scene document: a setup does not remember where you stood. The collision proxies the walk uses are the ones R1's navigation would start from (they are already upright footprints on the floor plan).
 
 ## Behaviours (stage B to D)
 

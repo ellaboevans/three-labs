@@ -13,7 +13,7 @@ import type { AblationKey } from "./bridge";
  * the camera ends where it began and every run sees the same views.
  */
 
-export type PerfSceneKey = "walk" | "set" | "shoot";
+export type PerfSceneKey = "walk" | "set" | "shoot" | "lap";
 
 export interface PerfScene {
   key: PerfSceneKey;
@@ -27,6 +27,11 @@ export interface PerfScene {
   camera: (k: number, pos: Vector3, target: Vector3, pose: CamPose) => void;
   /** Ablations that would change nothing here because the effect is not active in this scene. */
   inactive: AblationKey[];
+  /**
+   * The camera is not flown along a path: the first-person walker plays the scripted lap
+   * (walk/lap.ts) over and over, physics and all, as a user walking would (Phase 5).
+   */
+  firstPerson?: boolean;
 }
 
 const view = (key: string): RoomView => VIEWS.find((v) => v.key === key)!;
@@ -78,6 +83,14 @@ export const PERF_SCENES: PerfScene[] = [
       target.set(0, pose.ty, 0);
     },
     inactive: [],
+  },
+  {
+    key: "lap",
+    label: "Lap: first-person walk, the scripted lap of the room at eye height (physics on)",
+    state: doc("studio", WIDE),
+    camera: () => undefined,
+    inactive: ["mirror", "dof"],
+    firstPerson: true,
   },
 ];
 

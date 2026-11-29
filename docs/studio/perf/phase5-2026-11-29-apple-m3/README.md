@@ -1,0 +1,7 @@
+# Phase 5 evidence (2026-11-29, Apple M3, ANGLE Metal, Chrome)
+
+- `coverage-*.json`: `window.__walk.coverage()` in seven setups per mood. Points sampled on drawn triangles between 10 cm and 1.87 m inside the room; every one must be inside a collision proxy. 0 uncovered in all fourteen.
+- `lap-*.json`: the scripted lap (walk/lap.ts) in the browser: time, frames, frames on which the capsule overlapped a proxy (0), what stopped each push, where each push ended. `shots/lap-noir-pressed-against-each-thing.jpg`: standing where each push ended, looking at what stopped it.
+- `user-walk.json`, `shots/user-walk.jpg`: the user's own walk with real key events (CDP `Input.dispatchKeyEvent`). Chrome refused pointer lock to the automated window (`pointerlockerror`), so mouse look was checked with a simulated locked pointer only.
+- `share.json`: two fresh browser profiles: link made, opened, compared; missing product and restore; other-room path; five malformed links; network requests. `share-pixels-*.json`: canvas pixels, sender against recipient. `shots/share-*.jpg`.
+- `perf-*.json`: `npm run perf` at Medium. Scenes Walk (existing) and Lap (new: the first-person walker playing the scripted lap, physics on), 70 s measured each. The GPU was shared with other work (load average 3 to 106; noted in each file). The first Noir file (`00-42-26`) is affected by a code edit that hot-reloaded into the page during the run; `00-53-23` is its re-run. The `lap2`/`lap3` files are vsync-only Lap runs, alternated between moods.

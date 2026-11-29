@@ -27,7 +27,7 @@
  *   --soak <ms>        unrecorded rendering before the uncapped pass (default 60000). Laptops slow
  *                      down after a minute or so of sustained GPU load; soaking first puts every
  *                      cost comparison in the same sustained state instead of straddling the change
- *   --scenes a,b       subset of walk,set,shoot
+ *   --scenes a,b       subset of walk,set,shoot,lap (lap: first-person, the scripted lap with physics on)
  *   --pass <p>         vsync | uncapped | both (default both)
  *   --no-ablations     baselines only
  *   --out <dir>        output directory (default perf-results)
@@ -362,7 +362,7 @@ async function main() {
         log(`\n== ${pass} pass ==`);
         if (pass === "uncapped" && SOAK > 0 && !flag("no-ablations")) {
           log(`Soaking for ${SOAK / 1000} s (not recorded)…`);
-          await chrome.eval(`window.__perf.run(${JSON.stringify({ scene: scenes[scenes.length - 1].key, durationMs: SOAK, warmupMs: WARMUP })})`);
+          await chrome.eval(`window.__perf.run(${JSON.stringify({ scene: (scenes.find((x) => x.key === "shoot") ?? scenes[scenes.length - 1]).key, durationMs: SOAK, warmupMs: WARMUP })})`);
         }
         if (AUTO > 0) {
           log(`Auto tier: Walk scene for ${AUTO / 1000} s from a fresh load`);

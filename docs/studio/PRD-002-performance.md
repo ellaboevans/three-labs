@@ -248,6 +248,23 @@ The baked room in both moods against the Medium budget. Apple M3 (integrated GPU
 - **Medium in Studio view (Walk and Set) held 60 fps in the two quietest runs**, one before and one after: p50 16.7 ms with p99 17.6 ms. This is the first time that has been shown (it was open since Phase 1); the machine was quieter than in any earlier run but still not idle (load 5–15), so treat it as likely, not settled.
 - **Medium in Camera view (Shoot) does not hold 60 fps:** p50 is 16.7 or 33.4 ms from run to run, with p99 from 50 to 200 ms. Still open.
 
+
+## Phase 5 results (measured 2026-11-29)
+
+Apple M3, Medium at pixel ratio 1.5 (1920 × 1200), both moods. New harness scene **Lap**: the first-person walker plays the scripted lap of the room (`walk/lap.ts`) at eye height with its physics running, 70 s measured. The GPU was shared with other work for part of the session (load average 3 to 106), so frame times are compared only within the session. Files in `perf/phase5-2026-11-29-apple-m3/`.
+
+| Scene | Draw calls | Triangles | GPU memory | vsync p50 / p95 / p99 ms |
+| --- | --- | --- | --- | --- |
+| Lap (first person), quiet machine (load 3–4), three alternated runs | 50 | 22k | 156.2 MB | Noir 16.7 / 18.3 / 18.6 and 16.7 / 18.3 / 18.5; Daylight 16.7 / 18.2 / 18.5 |
+| Lap, loaded machine (load 15–47) | 44–50 | 21–22k | 156.2 MB | Daylight 16.7 / 18.1–18.3 / 18.6 (two runs); Noir 16.7 / 33.2–33.4 / 34.5–34.9 (two runs, load 21–35) |
+| Walk (Wide view, for reference), loaded | 181 | 57k | 156.2 MB | 16.7 / 18.3–33.4 / 32–35 |
+
+- **Walking holds 60 fps at Medium in both moods** on this machine when it is not loaded: three alternated runs, p99 at most 18.6 ms. Under load, Noir's lap dropped about one frame in twenty to 30 fps in two runs while Daylight did not; with the load gone the difference went too, so this is load, not mood.
+- First person is cheaper to draw than the orbiting Wide view (about 50 draw calls against 181), because at eye height most of the room is out of view.
+- Physics cost is in these numbers (the walker runs every frame). Uncapped p50 for the lap was 7.5–10.4 ms on the loaded machine.
+- Rapier is a separate 2.2 MB chunk (its WebAssembly inlined) loaded only when the user first walks; nothing of it loads otherwise (checked in the production build).
+- Not measured: Low and High tiers, other machines, the user's own walk with the mouse (the lap is scripted).
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.

@@ -40,6 +40,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 25. Everything that moves carries no baked light; everything baked never moves (ADR-002).
 25a. **Re-bake after changing anything static.** The room's light is a saved lightmap per mood. If the room's shape, a prop under `StaticBatch`, the cyc, a flag or a mood's mix in `mood.ts` changes, run `npm run bake` (with `next dev` running) and commit the new files in `public/studio/bake/` and `src/studio/bake/bakeMeta.ts`. Nothing detects a stale bake. *Proposed with ADR-002's Phase 4 notes.*
 25b. **No live room lights.** The room is lit by its lightmap; things that are not baked get the mood's fill light. Do not add point, hemisphere or ambient lights for the room (ADR-002). A new baked surface needs a chart in `bake/atlas.ts` and `useBaked()` on its material. *Proposed with ADR-002's Phase 4 notes.*
+25c. **Every prop that stands in the room has a collision proxy** (`walk/proxies.ts`), placed from the same numbers the prop is drawn from (`layout.ts`), so the first-person walker cannot walk through it. After adding or moving a prop, `window.__walk.coverage()` (development, while walking) must report 0 uncovered points. Things under 10 cm are stepped over and need none. *Proposed with ADR-005's "Item 7 as built".*
 26. Keep the studio WebGPU-ready: no new raw GLSL in studio code; isolate light and post setup in small modules (ADR-001).
 
 ### State and data
@@ -47,6 +48,7 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 28. **Validate everything untrusted:** imported files, shared URLs, saved data. Enforce size limits; never load external URLs from imported files. Imports go through `inspectGlb` before any loader sees them, and stored files go through it again when read back (ADR-006 "Import as built"). Pictures go through `checkPicture` before they are decoded, and again when read back (ADR-006 "Phase 3 notes").
 28a. **Products are in real centimetres.** Everything on the turntable is drawn at the one magnification `SET_SCALE` (ADR-006 "Phase 2 notes"); never scale a product by hand. A product's materials come from the material library (`materials.ts`), never from numbers written into the product. *Proposed with ADR-006's Phase 2 notes.*
 28b. **Never guess a material from the pixels** (ADR-006 §5). A picture product's material is the user's choice; the starting value comes from the rung. *Proposed with ADR-006's Phase 3 notes.*
+28c. **Share links carry the scene document and nothing else** (ADR-004 "Share links as built"): never a picture, a model or any bytes of them, and not quality. A product the user brought appears only as its reference, and only when it is on the turntable. Links are read only through `decodeShare` (size limits first, exact format, current version, `validateDoc`, no extra fields), and opening one never changes the session's mood. *Proposed with ADR-004's "Share links as built".*
 29. Determinism: the same scene document renders the same image. Use seeded randomness (`mulberry32`), never `Math.random`, in anything visible.
 
 ## 3. Quality and verification rules

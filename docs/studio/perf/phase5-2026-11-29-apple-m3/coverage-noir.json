@@ -1,0 +1,56 @@
+{
+ "mood": "noir",
+ "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+ "results": {
+  "default": {
+   "meshes": 376,
+   "triangles": 21443,
+   "points": 329878,
+   "uncovered": 0,
+   "misses": []
+  },
+  "rembrandt": {
+   "meshes": 376,
+   "triangles": 21374,
+   "points": 328427,
+   "uncovered": 0,
+   "misses": []
+  },
+  "stripedge": {
+   "meshes": 386,
+   "triangles": 22545,
+   "points": 329737,
+   "uncovered": 0,
+   "misses": []
+  },
+  "butterfly": {
+   "meshes": 381,
+   "triangles": 19949,
+   "points": 317682,
+   "uncovered": 0,
+   "misses": []
+  },
+  "clamshell": {
+   "meshes": 376,
+   "triangles": 22330,
+   "points": 322920,
+   "uncovered": 0,
+   "misses": []
+  },
+  "highkey": {
+   "meshes": 377,
+   "triangles": 16777,
+   "points": 313937,
+   "uncovered": 0,
+   "misses": []
+  },
+  "rimlit": {
+   "meshes": 382,
+   "triangles": 27858,
+   "points": 356427,
+   "uncovered": 0,
+   "misses": []
+  }
+ },
+ "errors": []
+}

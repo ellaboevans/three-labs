@@ -72,6 +72,11 @@ export interface StudioDriver {
   /** Same as a floor drag in progress: drawn, not yet in the document. */
   preview: (id: LightId, x: number, z: number) => void;
   setDragging: (dragging: boolean) => void;
+  /**
+   * First-person walking: off, the scripted lap once ("lap"), over and over (the perf harness's
+   * "lap" scene), or the user's own walk without capturing the mouse ("user").
+   */
+  walk?: (mode: "user" | "lap" | "lap-loop" | null) => void;
 }
 
 let driver: StudioDriver | null = null;

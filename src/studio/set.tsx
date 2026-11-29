@@ -20,6 +20,7 @@ import { Rod } from "./softbox";
 import type { Vec3 } from "./lights";
 import { CYC, ROOM, TETHER, poseToPos, type CamPose } from "./shots";
 import { useBaked, withChart } from "./roomLight";
+import { CARDS, SET_PROPS } from "./layout";
 
 /** Fine paper grain, deterministic. Used as a bump map so light rakes across it. */
 function paperGrain(): Texture {
@@ -134,18 +135,19 @@ export function Backdrop({ color }: { color: string }) {
 
 export function Props() {
   const { map, exposure } = useContext(EnvContext);
+  const P = SET_PROPS;
   return (
     <group>
-      <mesh position={[-2.3, 0.5, -0.9]} castShadow receiveShadow>
-        <sphereGeometry args={[0.5, 64, 64]} />
+      <mesh position={P.ball.p} castShadow receiveShadow>
+        <sphereGeometry args={[P.ball.r, 64, 64]} />
         <meshStandardMaterial color="#e2e2e7" metalness={1} roughness={0.05} envMap={map ?? undefined} envMapIntensity={1.2 * exposure} />
       </mesh>
-      <mesh position={[2.4, 0.42, -0.9]} rotation={[0, 0.55, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.84, 0.84, 0.84]} />
+      <mesh position={P.cube.p} rotation={[0, P.cube.yaw, 0]} castShadow receiveShadow>
+        <boxGeometry args={[P.cube.size, P.cube.size, P.cube.size]} />
         <meshStandardMaterial color="#d8c3a3" roughness={0.42} />
       </mesh>
-      <mesh position={[1.7, 0.28, 1.5]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.36, 0.36, 0.56, 64]} />
+      <mesh position={P.drum.p} castShadow receiveShadow>
+        <cylinderGeometry args={[P.drum.r, P.drum.r, P.drum.h, 64]} />
         <meshStandardMaterial color="#1c1c20" roughness={0.3} metalness={0.2} envMap={map ?? undefined} envMapIntensity={exposure} />
       </mesh>
     </group>
@@ -161,14 +163,14 @@ export function Flags({ visible }: { visible: boolean }) {
   return (
     <group visible={visible}>
       {[-1, 1].map((s) => (
-        <group key={s} position={[s * 1.55, 0, 0.5]} rotation={[0, s * -0.35, 0]}>
-          <mesh position={[0, 0.95, 0]}>
-            <boxGeometry args={[1.2, 1.7, 0.03]} />
+        <group key={s} position={[s * CARDS.x, 0, CARDS.z]} rotation={[0, s * -CARDS.yaw, 0]}>
+          <mesh position={[0, CARDS.y, 0]}>
+            <boxGeometry args={[CARDS.w, CARDS.h, 0.03]} />
             <meshStandardMaterial color="#050506" roughness={0.9} />
           </mesh>
           <Rod a={[0, 0, -0.06]} b={[0, 0.5, -0.06]} r={0.02} color="#1b1b1f" />
           <mesh position={[0, 0.015, -0.06]}>
-            <cylinderGeometry args={[0.3, 0.3, 0.03, 24]} />
+            <cylinderGeometry args={[CARDS.base, CARDS.base, 0.03, 24]} />
             <meshStandardMaterial color="#18181b" roughness={0.6} metalness={0.4} />
           </mesh>
         </group>

@@ -5,6 +5,7 @@ import {
   apply,
   defaultDoc,
   parseDoc,
+  sameDoc,
   redo as redoHistory,
   startHistory,
   undo as undoHistory,
@@ -15,7 +16,7 @@ import {
   type StudioDoc,
 } from "./doc";
 import type { LightId } from "./lights";
-import type { Mood } from "./mood";
+import { MOOD_SPECS, type Mood } from "./mood";
 
 /**
  * The studio's store (ADR-004): holds the scene document and its history, applies commands,
@@ -28,6 +29,11 @@ export const STORAGE_KEY = "three-lab.studio.doc.v1";
 export const REJECTED_KEY = "three-lab.studio.doc.rejected";
 /** Set when the user asks to change mood: the next load shows the entry screen instead of going straight in. */
 export const PICK_MOOD_KEY = "three-lab.studio.pick-mood";
+/**
+ * The user's own setup from just before they opened a shared link, kept until they put it back or
+ * forget it, so opening a link never loses work (and the products it uses are not tidied away).
+ */
+export const BEFORE_SHARE_KEY = "three-lab.studio.doc.before-share";
 const SAVE_DELAY_MS = 400;
 
 export type ChangeKind = "init" | "command" | "undo" | "redo" | "replace";
@@ -49,6 +55,10 @@ export interface StudioState {
   mood: Mood | null;
   /** True when the entry screen is showing because the user asked to change mood. */
   changingMood: boolean;
+  /** About a shared link that was opened, or could not be: shown at the top until dismissed. */
+  shareNotice: { ok: boolean; text: string } | null;
+  /** The user's setup from before they opened a shared link, if they have not put it back or forgotten it. */
+  beforeShare: StudioDoc | null;
 }
 
 function storage(): Storage | null {
@@ -114,13 +124,37 @@ export interface StudioStore {
    * when the browser blocks storage; the caller should say so). The caller then reloads the page.
    */
   prepareMoodChange: () => boolean;
+  /**
+   * Open a setup from a shared link (already validated by `decodeShare`). It replaces the setup as
+   * one undo step, in this session's room and at this device's quality; the user's own setup is
+   * kept aside (`beforeShare`) until they put it back or forget it. Only once a mood is chosen.
+   */
+  openShared: (doc: StudioDoc, info: { local: { kind: "import" | "picture"; name: string } | null }) => void;
+  /** Say that a shared link could not be opened, and why. Nothing else changes. */
+  shareFailed: (error: string) => void;
+  dismissShareNotice: () => void;
+  /** Put back the setup from before the shared link (one undo step) and stop keeping it aside. */
+  restoreBeforeShare: () => void;
+  forgetBeforeShare: () => void;
 }
 
 /**
  * `mood` starts the session in that mood without the entry screen. It is for development tools
  * (the perf harness, the bake) only; the studio itself never passes it.
  */
-export function createStudioStore(opts: { storage?: Storage | null; now?: () => number; mood?: Mood } = {}): StudioStore {
+export function createStudioStore(
+  opts: {
+    storage?: Storage | null;
+    now?: () => number;
+    mood?: Mood;
+    /**
+     * A shared link is being opened, made in this mood. If this device's remembered mood differs, the
+     * entry screen is shown so the user can choose which room to see it in (no live switching: the
+     * room is not loaded yet).
+     */
+    sharedMood?: Mood;
+  } = {},
+): StudioStore {
   const s = opts.storage === undefined ? storage() : opts.storage;
   const now = opts.now ?? (() => performance.now());
   const loaded = loadSaved(s);
@@ -130,8 +164,17 @@ export function createStudioStore(opts: { storage?: Storage | null; now?: () => 
   } catch {
     /* storage blocked: nothing was asked */
   }
+  const sharedElsewhere = !!opts.sharedMood && loaded.chosen && loaded.doc.mood !== opts.sharedMood;
+  let kept: StudioDoc | null = null;
+  try {
+    const t = s?.getItem(BEFORE_SHARE_KEY);
+    const r = t ? parseDoc(t) : null;
+    kept = r?.ok ? r.doc : null;
+  } catch {
+    /* storage blocked */
+  }
   // Straight into the remembered mood, unless there is none yet or the user asked to choose again.
-  const mood: Mood | null = opts.mood ?? (loaded.chosen && !asked ? loaded.doc.mood : null);
+  const mood: Mood | null = opts.mood ?? (loaded.chosen && !asked && !sharedElsewhere ? loaded.doc.mood : null);
   let state: StudioState = {
     history: startHistory(opts.mood ? { ...loaded.doc, mood: opts.mood } : loaded.doc),
     preview: {},
@@ -140,6 +183,8 @@ export function createStudioStore(opts: { storage?: Storage | null; now?: () => 
     saved: s ? "saved" : "unavailable",
     mood,
     changingMood: mood === null && asked,
+    shareNotice: null,
+    beforeShare: kept,
   };
   let persist = true;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -171,7 +216,7 @@ export function createStudioStore(opts: { storage?: Storage | null; now?: () => 
     scheduleSave();
   };
 
-  return {
+  const store: StudioStore = {
     get: () => state,
     subscribe: (fn) => {
       listeners.add(fn);
@@ -245,7 +290,55 @@ export function createStudioStore(opts: { storage?: Storage | null; now?: () => 
       }
       return persist && state.saved === "saved";
     },
+    openShared: (doc, info) => {
+      if (state.mood === null) return;
+      const own = state.history.present;
+      const next: StudioDoc = { ...doc, mood: state.mood, quality: own.quality };
+      if (sameDoc(next, own)) {
+        set({ shareNotice: { ok: true, text: "You opened a shared setup. It is the same as yours." } });
+        return;
+      }
+      // keep the user's own setup aside: undo restores it this session, "Put my setup back" any time
+      if (!state.beforeShare) {
+        try {
+          s?.setItem(BEFORE_SHARE_KEY, JSON.stringify(own));
+        } catch {
+          /* storage full or blocked: undo still works this session */
+        }
+      }
+      const beforeShare = state.beforeShare ?? own;
+      store.replace(next, { undoable: true });
+      const parts = ["You opened a shared setup. Undo, or “Put my setup back” in the controls, restores yours."];
+      if (doc.mood !== state.mood) {
+        parts.push(
+          `It was made in the ${MOOD_SPECS[doc.mood].label} room and you are in ${MOOD_SPECS[state.mood].label}, so the room's own light differs; lights, camera, backdrop and product are as shared. “Change mood…” shows it as it was made.`,
+        );
+      }
+      if (info.local) {
+        parts.push(
+          `Its product, “${info.local.name}”, was ${info.local.kind === "picture" ? "made from a picture" : "a 3D model"} on the sender's device. Links never carry those, so it shows as missing until you ${info.local.kind === "picture" ? "upload the same picture" : "import the same file"}.`,
+        );
+      }
+      set({ beforeShare, shareNotice: { ok: true, text: parts.join(" ") } });
+    },
+    shareFailed: (error) => set({ shareNotice: { ok: false, text: `This shared link could not be opened: ${error}. Your own setup is unchanged.` } }),
+    dismissShareNotice: () => set({ shareNotice: null }),
+    restoreBeforeShare: () => {
+      const b = state.beforeShare;
+      if (!b) return;
+      store.replace({ ...b, mood: state.mood ?? b.mood, quality: state.history.present.quality }, { undoable: true });
+      store.forgetBeforeShare();
+    },
+    forgetBeforeShare: () => {
+      try {
+        s?.removeItem(BEFORE_SHARE_KEY);
+      } catch {
+        /* storage blocked */
+      }
+      set({ beforeShare: null });
+    },
   };
+  return store;
 }
 
 export function useStudio(store: StudioStore): StudioState {

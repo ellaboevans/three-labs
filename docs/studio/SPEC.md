@@ -46,6 +46,11 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/bake/BakeProbe.tsx`, `scripts/bake-room.mjs` | **[Phase 4]** Dev only. The room bake (`npm run bake`): four light components, mixed per mood |
 | `src/components/StudioScene.tsx` | Canvas (on demand), `Stage`, rig, UI panel (collapsible; Undo, Redo, Reset setup; Quality tiers), floor-plan diagram. Reads the document from the store; holds only UI state |
 | `src/studio/shots.ts` | `ROOM`, `CYC`, `TETHER`, `CamPose`, `SHOTS`, `VIEWS`, pose maths |
+| `src/studio/layout.ts` | **[Phase 5]** Where the set dressing stands (C-stands, V-flats, road cases, paper rolls, lounge, power boxes, the props and the black cards): plain numbers read by both the props and their collision proxies |
+| `src/studio/walk/proxies.ts`, `walker.ts`, `lap.ts` | **[Phase 5]** First-person walk without React or three.js: the collision proxies (from `layout.ts` and the document), the Rapier capsule controller, and the scripted lap. Unit-tested in `walk.test.ts` through the real Rapier |
+| `src/studio/walk/WalkMode.tsx` | **[Phase 5]** Inside the canvas, loaded on first walk: keys, pointer-lock look, the camera at the eye; in development `window.__walk` (lap, overlap counter, coverage check) |
+| `src/studio/share.ts` | **[Phase 5]** Share links: what a link carries, encoding, strict decoding. Unit-tested in `share.test.ts` (with the store's link handling) |
+| `src/studio/products/MissingProduct.tsx` | **[Phase 5]** The outline and label on the turntable for a product the setup names but this device lacks |
 | `src/studio/lights.ts` | Light config, presets, backdrops, `panelDims`, colour temperature |
 | `src/studio/softbox.tsx`, `softboxGeo.ts` | Softbox model, stand, drag, geometry |
 | `src/studio/envmap.tsx` | Baked reflection map from the live setup |
@@ -76,7 +81,7 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/qualityRuntime.tsx` | Current rung for the scene and UI; `QualityDirector` (GPU timer, pixel ratio, frames while calibrating) |
 | `src/studio/batch.tsx` | `StaticBatch`: merges static meshes by material after mount |
 | `src/studio/perf/bridge.ts` | The only perf module the scene imports: ablation switches (always off outside development) and the driver the scene registers so the harness can pin its state |
-| `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths |
+| `src/studio/perf/scenes.ts` | Dev only. The Walk, Set and Shoot scene states and their fixed camera paths; **[Phase 5]** Lap, the first-person walker playing the scripted lap with physics on |
 | `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
 | `src/studio/perf/PerfOverlay.tsx` | Dev only. Stats overlay, toggled with the backtick key |
 | `scripts/perf.mjs` | `npm run perf`: drives Chrome on the real GPU and writes the JSON |
@@ -115,8 +120,9 @@ interface StudioDoc {
 - **Commands.** Every change is a command applied by `reduce`: `applyPreset`, `setLight`, `moveLight`, `setBackdrop`, `setSet`, `setSpin`, `setProduct`, `setBottle`, `setWatch`, `setRing`, `setImport`, `setImportHeight`, `setPicture`, `setPictureOptions`, `setMood` (from the entry screen only), `setMode`, `setView`, `goShot`, `setPose`, `setAspect`, `setExposure`, `setQuality`. The reducer clamps values to the UI's ranges and ignores unknown keys, so it cannot produce an invalid document.
 - **Undo and redo.** Whole-document history, 100 steps. Consecutive slider changes to the same control within 1 s are one step. Quality is a device setting: not an undo step, and undo keeps the current choice. Keys: ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y. "Reset setup" is itself undoable.
 - **Drags.** While a light is dragged, its position is a preview drawn on top of the document; release commits one `moveLight` (one undo step).
-- **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file, share links.
-- **Not in the document:** selected light, panel open or closed, a drag in progress, the camera's glide between shots, the slow sweep (until it stops) and the auto tour.
+- **Saving.** Autosaved to local storage (`three-lab.studio.doc.v1`) 400 ms after a change, and loaded on start. A saved document is refused before parsing if over 32 KB, and validated field by field (type, range, enum); a bad one is moved to `three-lab.studio.doc.rejected`, the studio starts from the default setup, and a message names the problem. Not yet: export or import as a file.
+- **Share links [built, Phase 5; ADR-004 "Share links as built"].** `/studio#s=1.<base64url(deflate-raw(JSON))>` (or `0.` uncompressed). The link carries the document without `quality`, and a user's own product only as its reference (key, name, size, settings) and only when it is on the turntable; never a picture or a model. At most 4,096 characters and 16 KB of JSON once decompressed (a setup is about 620 characters). Read strictly (exact format, current version only, `validateDoc`, no extra fields anywhere, clean names); a refused link leaves the setup unchanged and says why. Opened straight away in the remembered room, otherwise after the entry screen, which names the room it was made in; never changes the session's room. Opening is one undo step, and the user's own setup is kept aside (`three-lab.studio.doc.before-share`) until "Put my setup back" or "Forget it". The fragment is removed from the address once read.
+- **Not in the document:** selected light, panel open or closed, a drag in progress, the camera's glide between shots, the slow sweep (until it stops), the auto tour, the orbiting camera's exact position (the document holds the named view) and first-person walking.
 
 ## 6. Camera [built]
 
@@ -125,6 +131,7 @@ interface StudioDoc {
 - Focus distance: camera-to-target distance minus the product's `focusCm` at the set's scale (0.45 for the bottle: its near face).
 - Shots: Hero 3/4, Front, Low hero, High 45°, Label macro, Overhead. Poses glide over about 0.95 s with a shortest-path azimuth. **[built, Phase 2]** The poses in `SHOTS` are for the reference bottle; `shotPose` re-composes each for the product on the turntable (scaled to its size; the macro aims at its detail). Distance now goes down to 0.1.
 - Studio views: Wide, Set, Tether, Plan, and an auto tour; the camera is clamped inside the room.
+- **First-person walk [built, Phase 5; ADR-005 "Item 7 as built"].** "Walk in first person" (Studio view) drives the Studio-view camera from a Rapier capsule (radius 0.3 m, 1.82 m tall, eye 1.6 m, field of view 70°): W A S D or the arrow keys (← → turn), the mouse to look (pointer lock; pitch ±1.35 rad), Shift to hurry (1.4 → 3 m/s). Esc frees the mouse and pauses ("Click to keep walking"); Esc again, "Stop walking", Camera view or a named view end it, and orbiting resumes looking ahead of where the walker stood. Starts where the camera is (the nearest spot with room around it). The panel slides away while walking. Collides with upright proxies of the walls, cyc, turntable, props, stands, softboxes, the camera's tripod and the furniture; steps over anything under 10 cm.
 
 ## 7. Lighting [built; planned changes in ADR-002]
 

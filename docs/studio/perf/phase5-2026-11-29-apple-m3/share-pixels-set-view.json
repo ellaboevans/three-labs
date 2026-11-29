@@ -1,0 +1,27 @@
+{
+ "studioView": {
+  "senderVsRecipient": {
+   "meanAbs": 3.188,
+   "max": 239,
+   "over8": "7.709%"
+  },
+  "senderTwice": {
+   "meanAbs": 0,
+   "max": 0,
+   "over8": "0%"
+  }
+ },
+ "cameraView": {
+  "senderVsRecipient": {
+   "meanAbs": 0.637,
+   "max": 6,
+   "over8": "0%"
+  },
+  "senderTwice": {
+   "meanAbs": 0,
+   "max": 0,
+   "over8": "0%"
+  }
+ },
+ "errors": []
+}

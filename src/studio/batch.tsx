@@ -118,6 +118,7 @@ export function batchMeshes(root: Group): BatchResult {
     merged.push(mesh);
     for (const m of list) {
       m.visible = false;
+      m.userData.batchedInto = mesh.name; // still part of the picture, drawn by the merged mesh
       hidden.push(m);
     }
     kept -= list.length - 1;
@@ -130,7 +131,10 @@ export function unbatch(root: Group, r: BatchResult) {
     root.remove(m);
     m.geometry.dispose();
   }
-  for (const m of r.hidden) m.visible = true;
+  for (const m of r.hidden) {
+    m.visible = true;
+    delete m.userData.batchedInto;
+  }
 }
 
 /** Development only: the last result per batch name, for the perf overlay and harness. */

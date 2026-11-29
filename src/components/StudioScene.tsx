@@ -44,7 +44,7 @@ import {
   WATCH_STRAPS,
 } from "@/studio/products/catalog";
 import { useImportedModel } from "@/studio/products/Imported";
-import { importFile, pruneImports } from "@/studio/products/importModel";
+import { importFile, modelEntry, pruneImports } from "@/studio/products/importModel";
 import { PictureEditor, type EditorSession } from "@/studio/products/picture/PictureEditor";
 import { usePicture } from "@/studio/products/picture/PictureMesh";
 import { openPicture, pictureEntry, prunePictures, readPictureFiles } from "@/studio/products/picture/pictureModel";
@@ -69,6 +69,13 @@ import { RoomContext, type RoomAssets, type RoomValue } from "@/studio/roomLight
 import { MOOD_SPECS } from "@/studio/mood";
 import { QUALITY_SETTINGS, TIERS, type QualitySetting } from "@/studio/quality";
 import { QualityDirector, useQuality } from "@/studio/qualityRuntime";
+import { encodeShare, SHARE_PARAM } from "@/studio/share";
+import type { DynamicScene } from "@/studio/walk/proxies";
+import type { WalkKind, WalkStatus } from "@/studio/walk/WalkMode";
+import { MissingProduct } from "@/studio/products/MissingProduct";
+
+// First-person walking (PHASES "Phase 5"): loaded the first time the user walks, with Rapier.
+const WalkMode = lazy(() => import("@/studio/walk/WalkMode"));
 
 // Dev-only measurement tools (PRD-002 R1, R2). The condition is a build-time constant,
 // so production builds drop both imports and never emit the chunks.
@@ -169,8 +176,8 @@ function StudioRig({
 
 /** Everything that lives inside the canvas. */
 function Stage({
-  doc, room, lights, sel, pose, start, dest, tour, dragging,
-  onSelect, onMove, onDrag, onTourStop,
+  doc, room, lights, sel, pose, start, dest, tour, dragging, walking,
+  onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused,
 }: {
   doc: StudioDoc;
   /** The session's room: its mood and that mood's lightmap. */
@@ -184,12 +191,22 @@ function Stage({
   dest: { id: number; view: RoomView } | null;
   tour: boolean;
   dragging: boolean;
+  /** First-person walking in Studio view, or null. */
+  walking: WalkKind | null;
   onSelect: (id: LightId) => void;
   onMove: (id: LightId, x: number, z: number) => void;
   onDrag: (id: LightId, d: boolean) => void;
   onTourStop: () => void;
+  onWalkStatus: (s: WalkStatus) => void;
+  onWalkPaused: (paused: boolean) => void;
 }) {
   const camMode = doc.camera.mode === "camera";
+  const walk = !camMode ? walking : null;
+  // what the scene document puts in the walker's way (its proxies follow these)
+  const walkScene = useMemo<DynamicScene>(
+    () => ({ lights: LIGHT_IDS.map((id) => lights[id]), pose: doc.camera.pose, cards: doc.set.cards, props: doc.set.props }),
+    [lights, doc.camera.pose, doc.set.cards, doc.set.props],
+  );
   const { spec } = useQuality();
   const exposure = 2 ** doc.camera.ev;
   const { focal, aperture } = pose;
@@ -238,19 +255,25 @@ function Stage({
     <EnvContext.Provider value={env}>
       <color attach="background" args={[mood.background]} />
 
-      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={45} near={0.15} far={80} position={start.pos} />
+      {/* walking widens the view to a natural eye; the same camera either way (RULES 23a) */}
+      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={walk ? 70 : 45} near={0.15} far={80} position={start.pos} />
       <PerspectiveCamera makeDefault={camMode} fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
       {camMode ? <CameraLook ty={pose.ty} /> : null}
       <OrbitControls
         key={`orbit-${camMode ? "camera" : "studio"}`}
         makeDefault
-        enabled={!camMode && !dragging}
+        enabled={!camMode && !dragging && !walk}
         target={start.target}
         minDistance={1.5}
         maxDistance={32}
         maxPolarAngle={Math.PI / 2 - 0.02}
       />
-      {!camMode && <StudioRig dest={dest} tour={tour} onTourStop={onTourStop} />}
+      {!camMode && !walk && <StudioRig dest={dest} tour={tour} onTourStop={onTourStop} />}
+      {walk && (
+        <Suspense fallback={null}>
+          <WalkMode kind={walk} scene={walkScene} onStatus={onWalkStatus} onPaused={onWalkPaused} />
+        </Suspense>
+      )}
       <QualityDirector setting={doc.quality} context={camMode ? "camera" : "studio"} />
 
       {/* Fill light for everything that is not baked (products, props, stands): three soft panels,
@@ -267,6 +290,8 @@ function Stage({
       <SetDressing lights={lights} />
       <Backdrop color={doc.backdrop.color} />
       <Subject subject={subject} spin={subject.spin} mirror={mirror} mirrorSize={fx.mirrorSize} transmission={transmission} />
+      {/* a product the setup names but this device does not have (a shared link): shown as missing */}
+      <MissingProduct subject={subject} importStatus={imported?.status ?? null} pictureStatus={pictured?.status ?? null} />
       {doc.set.props && <Props />}
       <Flags visible={doc.set.cards && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
@@ -399,6 +424,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [tour, setTour] = useState(false);
   const [flash, setFlash] = useState(false);
   const [dest, setDest] = useState<{ id: number; view: RoomView } | null>(null);
+  // First-person walking (UI state, not in the document): who is walking, whether the mouse is captured.
+  const [walking, setWalking] = useState<WalkKind | null>(null);
+  const [walkPaused, setWalkPaused] = useState(false);
+  const [walkStatus, setWalkStatus] = useState<WalkStatus>({ ready: false, error: null });
   /** Where the Studio-view camera starts when entering Studio view. */
   const [start, setStart] = useState<RoomView>(() => viewOf(doc.camera.view));
 
@@ -455,12 +484,18 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       viewSeq.current += 1;
       setDest({ id: viewSeq.current, view: viewOf(after.camera.view) });
     }
-    if (after.camera.mode !== before.camera.mode) setTour(false);
+    if (after.camera.mode !== before.camera.mode) {
+      setTour(false);
+      setWalking(null); // walking is a Studio-view thing
+    }
   };
   const act = (cmd: Command) => {
     const before = store.get().history.present;
     if (cmd.type === "goShot" || cmd.type === "setPose") setSweep(false);
-    if (cmd.type === "setView") setTour(false);
+    if (cmd.type === "setView") {
+      setTour(false);
+      setWalking(null);
+    }
     store.dispatch(cmd);
     follow(before, cmd.type === "goShot" || cmd.type === "setProduct" || cmd.type === "setImport" || cmd.type === "setPicture");
   };
@@ -525,18 +560,32 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   };
   const onFile = async (file: File | undefined | null) => {
     if (!file || importing.busy) return;
+    // Restoring a model the setup names but this device lacks (a shared link): keep the setup's height.
+    const restoring = missingImport();
     setImporting({ busy: true, error: null, notes: [] });
     const r = await importFile(file);
     if (r.ok) {
-      act({ type: "setImport", ref: r.ref });
-      setImporting({ busy: false, error: null, notes: r.notes });
+      act({ type: "setImport", ref: restoring ? { ...r.ref, heightCm: restoring.heightCm } : r.ref });
+      const notes = restoring ? [...r.notes, r.ref.key === restoring.key ? `Restored “${restoring.name}”: the same file the setup was made with.` : `Put in place of “${restoring.name}” at the setup's height. It is not the same file, so it may differ from what was shared.`] : r.notes;
+      setImporting({ busy: false, error: null, notes });
     } else setImporting({ busy: false, error: r.error, notes: [] });
   };
-  // Stored imports the setup no longer refers to are removed when the studio opens.
-  useEffect(() => {
+  /** The setup's imported model, if this device does not have it. */
+  const missingImport = () => {
     const sub = store.get().history.present.subject;
-    void pruneImports(sub.import ? [sub.import.key] : []);
-    void prunePictures(sub.picture ? [sub.picture.key] : []);
+    return sub.id === "import" && sub.import && modelEntry(sub.import.key)?.status === "missing" ? sub.import : null;
+  };
+  const missingPicture = () => {
+    const sub = store.get().history.present.subject;
+    return sub.id === "picture" && sub.picture && pictureEntry(sub.picture.key)?.status === "missing" ? sub.picture : null;
+  };
+  // Stored imports the setup no longer refers to are removed when the studio opens. The setup kept
+  // aside when a shared link was opened still counts: its products must be there to put it back.
+  useEffect(() => {
+    const { history, beforeShare } = store.get();
+    const subs = [history.present.subject, ...(beforeShare ? [beforeShare.subject] : [])];
+    void pruneImports(subs.flatMap((sub) => (sub.import ? [sub.import.key] : [])));
+    void prunePictures(subs.flatMap((sub) => (sub.picture ? [sub.picture.key] : [])));
   }, [store]);
   const undo = () => {
     const before = store.get().history.present;
@@ -555,6 +604,66 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     store.prepareMoodChange();
     window.location.reload();
   };
+  const putBackOwnSetup = () => {
+    const before = store.get().history.present;
+    setSweep(false);
+    store.restoreBeforeShare();
+    store.dismissShareNotice();
+    follow(before, true);
+  };
+
+  // Share link (ADR-004 "Share links as built"): the setup in the address's fragment. Ephemeral UI state.
+  const [share, setShare] = useState<{ url: string; copied: boolean } | null>(null);
+  const makeShareLink = async () => {
+    const code = await encodeShare(store.get().history.present);
+    const url = `${window.location.origin}${window.location.pathname}#${SHARE_PARAM}=${code}`;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {
+      /* clipboard refused: the link is shown to copy by hand */
+    }
+    setShare({ url, copied });
+  };
+
+  // Walking: the mouse is captured on the canvas (pointer lock) in the click that starts it.
+  const canvasEl = () => box.current?.querySelector("canvas") ?? null;
+  const captureMouse = () => {
+    const c = canvasEl();
+    if (!c) return;
+    try {
+      const r = c.requestPointerLock() as unknown as Promise<void> | undefined;
+      r?.catch?.(() => setWalkPaused(true));
+    } catch {
+      setWalkPaused(true);
+    }
+  };
+  const startWalk = () => {
+    setTour(false);
+    setDest(null);
+    setWalkStatus({ ready: false, error: null });
+    setWalkPaused(false);
+    setWalking("user");
+    captureMouse();
+  };
+  const stopWalk = () => {
+    setWalking(null);
+    setWalkPaused(false);
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+  // Esc pauses (the browser releases the mouse); a second Esc stops walking.
+  useEffect(() => {
+    if (walking !== "user" || !walkPaused) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setWalking(null);
+      setWalkPaused(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [walking, walkPaused]);
+
   const reset = () => {
     const before = store.get().history.present;
     setSweep(false);
@@ -630,6 +739,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       },
       preview: (id, x, z) => harness.current.store.setPreview(id, x, z),
       setDragging,
+      walk: (m) => setWalking(m),
     });
   }, []);
 
@@ -772,10 +882,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           dest={dest}
           tour={tour}
           dragging={dragging}
+          walking={walking}
           onSelect={setSel}
           onMove={onMove}
           onDrag={onDrag}
           onTourStop={onTourStop}
+          onWalkStatus={setWalkStatus}
+          onWalkPaused={setWalkPaused}
         />
       </Canvas>
 
@@ -807,9 +920,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       {/* control panel; slides out of view when collapsed, and is inert so it cannot take focus */}
       <div
         id="studio-panel"
-        inert={!panelOpen}
+        inert={!panelOpen || walking !== null}
         className={`absolute bottom-4 left-4 top-4 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl transition-[translate,opacity] duration-200 ease-out ${
-          panelOpen ? "" : "pointer-events-none -translate-x-[calc(100%+1.5rem)] opacity-0"
+          panelOpen && walking === null ? "" : "pointer-events-none -translate-x-[calc(100%+1.5rem)] opacity-0"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -971,7 +1084,14 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </div>
           )}
           {subject.id === "picture" && pictureEntryNow?.status === "missing" && (
-            <p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">{pictureEntryNow.error}</p>
+            <div role="alert" className="space-y-1.5 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
+              <p>
+                <strong className="font-medium">Missing.</strong> {pictureEntryNow.error}
+              </p>
+              <button type="button" onClick={() => pictureInput.current?.click()} disabled={pictureMsg.busy} className="rounded-md border border-amber-200/40 px-2 py-1 hover:bg-amber-200/10 disabled:opacity-40">
+                Upload the picture to restore…
+              </button>
+            </div>
           )}
           {pictureMsg.error && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
@@ -997,7 +1117,14 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </div>
           )}
           {subject.id === "import" && importEntry?.status === "missing" && (
-            <p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">{importEntry.error}</p>
+            <div role="alert" className="space-y-1.5 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
+              <p>
+                <strong className="font-medium">Missing.</strong> {importEntry.error}
+              </p>
+              <button type="button" onClick={() => fileInput.current?.click()} disabled={importing.busy} className="rounded-md border border-amber-200/40 px-2 py-1 hover:bg-amber-200/10 disabled:opacity-40">
+                Import to restore…
+              </button>
+            </div>
           )}
           {subject.id === "import" && importing.notes.length > 0 && (
             <ul role="status" className="list-disc space-y-0.5 pl-4 text-[11px] leading-snug text-white/50">
@@ -1095,8 +1222,12 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
                 {tour ? "Stop tour" : "Auto tour"}
               </button>
             </div>
+            <button type="button" onClick={startWalk} className={`${pill(false)} w-full border border-white/20 bg-white/[0.06]`}>
+              Walk in first person
+            </button>
             <p className="text-[11px] leading-snug text-white/40">
-              Drag to orbit, right-drag to pan, scroll to move in. Rise above the ceiling for a plan view.
+              Drag to orbit, right-drag to pan, scroll to move in. Rise above the ceiling for a plan view. Or walk the room at eye height:
+              W A S D or the arrow keys, the mouse to look, Shift to hurry, Esc to stop.
             </p>
           </section>
         ) : (
@@ -1158,7 +1289,49 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           )}
         </section>
 
-        <section className="mt-auto space-y-2 border-t border-white/10 pt-3">
+        <section className="mt-auto space-y-2 border-t border-white/10 pt-3" aria-label="Share">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Share</h2>
+            <button type="button" onClick={() => void makeShareLink()} className={`${pill(false)} border border-white/10`}>
+              Copy share link
+            </button>
+          </div>
+          {share && (
+            <div role="status" className="space-y-1">
+              <input
+                readOnly
+                value={share.url}
+                aria-label="Share link"
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-md border border-white/15 bg-black/40 px-2 py-1 font-mono text-[10px] text-white/80"
+              />
+              <p className="text-[11px] leading-snug text-white/55">
+                {share.copied ? "Copied. " : "Copy the link above. "}
+                {share.url.length} characters.
+              </p>
+            </div>
+          )}
+          <p className="text-[11px] leading-snug text-white/40">
+            The link holds this setup: lights, camera, backdrop, set and the product with its settings. Nothing is uploaded; the setup rides in
+            the link itself. Pictures and models you brought are never in it: if one is on the turntable, the link gives its name and size, and
+            whoever opens it imports their own copy. Opening a link replaces the setup on that device; Undo puts theirs back.
+          </p>
+          {st.beforeShare && (
+            <div className="space-y-1 rounded-lg border border-white/10 bg-white/[0.04] p-2 text-[11px] leading-snug text-white/70">
+              <p>Your setup from before you opened a shared link is kept.</p>
+              <div className="flex gap-1">
+                <button type="button" onClick={putBackOwnSetup} className={`${pill(false)} border border-white/10`}>
+                  Put my setup back
+                </button>
+                <button type="button" onClick={store.forgetBeforeShare} className={`${pill(false)} border border-white/10`}>
+                  Forget it
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="space-y-2 border-t border-white/10 pt-3">
           <div className="flex items-center gap-1">
             <button type="button" onClick={undo} disabled={!canUndo} title="Undo (⌘Z / Ctrl+Z)" className={`${pill(false)} border border-white/10 disabled:opacity-30`}>
               Undo
@@ -1240,13 +1413,16 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onClose={() => setEditor(null)}
           onPlace={(ref, notes) => {
             setEditor(null);
-            act({ type: "setPicture", ref });
-            setPictureMsg({ busy: false, error: null, notes });
+            // Restoring a picture product the setup names but this device lacks: keep the setup's choices.
+            const was = missingPicture();
+            const placed = was ? { ...ref, rung: was.rung, heightCm: was.heightCm, material: was.material, thicknessMm: was.thicknessMm, wrap: was.wrap } : ref;
+            act({ type: "setPicture", ref: placed });
+            setPictureMsg({ busy: false, error: null, notes: was ? [...notes, `Put in place of “${was.name}” with the setup's rung, size and material.`] : notes });
           }}
         />
       )}
 
-      {!panelOpen && (
+      {!panelOpen && walking === null && (
         <button
           ref={showBtn}
           type="button"
@@ -1260,6 +1436,63 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           </svg>
           Show controls
         </button>
+      )}
+
+      {st.shareNotice && (
+        <div
+          role={st.shareNotice.ok ? "status" : "alert"}
+          className={`absolute left-1/2 top-12 z-10 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl border p-3 text-[12px] leading-snug backdrop-blur-xl ${
+            st.shareNotice.ok ? "border-white/15 bg-black/60 text-white/85" : "border-red-300/30 bg-red-950/60 text-red-100"
+          }`}
+        >
+          <span className="flex-1">{st.shareNotice.text}</span>
+          {st.shareNotice.ok && st.beforeShare && (
+            <button type="button" onClick={putBackOwnSetup} className="shrink-0 rounded-md border border-white/25 px-2 py-1 text-[11px] hover:bg-white/10">
+              Put my setup back
+            </button>
+          )}
+          <button type="button" onClick={store.dismissShareNotice} className="shrink-0 px-1 text-white/60 hover:text-white" aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* first-person walking: help while walking, and a way back in after Esc */}
+      {walking === "user" && !camMode && (
+        <>
+          {!walkPaused && walkStatus.ready && (
+            <>
+              <span className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/70" aria-hidden="true" />
+              <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[12px] text-white/80 backdrop-blur">
+                W A S D or arrows to walk · mouse to look · Shift to hurry · Esc to pause
+              </p>
+            </>
+          )}
+          {!walkStatus.ready && !walkStatus.error && (
+            <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60 px-4 py-2 text-sm text-white/80">Getting ready to walk…</p>
+          )}
+          {(walkPaused || walkStatus.error) && (
+            <div className="absolute inset-0 grid place-items-center bg-black/35">
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/70 p-5 text-center text-sm text-white/85 backdrop-blur-xl">
+                {walkStatus.error ? (
+                  <p>{walkStatus.error}</p>
+                ) : (
+                  <>
+                    <button type="button" onClick={captureMouse} autoFocus className="rounded-full bg-white px-5 py-2 font-medium text-black">
+                      Click to keep walking
+                    </button>
+                    <p className="max-w-[28rem] text-[12px] text-white/60">
+                      The mouse is free. Click to look around with it again; the arrow keys walk and turn either way.
+                    </p>
+                  </>
+                )}
+                <button type="button" onClick={stopWalk} className="rounded-full border border-white/25 px-4 py-1.5 text-[12px] hover:bg-white/10">
+                  Stop walking (Esc)
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <Diagram lights={lights} sel={sel} onSelect={setSel} camMode={camMode} pose={pose} productRadius={frameOf(product).radius} />

@@ -153,7 +153,7 @@ export function ensurePicture(key: string, name: string) {
   emit();
   void (async () => {
     const stored = await readPictureFiles(key);
-    let entry: PictureEntry = { status: "missing", error: `"${name}" is no longer stored on this device. Upload the picture again to use it.` };
+    let entry: PictureEntry = { status: "missing", error: `"${name}" is not on this device (it may have come in a shared link, or been removed). Upload the same picture to restore it.` };
     if (stored) {
       // stored data is untrusted too: the same checks as a fresh file
       const [o, c] = await Promise.all([

@@ -212,7 +212,7 @@ export function ensureModel(ref: ImportRef) {
   void (async () => {
     const stored = await readImport(ref.key);
     if (!stored) {
-      entries.set(ref.key, { status: "missing", error: `"${ref.name}" is no longer stored on this device. Import it again to use it.` });
+      entries.set(ref.key, { status: "missing", error: `"${ref.name}" is not on this device (it may have come in a shared link, or been removed). Import the same file to restore it.` });
     } else {
       // stored data is untrusted too: it goes through the same checks as a fresh file
       const r = await loadModel(stored.bytes, stored.name);
