@@ -370,7 +370,64 @@ Phase 7: Inhabit. Read RULES.md, PRD-004, ADR-005. Before importing any characte
 
 ## Phase 8 — Stretch
 
-Relief mode (in-browser depth) and an optional path-traced "Render" still. Each opt-in and honestly labelled. Definition of Done written when we reach it. Server-side 3D generation is not planned.
+Relief mode (in-browser depth) and an optional path-traced "Render" still. Each opt-in and honestly labelled. Server-side 3D generation is not planned.
+
+**Status (2026-11-29): 8b (Render) is APPROVED by the owner and under way. 8a (Relief) stays PROPOSED: not approved, not started, nothing of it installed or downloaded.** Each part starts with a short measured spike, because its costs are unmeasured today (RULES 33). The parts are independent.
+
+Both parts, always:
+- Opt-in: off until the user asks, and nothing is downloaded before then.
+- Labelled wherever the result is shown and in every exported file.
+- No server: every file comes from the studio's own static files, and no request carries a picture, a model or a setup (RULES 2).
+
+### Phase 8a — Relief (estimated depth for a product picture)
+
+**Goal.** A fourth way to turn a picture into an object, for things that are neither flat nor round: the picture pushed out into a bas-relief using a depth estimate made on the device.
+
+**Proposed Definition of Done**
+- [ ] **Licences read and recorded first.** `ASSETS.md` has a row for the depth model and for the runtime, each with source, author, licence, date, the exact file and its SHA-256, before either is installed (RULES 38, 39). The runtime's licence text has been read; today it has not.
+- [ ] **Spike, reported before the rest is built.** On this machine, with real GPU rendering: inference time and peak memory on WebGPU and on single-thread WASM, for each candidate model file; depth error against ground truth for the studio's own test renders; which one file ships. If no file gives a usable relief within the download cap, stop and say so.
+- [ ] **Opt-in download.** The first use shows what will be downloaded and its size, and asks. The total is at most 80 MB; the measured figure is shown in the UI and recorded in PRD-002. The files are served by the studio itself, checked against a pinned SHA-256 before use, and cached. Nothing loads on entry.
+- [ ] **Nothing leaves the device.** Browser network log: every request is a GET to the studio's own origin, none has a body, and none goes to a third party (no model hub, no CDN).
+- [ ] **Runs off the main thread.** Inference runs in a Web Worker with a progress indicator and a Cancel button. The longest main-thread task while it runs is at most 200 ms (measured).
+- [ ] **Works without WebGPU.** WebGPU when available, WASM otherwise, with the times for both stated.
+- [ ] **The object.** A Relief product: front surface from the depth map, a flat back, closed sides, at most 80,000 triangles and two draw calls, in real centimetres at `SET_SCALE`, with a depth-strength control. Materials from the material library; the starting material comes from the rung, never from the pixels (RULES 28b).
+- [ ] **Honest labels.** The editor and the panel say "Relief: estimated depth, front only", name the limits (no back, breaks past about 25° off-axis, weak on glass and mirror-like things), and warn when the current shot is beyond that angle. Relief is never suggested automatically.
+- [ ] **Same picture on the same device.** The depth map is stored with the picture (IndexedDB, validated on read), so a setup draws the same every time on that device (RULES 29). Share links carry only the reference, as for pictures today (RULES 28c).
+- [ ] **Tests.** Unit tests for the mesh builder on fixed depth maps (closed surface, triangle cap, size, no triangles outside the cut-out). A fixed set of test pictures with their expected depth, with the measured error reported.
+- [ ] **Export.** The product zip includes the depth map and a `.glb` that passes the studio's own import checks, with the rung and its limits in `product.json`.
+- [ ] **Budgets.** No change to draw calls, triangles or memory when no Relief product is on the turntable. With one: within Medium's budget. The model's memory is released after inference (measured with the memory ledger). Idle stays at 0 frames per second.
+- [ ] The gate G1–G8, including `npm test` running again (it fails under Node 26 today; see "Blockers").
+
+### Phase 8b — Render (an optional path-traced still)
+
+**Goal.** A "Render" button in Camera view that makes a slower, physically based still of the set: real refraction in glass and gems, real soft shadows, real depth of field.
+
+**Approved by the owner 2026-11-29.** Order set by the owner: (1) housekeeping, (2) licences into `ASSETS.md` before installing, (3) the spike, then **stop and report**; (4) the rest is built only after the owner approves the spike result. Not to do: touch 8a; change the live view's cost when Render is never pressed; put either flag or the room in the Render; score a Render; claim a number from software GL. Machine load is reported with every run.
+
+**Definition of Done**
+- [x] **Licences recorded first.** `ASSETS.md` has rows for the path tracer and each package it brings in, with exact pinned versions, before installing (RULES 38, 39). **Done 2026-11-29, before installing.**
+  - Three packages, each MIT, each licence read in full from the file inside the npm tarball, each tarball checked against the registry's hash: `three-gpu-pathtracer` 0.0.28, `three-mesh-bvh` 0.9.17, `xatlas-web` 0.1.0 (a required peer that is never used).
+  - Code inside them under other credits is listed in `ASSETS.md`: a BSD 2-Clause denoise shader and an MPL-2.0-derived helper (neither reached by either tracer), an MIT sampler, and **three shader snippets that cite Shadertoy pages whose own terms could not be read** (the site refused the request). That last point is not established and matters only for commercial use.
+  - npm refused to install all three at once (the tracer needs `three-mesh-bvh` ≥ 0.9.17; drei already had 0.8.3 in the top-level slot). Installed in two steps without `--force`; drei keeps its own 0.8.3.
+- [ ] **Spike, reported before the rest is built.** On this machine, with real GPU rendering, for bottle, watch and ring at the hero shot: time to first picture (including shader compilation), samples per second, time to a clean picture, peak GPU memory, and whether the three products look right. It also settles which of the library's two tracers is used (the WebGL one is deprecated; the WebGPU one is marked not yet stable). If neither gives a clean still in a time the owner accepts, stop and say so.
+- [ ] **Opt-in and lazy.** Nothing of the tracer is downloaded or run until "Render" is pressed. The added download is at most 1 MB of code and no model; the measured size is recorded.
+- [ ] **The live view is untouched.** With Render never pressed: draw calls, triangles, memory and frame times are unchanged from Phase 7 (counters exact).
+- [ ] **What is traced, stated.** The set only: product, turntable, backdrop, softboxes as real emitters, black cards and props, lit also by the mood's fill. The room, both flags and the photographer are not in it, and the label says so.
+- [ ] **Controls.** Progress (samples, elapsed time), Stop at any time, and a sample cap so it always ends. Leaving Render frees its memory (ledger back to its value before, within 1 MB) and the canvas goes back to 0 frames per second idle.
+- [ ] **Matches the setup.** The same camera, lens, aperture and focus distance as the shot; the same lights, colours and exposure. A document-to-render test checks every light and the camera are carried over.
+- [ ] **Repeatable.** Two renders of the same setup at the same sample count differ by a stated, measured amount. They are not expected to be bit-identical, and the Render is not expected to match the live picture: it is a second, labelled picture of the same setup (RULES 29).
+- [ ] **Labelled.** The picture is marked "Render (path traced, set only)" in the UI, in the file name and in the Journal. It is never scored: the analyser is calibrated on the live picture (RULES 28e).
+- [ ] **Refused honestly.** On software GL, or where the needed GPU features are missing, the button explains why it is unavailable. No fallback pretends to be a path trace.
+- [ ] **Product materials.** Each material class has a traced counterpart defined in the material library (RULES 28a). Where the live look is a trick (the gem's mirrors, the cheap glass), the Render uses the physical material, and the docs say the two differ.
+- [ ] **Flags.** Neither flag is in the Render in any shot (checked in the six shots, both moods), so no flag is ever drawn with untested colours (RULES 5, 35).
+- [ ] The gate G1–G8.
+
+### Blockers and decisions needed before either part starts
+
+- ~~**`npm test` fails under Node 26** (it ran under Node 20): the runner skips the compiled tests in `node_modules`.~~ **Fixed 2026-11-29.** Node 22 and later skip anything inside `node_modules`, and accept a folder argument differently from Node 20. The tests now compile to `build/studio-tests` (already ignored by git and ESLint) and the script passes the test files by name. `npm test` passes under the three Node versions on the owner's Mac: v20.19.6, v22.18.0 and v26.3.0 (300 of 300 each).
+- **The runtime's licence text is unread** (8a). Its package says MIT, but ships no licence file and its repository could not be reached while researching.
+- **Where the model file lives** (8a): committed to the repository (27–50 MB), or fetched by a script at a pinned revision and checksum and kept out of git.
+- **RULES §5** listed both parts under "Later, not now". Updated 2026-11-29 for 8b only; Relief stays there.
 
 ---
 

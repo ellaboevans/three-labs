@@ -9,7 +9,7 @@
     "lint": "eslint",
     "perf": "node scripts/perf.mjs",
     "bake": "node scripts/bake-room.mjs",
-    "test": "rm -rf node_modules/.cache/studio-tests && tsc -p tsconfig.test.json && node --test node_modules/.cache/studio-tests"
+    "test": "rm -rf build/studio-tests && tsc -p tsconfig.test.json && node --test $(find build/studio-tests -name '*.test.js')"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",
@@ -22,8 +22,11 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "three": "^0.187.0",
+    "three-gpu-pathtracer": "0.0.28",
+    "three-mesh-bvh": "0.9.17",
     "topojson-client": "^3.1.0",
-    "world-atlas": "^2.0.2"
+    "world-atlas": "^2.0.2",
+    "xatlas-web": "0.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

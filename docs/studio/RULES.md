@@ -74,4 +74,4 @@ These are standing rules for anyone (human or AI) working on `three-lab` and the
 ## 5. Scope guards
 
 - Out of scope: phones and tablets, server-side anything, accounts, multiplayer, real-money features, learned background removal (until a licence is confirmed), server-side image-to-3D.
-- Later, not now: Relief mode, path-traced render. *(Updated 2026-11-29: scoring (PRD-003) was built in Phase 6 and the photographer (PRD-004) started in Phase 7, both at the owner's request; their later stages stay out of scope until asked for.)*
+- Later, not now: Relief mode (Phase 8a: proposed, not approved). *(Updated 2026-11-29: scoring (PRD-003) was built in Phase 6 and the photographer (PRD-004) started in Phase 7, both at the owner's request; their later stages stay out of scope until asked for. The path-traced Render (Phase 8b) was approved by the owner on 2026-11-29 and is no longer on this line; it is built only to its Definition of Done in `PHASES.md`.)*

@@ -15,7 +15,7 @@
       "node"
     ],
     "rootDir": "src",
-    "outDir": "node_modules/.cache/studio-tests",
+    "outDir": "build/studio-tests",
     "noEmit": false,
     "incremental": false
   },
