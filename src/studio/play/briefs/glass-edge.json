@@ -4,7 +4,7 @@
   "order": 1,
   "title": "Glass edge",
   "client": "AURÉ fragrances",
-  "ask": "Dark glass with bright edge lines down both sides. The label must be readable. A black background. Two lights at most.",
+  "ask": "Dark glass with bright edge lines down both sides. The label must be readable. A black background.",
   "product": "bottle",
   "goals": {
     "edgeLight": { "weight": 3 },
@@ -12,10 +12,10 @@
     "exposure": { "tone": "dark", "weight": 1 },
     "colour": { "temperature": "any", "background": "dark", "weight": 1 },
     "composition": { "fill": [0.45, 0.9], "allowCrop": false, "weight": 1 },
-    "constraints": { "maxLights": 2, "aspect": null, "weight": 1 }
+    "constraints": { "maxLights": null, "aspect": null, "weight": 1 }
   },
   "hints": [
-    "The Glass edge setup is a good start, but it uses three lights.",
+    "The Glass edge setup is a good start: a strip box behind each side draws the edge lines, and the octabox in front lights the label.",
     "Black cards beside the bottle keep its middle dark."
   ]
 }

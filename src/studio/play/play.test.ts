@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { defaultDoc, reduce, type StudioDoc } from "../doc";
 import { BRIEF_FILES, BRIEFS, loadBriefs, parseBrief, setupFacts, STEP_EVENTS } from "./briefs";
-import { analyse } from "./analyse";
+import { analyse, constraints } from "./analyse";
 import { advance, finished, startTutorial } from "./tutorial";
 import { emptyProgress, loadProgress, PLAY_KEY, recordAttempt, saveProgress, validateProgress } from "./progress";
 import { exportName, JOURNAL_LIMITS, productKeys, scoreFromReview, toRecord, validateEntry, type JournalEntry } from "./journal";
@@ -72,7 +72,18 @@ describe("briefs", () => {
   it("a brief's product is checked by its constraints when it has any", () => {
     const glass = BRIEFS.find((b) => b.id === "glass-edge")!;
     assert.equal(glass.goals.constraints?.product, "bottle");
-    assert.equal(glass.goals.constraints?.maxLights, 2);
+    // No light limit: measured on the live studio (2026-11-29), no two-light layout both lights the label and
+    // draws both edge lines, so a limit of two made the brief score higher when its rule was broken (ADR-010).
+    assert.equal(glass.goals.constraints?.maxLights, null);
+  });
+
+  it("the Glass edge brief is met by its own setup: three lights are within it", () => {
+    const glass = BRIEFS.find((b) => b.id === "glass-edge")!;
+    const d = reduce(defaultDoc(), { type: "applyPreset", key: "stripedge" });
+    assert.equal(setupFacts(d).lightsOn, 3);
+    const m = constraints(setupFacts(d), glass.goals.constraints!);
+    assert.equal(m.score, 100);
+    assert.equal(m.tip, null);
   });
 
   it("setup facts come from the document: lights on, their colour and power, product, frame", () => {
