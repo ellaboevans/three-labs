@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, awaiting acceptance):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
+Status: **Proposed**. Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
 
 ## Context
 
