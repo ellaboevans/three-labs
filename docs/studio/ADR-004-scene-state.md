@@ -1,6 +1,6 @@
 # ADR-004 — One serialisable scene document
 
-Status: **Proposed**. Built in Phase 1 (2026-11-28), awaiting the owner's acceptance; see "Implementation notes". **Share links built in Phase 5 (2026-11-29), awaiting acceptance**; see "Share links as built".
+Status: **Proposed**. Built in Phase 1 (2026-11-28), awaiting the owner's acceptance; see "Implementation notes". Share links built in Phase 5 (2026-11-29, accepted); see "Share links as built".
 
 ## Context
 

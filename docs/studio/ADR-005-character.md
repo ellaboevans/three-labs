@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. Item 7 (the player's first-person walk) **built in Phase 5 (2026-11-29), awaiting acceptance**; see "Item 7 as built". Nothing else in this ADR is built.
+Status: **Proposed**. Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". Nothing else in this ADR is built.
 
 ## Context
 

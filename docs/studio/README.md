@@ -32,8 +32,8 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Baking spike | **Approved** | Phase 1b; settles ADR-002 before Phases 2–4 |
 | Quality (2026-11-28) | **Low / Medium / High / Cinema tiers with Auto (the default)**; heavy effects in Camera view only | ADR-009. Studio view looks slightly different from before (glass, no bloom); Camera view at High is unchanged |
 | Saving (2026-11-28) | **Setups save on this device automatically**, with undo and redo | ADR-004, SPEC §5. No file export yet |
-| Sharing (2026-11-29) | **Share links carry the setup in the address's fragment**, never pictures or models; read strictly; nothing is uploaded | ADR-004 "Share links as built", SPEC §5. Built in Phase 5, awaiting acceptance |
-| Walking (2026-11-29) | **First-person walk with a Rapier capsule** against upright collision proxies built from the props' own placements | ADR-005 "Item 7 as built", SPEC §6. Built in Phase 5, awaiting acceptance |
+| Sharing (2026-11-29) | **Share links carry the setup in the address's fragment**, never pictures or models; read strictly; nothing is uploaded | ADR-004 "Share links as built", SPEC §5. Built in Phase 5, accepted |
+| Walking (2026-11-29) | **First-person walk with a Rapier capsule** against upright collision proxies built from the props' own placements | ADR-005 "Item 7 as built", SPEC §6. Built in Phase 5, accepted |
 | Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question. Phase 1 (Fast and foundations) built, awaiting acceptance; Medium's frame rate is not verified on a quiet machine.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
@@ -110,7 +110,7 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **2 Products v1** | Product abstraction, material library, **Bottle, Watch and Jewellery as parametric presets**, GLB import with validation | Switch between the three presets; a test GLB imports cleanly; each holds the budget. **Built and accepted 2026-11-28** (PHASES "Phase 2"; numbers in PRD-002 "Phase 2 results") |
 | **3 Your product** | PNG upload: cut-out, **Card and Revolve**, material picker, scale | A round product photo becomes a shootable object in under a minute. **Built and accepted 2026-11-28** (PHASES "Phase 3"; ADR-006 "Phase 3 notes") |
 | **4 Real room** | Room lit in two moods (**Noir, Daylight**), picked once on entry; compression; **procedural props, no Blender** | User picks a mood at the door; same or better look at lower cost. **Built and accepted 2026-11-28** (PHASES "Phase 4"; ADR-002 "Phase 4 notes") |
-| **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup. **Built 2026-11-29, awaiting acceptance** (PHASES "Phase 5") |
+| **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup. **Built and accepted 2026-11-29** (PHASES "Phase 5") |
 | **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score |
 | **7 Inhabit** | Photographer character, diegetic actions (PRD-004) | Character moves a light on command and takes a shot |
 | **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned** |

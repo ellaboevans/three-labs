@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · **Stage A (first-person walk) built in Phase 5 (2026-11-29), awaiting acceptance**; see "Built so far". Stages B to D not started.
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted); see "Built so far". Stages B to D not started.
 
 ## Problem
 
