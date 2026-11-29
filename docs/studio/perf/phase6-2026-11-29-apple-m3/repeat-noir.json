@@ -1,0 +1,306 @@
+{
+ "mood": "noir",
+ "repeat": {
+  "first-light": {
+   "scores": [
+    84,
+    84,
+    84,
+    84,
+    84
+   ],
+   "spread": 0,
+   "ms": [
+    319,
+    447,
+    295,
+    480,
+    393
+   ],
+   "metrics": [
+    {
+     "exposure": 100,
+     "separation": 56,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 56,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 56,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 56,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 55,
+     "composition": 70,
+     "technical": 94
+    }
+   ]
+  },
+  "glass-edge": {
+   "scores": [
+    89,
+    89,
+    89,
+    89,
+    89
+   ],
+   "spread": 0,
+   "ms": [
+    423,
+    483,
+    585,
+    411,
+    444
+   ],
+   "metrics": [
+    {
+     "exposure": 100,
+     "label": 90,
+     "edgeLight": 96,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 100,
+     "label": 90,
+     "edgeLight": 95,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 100,
+     "label": 90,
+     "edgeLight": 95,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 100,
+     "label": 90,
+     "edgeLight": 95,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 100,
+     "label": 90,
+     "edgeLight": 96,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    }
+   ]
+  },
+  "catalogue": {
+   "scores": [
+    91,
+    91,
+    91,
+    91,
+    91
+   ],
+   "spread": 0,
+   "ms": [
+    510,
+    414,
+    337,
+    371,
+    274
+   ],
+   "metrics": [
+    {
+     "exposure": 73,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 73,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 73,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 73,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 73,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    }
+   ]
+  },
+  "warm-gold": {
+   "scores": [
+    66,
+    66,
+    66,
+    66,
+    66
+   ],
+   "spread": 0,
+   "ms": [
+    133,
+    148,
+    300,
+    314,
+    293
+   ],
+   "metrics": [
+    {
+     "exposure": 100,
+     "separation": 17,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 17,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 16,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 17,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 17,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    }
+   ]
+  }
+ },
+ "tips": {
+  "glass-edge": [
+   {
+    "overall": 89,
+    "stars": 5,
+    "followed": null,
+    "next": "Move the camera back (Distance) or use a wider lens (Focal length)."
+   },
+   {
+    "overall": 96,
+    "stars": 5,
+    "followed": "Move the camera back (Distance) or use a wider lens (Focal length).",
+    "next": "Switch a light off (select it, then untick its \"light on\" box)."
+   },
+   {
+    "overall": 89,
+    "stars": 5,
+    "followed": "Switch a light off (select it, then untick its \"light on\" box).",
+    "next": "Use a smaller aperture (a higher f-number), or a shot that faces the label."
+   }
+  ],
+  "catalogue": [
+   {
+    "overall": 66,
+    "stars": 3,
+    "followed": null,
+    "next": "Add some fill light, or raise the exposure."
+   },
+   {
+    "overall": 73,
+    "stars": 3,
+    "followed": "Add some fill light, or raise the exposure.",
+    "next": "Pick a light backdrop (Snow) and light it: the High-key setup does this."
+   },
+   {
+    "overall": 97,
+    "stars": 5,
+    "followed": "Pick a light backdrop (Snow) and light it: the High-key setup does this.",
+    "next": "Pick 1:1 under Exposure and lens."
+   },
+   {
+    "overall": 99,
+    "stars": 5,
+    "followed": "Pick 1:1 under Exposure and lens.",
+    "next": null
+   }
+  ],
+  "warm-gold": [
+   {
+    "overall": 65,
+    "stars": 3,
+    "followed": null,
+    "next": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark."
+   },
+   {
+    "overall": 80,
+    "stars": 4,
+    "followed": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark.",
+    "next": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark."
+   },
+   {
+    "overall": 80,
+    "stars": 4,
+    "followed": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark.",
+    "next": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark."
+   },
+   {
+    "overall": 80,
+    "stars": 4,
+    "followed": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark.",
+    "next": "Trace its edges with strip lights behind it on both sides (the Glass edge setup does this); the backdrop can stay dark."
+   }
+  ]
+ },
+ "consoleErrors": []
+}

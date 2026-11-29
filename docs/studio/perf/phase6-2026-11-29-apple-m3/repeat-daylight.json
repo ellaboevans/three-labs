@@ -1,0 +1,294 @@
+{
+ "mood": "daylight",
+ "repeat": {
+  "first-light": {
+   "scores": [
+    88,
+    88,
+    88,
+    89,
+    89
+   ],
+   "spread": 1,
+   "ms": [
+    297,
+    257,
+    294,
+    289,
+    443
+   ],
+   "metrics": [
+    {
+     "exposure": 100,
+     "separation": 78,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 78,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 78,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 79,
+     "composition": 70,
+     "technical": 94
+    },
+    {
+     "exposure": 100,
+     "separation": 79,
+     "composition": 70,
+     "technical": 94
+    }
+   ]
+  },
+  "glass-edge": {
+   "scores": [
+    87,
+    87,
+    88,
+    87,
+    87
+   ],
+   "spread": 1,
+   "ms": [
+    432,
+    399,
+    617,
+    474,
+    348
+   ],
+   "metrics": [
+    {
+     "exposure": 88,
+     "label": 93,
+     "edgeLight": 92,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 88,
+     "label": 93,
+     "edgeLight": 91,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 88,
+     "label": 93,
+     "edgeLight": 93,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 88,
+     "label": 93,
+     "edgeLight": 92,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    },
+    {
+     "exposure": 88,
+     "label": 93,
+     "edgeLight": 92,
+     "composition": 66,
+     "colour": 100,
+     "constraints": 70
+    }
+   ]
+  },
+  "catalogue": {
+   "scores": [
+    93,
+    93,
+    93,
+    93,
+    93
+   ],
+   "spread": 0,
+   "ms": [
+    339,
+    303,
+    466,
+    240,
+    343
+   ],
+   "metrics": [
+    {
+     "exposure": 81,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 81,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 81,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 81,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    },
+    {
+     "exposure": 81,
+     "label": 100,
+     "separation": 100,
+     "composition": 100,
+     "colour": 100,
+     "technical": 100,
+     "constraints": 75
+    }
+   ]
+  },
+  "warm-gold": {
+   "scores": [
+    89,
+    89,
+    89,
+    89,
+    89
+   ],
+   "spread": 0,
+   "ms": [
+    289,
+    435,
+    331,
+    271,
+    331
+   ],
+   "metrics": [
+    {
+     "exposure": 100,
+     "separation": 96,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 96,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 96,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 96,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    },
+    {
+     "exposure": 100,
+     "separation": 96,
+     "composition": 100,
+     "colour": 64,
+     "technical": 100
+    }
+   ]
+  }
+ },
+ "tips": {
+  "glass-edge": [
+   {
+    "overall": 88,
+    "stars": 5,
+    "followed": null,
+    "next": "Move the camera back (Distance) or use a wider lens (Focal length)."
+   },
+   {
+    "overall": 94,
+    "stars": 5,
+    "followed": "Move the camera back (Distance) or use a wider lens (Focal length).",
+    "next": "Switch a light off (select it, then untick its \"light on\" box)."
+   },
+   {
+    "overall": 89,
+    "stars": 5,
+    "followed": "Switch a light off (select it, then untick its \"light on\" box).",
+    "next": "Use a smaller aperture (a higher f-number), or a shot that faces the label."
+   }
+  ],
+  "catalogue": [
+   {
+    "overall": 73,
+    "stars": 3,
+    "followed": null,
+    "next": "Pick a light backdrop (Snow) and light it: the High-key setup does this."
+   },
+   {
+    "overall": 93,
+    "stars": 5,
+    "followed": "Pick a light backdrop (Snow) and light it: the High-key setup does this.",
+    "next": "Raise the exposure, or the power of the key light."
+   },
+   {
+    "overall": 95,
+    "stars": 5,
+    "followed": "Raise the exposure, or the power of the key light.",
+    "next": "Pick 1:1 under Exposure and lens."
+   },
+   {
+    "overall": 98,
+    "stars": 5,
+    "followed": "Pick 1:1 under Exposure and lens.",
+    "next": null
+   }
+  ],
+  "warm-gold": [
+   {
+    "overall": 89,
+    "stars": 5,
+    "followed": null,
+    "next": "Lower the lights' colour temperature, towards 3000 K."
+   },
+   {
+    "overall": 99,
+    "stars": 5,
+    "followed": "Lower the lights' colour temperature, towards 3000 K.",
+    "next": null
+   }
+  ]
+ },
+ "consoleErrors": []
+}

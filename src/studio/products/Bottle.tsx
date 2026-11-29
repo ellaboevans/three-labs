@@ -45,6 +45,10 @@ function labelTexture() {
   return t;
 }
 
+/** For the review's ID pass (play/masks.ts): the label's region, and glass it sees through. Shared objects, never changed. */
+const LABEL = { region: "label" } as const;
+const SEE_THROUGH = { seeThrough: true } as const;
+
 // rounded cap: flat sides, softened edges
 const CAP: [number, number][] = [
   [0.001, 0], [0.19, 0], [0.205, 0.012], [0.208, 0.04], [0.208, 0.19], [0.203, 0.21], [0.19, 0.224], [0.001, 0.228],
@@ -88,11 +92,12 @@ export function Bottle({ params, transmission: wanted = true }: { params: Bottle
       <mesh geometry={geo.liquid} castShadow>
         <Plastic kind="liquid" color={params.liquid} />
       </mesh>
-      <mesh geometry={geo.glass}>
+      {/* userData tells the review's ID pass what these are (play/masks.ts) */}
+      <mesh geometry={geo.glass} userData={SEE_THROUGH}>
         <Glass kind="bottle" mode={mode} tint={params.tint} />
       </mesh>
       {/* label wraps the front only */}
-      <mesh position={[0, geo.shape.labelY, 0]} castShadow>
+      <mesh position={[0, geo.shape.labelY, 0]} castShadow userData={LABEL}>
         <cylinderGeometry args={[0.478, 0.478, geo.shape.labelH, 96, 1, true, -thetaLength / 2, thetaLength]} />
         <Paper map={label} />
       </mesh>

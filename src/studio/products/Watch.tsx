@@ -108,6 +108,9 @@ function buildWatch() {
   return { brushed, polished, hands, dial, crystal, strap, lift };
 }
 
+const LABEL = { region: "label" } as const;
+const SEE_THROUGH = { seeThrough: true } as const;
+
 export function Watch({ params }: { params: WatchParams }) {
   const g = useMemo(() => buildWatch(), []);
   useEffect(
@@ -132,13 +135,14 @@ export function Watch({ params }: { params: WatchParams }) {
           <mesh geometry={g.polished} castShadow>
             <Metal finish={f.polished} />
           </mesh>
-          <mesh geometry={g.dial}>
+          {/* the dial and hands are the watch's "label" for the review; the crystal is seen through (play/masks.ts) */}
+          <mesh geometry={g.dial} userData={LABEL}>
             <Matte color={params.dial} />
           </mesh>
-          <mesh geometry={g.hands}>
+          <mesh geometry={g.hands} userData={LABEL}>
             <Metal finish={f.hands} />
           </mesh>
-          <mesh geometry={g.crystal}>
+          <mesh geometry={g.crystal} userData={SEE_THROUGH}>
             <Glass kind="crystal" mode="cheap" />
           </mesh>
         </group>

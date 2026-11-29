@@ -1,0 +1,11 @@
+{
+ "product before saving": "watch",
+ "product after switching": "bottle",
+ "product after Use setup": "watch",
+ "product after one Undo": "bottle",
+ "mood unchanged": true,
+ "requests": 55,
+ "requests not GET to localhost:3330": [],
+ "requests with a body": 0,
+ "console errors": []
+}

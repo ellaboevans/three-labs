@@ -1,0 +1,12 @@
+Glass edge brief, re-checked metric by metric (2026-11-29, dev server, Apple M3, Medium, Camera view, front shot).
+mood     step                             overall  weighted metric scores
+noir     start (Glass edge setup)         92 {"exposure":100,"label":100,"edgeLight":97,"composition":66,"colour":100,"constraints":70}
+noir     camera back                      96 {"exposure":100,"label":99,"edgeLight":100,"composition":100,"colour":100,"constraints":70}
+noir     rim (front octa) off             89 {"exposure":100,"label":50,"edgeLight":100,"composition":100,"colour":100,"constraints":100}
+noir     instead: rim on, fill strip off  85 {"exposure":100,"label":97,"edgeLight":58,"composition":100,"colour":100,"constraints":100}
+daylight start (Glass edge setup)         89 {"exposure":92,"label":100,"edgeLight":91,"composition":66,"colour":100,"constraints":70}
+daylight camera back                      95 {"exposure":83,"label":100,"edgeLight":100,"composition":100,"colour":100,"constraints":70}
+daylight rim (front octa) off             89 {"exposure":100,"label":50,"edgeLight":100,"composition":100,"colour":100,"constraints":100}
+daylight instead: rim on, fill strip off  85 {"exposure":100,"label":100,"edgeLight":55,"composition":100,"colour":100,"constraints":100}
+The Noir start scored 92 here and 89 in repeat-noir.json: that run reached the start through the other briefs' setups first,
+so the two starts are not the same setup (composition differs). Not a determinism figure; see repeat-*.json for those.

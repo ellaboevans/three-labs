@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
@@ -70,11 +70,19 @@ import { RoomContext, type RoomAssets, type RoomValue } from "@/studio/roomLight
 import { MOOD_SPECS } from "@/studio/mood";
 import { QUALITY_SETTINGS, TIERS, type QualitySetting } from "@/studio/quality";
 import { setBackgroundBlurSmall } from "@/studio/dof";
-import { QualityDirector, useQuality } from "@/studio/qualityRuntime";
+import { QualityDirector, qualityRuntime, useQuality } from "@/studio/qualityRuntime";
 import { encodeShare, SHARE_PARAM } from "@/studio/share";
 import type { DynamicScene } from "@/studio/walk/proxies";
 import type { WalkKind, WalkStatus } from "@/studio/walk/WalkMode";
 import { MissingProduct } from "@/studio/products/MissingProduct";
+import { analyse, downsample, type Review } from "@/studio/play/analyse";
+import { BRIEFS, briefById, setupFacts, type Brief } from "@/studio/play/briefs";
+import { renderMasks, type MaskRequest, type Masks } from "@/studio/play/masks";
+import { loadProgress, recordAttempt, saveProgress, type Progress } from "@/studio/play/progress";
+import { advance, finished, startTutorial, type TutorialState } from "@/studio/play/tutorial";
+import { addToJournal, deleteFromJournal, exportName, listJournal, productKeys, scoreFromReview, type JournalEntry, type JournalScore } from "@/studio/play/journal";
+import { contentKey } from "@/studio/products/localStore";
+import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
 
 // First-person walking (PHASES "Phase 5"): loaded the first time the user walks, with Rapier.
 const WalkMode = lazy(() => import("@/studio/walk/WalkMode"));
@@ -177,8 +185,17 @@ function StudioRig({
 }
 
 /** Everything that lives inside the canvas. */
+/**
+ * What the capture needs from inside the canvas: a fresh frame of the current setup (the canvas
+ * draws on demand, so what it holds may predate the last change), and the review's masks (play/masks.ts).
+ */
+interface CaptureBridge {
+  redraw: () => Promise<void>;
+  masks: (req: MaskRequest) => Masks;
+}
+
 function Stage({
-  doc, room, lights, sel, pose, start, dest, tour, dragging, walking,
+  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef,
   onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused,
 }: {
   doc: StudioDoc;
@@ -201,8 +218,42 @@ function Stage({
   onTourStop: () => void;
   onWalkStatus: (s: WalkStatus) => void;
   onWalkPaused: (paused: boolean) => void;
+  /** Filled in here so the review, outside the canvas, can render masks with this canvas's renderer. */
+  masksRef: RefObject<CaptureBridge | null>;
 }) {
   const camMode = doc.camera.mode === "camera";
+  const getState = useThree((s) => s.get);
+  useEffect(() => {
+    masksRef.current = {
+      redraw: () =>
+        new Promise<void>((resolve) => {
+          getState().invalidate();
+          // two animation frames: one to render, one so the drawing is in the canvas
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+      masks: (req) => {
+        const st = getState();
+        return renderMasks(st.gl, st.scene, st.camera, req);
+      },
+    };
+    return () => {
+      masksRef.current = null;
+    };
+  }, [getState, masksRef]);
+  // Development only: where a point in the room is on screen now, for browser checks that drag a softbox.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const w = window as unknown as { __screenOf?: (p: [number, number, number]) => [number, number] };
+    w.__screenOf = (p) => {
+      const st = getState();
+      const v = new Vector3(...p).project(st.camera);
+      const r = st.gl.domElement.getBoundingClientRect();
+      return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    };
+    return () => {
+      delete w.__screenOf;
+    };
+  }, [getState]);
   const walk = !camMode ? walking : null;
   // what the scene document puts in the walker's way (its proxies follow these)
   const walkScene = useMemo<DynamicScene>(
@@ -444,6 +495,18 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [walking, setWalking] = useState<WalkKind | null>(null);
   const [walkPaused, setWalkPaused] = useState(false);
   const [walkStatus, setWalkStatus] = useState<WalkStatus>({ ready: false, error: null });
+
+  // Play (PRD-003, Phase 6): an optional brief, the tutorial's steps, progress and the Journal.
+  // None of it is in the scene document: a setup is the same with or without a brief.
+  const maskFn = useRef<CaptureBridge | null>(null);
+  const [progress, setProgress] = useState<Progress>(() => loadProgress(playStorage()));
+  const [briefId, setBriefId] = useState<string | null>(null);
+  const brief = briefById(briefId);
+  const [tutorial, setTutorial] = useState<TutorialState | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [reviewing, setReviewing] = useState<ReviewState | null>(null);
+  const [journal, setJournal] = useState<{ open: boolean; loading: boolean; entries: JournalEntry[]; skipped: number }>({ open: false, loading: false, entries: [], skipped: 0 });
+  const [shotMsg, setShotMsg] = useState<string | null>(null);
   /** Where the Studio-view camera starts when entering Studio view. */
   const [start, setStart] = useState<RoomView>(() => viewOf(doc.camera.view));
 
@@ -597,11 +660,20 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   };
   // Stored imports the setup no longer refers to are removed when the studio opens. The setup kept
   // aside when a shared link was opened still counts: its products must be there to put it back.
+  // So do the Journal's setups (Phase 6): "Use setup" on a kept shot must find its product.
   useEffect(() => {
-    const { history, beforeShare } = store.get();
-    const subs = [history.present.subject, ...(beforeShare ? [beforeShare.subject] : [])];
-    void pruneImports(subs.flatMap((sub) => (sub.import ? [sub.import.key] : [])));
-    void prunePictures(subs.flatMap((sub) => (sub.picture ? [sub.picture.key] : [])));
+    let live = true;
+    void (async () => {
+      const kept = productKeys((await listJournal()).entries);
+      if (!live) return;
+      const { history, beforeShare } = store.get();
+      const subs = [history.present.subject, ...(beforeShare ? [beforeShare.subject] : [])];
+      void pruneImports([...subs.flatMap((sub) => (sub.import ? [sub.import.key] : [])), ...kept.imports]);
+      void prunePictures([...subs.flatMap((sub) => (sub.picture ? [sub.picture.key] : [])), ...kept.pictures]);
+    })();
+    return () => {
+      live = false;
+    };
   }, [store]);
   const undo = () => {
     const before = store.get().history.present;
@@ -820,31 +892,225 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     fh = fw / ratio;
   }
 
-  const capture = () => {
+  /** The viewfinder's part of the canvas, at full resolution, and where it sits in the drawing buffer. */
+  const grabFrame = () => {
     const canvas = box.current?.querySelector("canvas");
     const f = frame.current;
-    if (!canvas || !f) return;
+    if (!canvas || !f) return null;
     const c = canvas.getBoundingClientRect();
     const r = f.getBoundingClientRect();
     const sx = canvas.width / c.width;
     const sy = canvas.height / c.height;
+    const crop = { x: Math.round((r.left - c.left) * sx), y: Math.round((r.top - c.top) * sy), w: Math.round(r.width * sx), h: Math.round(r.height * sy) };
     const out = document.createElement("canvas");
-    out.width = Math.round(r.width * sx);
-    out.height = Math.round(r.height * sy);
-    out.getContext("2d")!.drawImage(
-      canvas, (r.left - c.left) * sx, (r.top - c.top) * sy, out.width, out.height, 0, 0, out.width, out.height,
-    );
-    out.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `studio-${aspect.replace(":", "x")}-${Math.round(focal)}mm-f${aperture.toFixed(1)}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
+    out.width = crop.w;
+    out.height = crop.h;
+    out.getContext("2d")!.drawImage(canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+    return { out, crop, canvasW: canvas.width, canvasH: canvas.height };
+  };
+  const flashNow = () => {
     setFlash(true);
     setTimeout(() => setFlash(false), 140);
   };
+  const shotName = () => `studio-${aspect.replace(":", "x")}-${Math.round(focal)}mm-f${aperture.toFixed(1)}.png`;
+  /** Draw the current setup, then grab it: every capture shows what the document says now. */
+  const freshFrame = async () => {
+    await maskFn.current?.redraw();
+    return grabFrame();
+  };
+  const capture = async () => {
+    const g = await freshFrame();
+    if (!g) return;
+    flashNow();
+    const blob = await toBlob(g.out, "image/png");
+    if (blob) downloadBlob(blob, shotName());
+  };
+
+  /** The analysis copy of a capture and its masks, then the review against a brief (PRD-003). */
+  const analyseFrame = (g: NonNullable<ReturnType<typeof grabFrame>>, b: Brief) => {
+    const sc = Math.min(1, ANALYSIS_SIZE / Math.max(g.out.width, g.out.height));
+    const aw = Math.max(16, Math.round(g.out.width * sc)), ah = Math.max(16, Math.round(g.out.height * sc));
+    const full = g.out.getContext("2d")!.getImageData(0, 0, g.out.width, g.out.height).data;
+    const rgba = downsample(full, g.out.width, g.out.height, aw, ah);
+    const masks = maskFn.current?.masks({ canvasW: g.canvasW, canvasH: g.canvasH, crop: g.crop, outW: aw, outH: ah });
+    if (!masks) return null;
+    const docNow = store.get().history.present;
+    const shot = { w: aw, h: ah, rgba, subject: masks.subject, label: masks.label };
+    return { shot, doc: docNow, review: analyse(shot, b.goals, setupFacts(docNow)) };
+  };
+
+  const stepOrder = useMemo(() => brief?.steps.map((st) => st.when) ?? [], [brief]);
+  const tutRef = useRef<TutorialState | null>(null);
+  useEffect(() => {
+    tutRef.current = tutorial;
+  });
+  const markTutorialDone = () =>
+    setProgress((p) => {
+      if (p.tutorialDone) return p;
+      const next = { ...p, tutorialDone: true };
+      saveProgress(playStorage(), next);
+      return next;
+    });
+  // The tutorial watches what the player does through the store (any command, from any control).
+  const tutorialOn = tutorial !== null;
+  useEffect(() => {
+    if (!tutorialOn) return;
+    let seq = store.get().last.seq;
+    return store.subscribe(() => {
+      const st = store.get();
+      if (st.last.seq === seq || !tutRef.current) return;
+      seq = st.last.seq;
+      const next = advance(tutRef.current, { cmd: st.last.cmd, doc: st.history.present }, stepOrder);
+      if (next === tutRef.current) return;
+      tutRef.current = next;
+      setTutorial(next);
+      if (finished(next, stepOrder)) markTutorialDone();
+    });
+  }, [store, tutorialOn, stepOrder]);
+
+  const startBrief = (b: Brief) => {
+    setPicker(false);
+    setBriefId(b.id);
+    // the only change a brief makes: its product on the turntable (one undo step, RULES 27)
+    if (b.product !== "any" && store.get().history.present.subject.id !== b.product) act({ type: "setProduct", id: b.product });
+    const t = b.kind === "tutorial" ? startTutorial(store.get().history.present) : null;
+    tutRef.current = t;
+    setTutorial(t);
+  };
+  const leaveBrief = () => {
+    setBriefId(null);
+    tutRef.current = null;
+    setTutorial(null);
+  };
+
+  const captureForReview = async () => {
+    if (!brief) return;
+    const g = await freshFrame();
+    if (!g) return;
+    flashNow();
+    const a = analyseFrame(g, brief);
+    const [png, thumb] = await Promise.all([toBlob(g.out, "image/png"), makeThumb(g.out)]);
+    if (!a || !png || !thumb) {
+      setShotMsg("That capture could not be reviewed. Capture again.");
+      return;
+    }
+    let tutorialDone = false;
+    if (tutRef.current) {
+      const next = advance(tutRef.current, { captured: true, doc: a.doc }, stepOrder);
+      tutRef.current = next;
+      setTutorial(next);
+      tutorialDone = finished(next, stepOrder);
+    }
+    setProgress((p) => {
+      let next = recordAttempt(p, brief.id, a.review);
+      if (tutorialDone) next = { ...next, tutorialDone: true };
+      saveProgress(playStorage(), next);
+      return next;
+    });
+    setReviewing({ brief, review: a.review, url: URL.createObjectURL(png), png, thumb, width: g.out.width, height: g.out.height, doc: a.doc, saved: "no", tutorialDone });
+  };
+  const closeReview = () => {
+    setReviewing((r) => {
+      if (r) URL.revokeObjectURL(r.url);
+      return null;
+    });
+  };
+  /** Keep a shot in the Journal. Its id is its picture's content, so the same capture is kept once. */
+  const keepShot = async (png: Blob, thumb: Blob, width: number, height: number, docAt: StudioDoc, score: JournalScore | null) => {
+    const id = await contentKey(new Uint8Array(await png.arrayBuffer()));
+    const { entries } = await listJournal();
+    return addToJournal({ savedAt: new Date().toISOString(), width, height, png, thumb, doc: docAt, score }, id, entries);
+  };
+  const saveReview = async () => {
+    const r = reviewing;
+    if (!r) return;
+    setReviewing((x) => x && { ...x, saved: "saving" });
+    const res = await keepShot(r.png, r.thumb, r.width, r.height, r.doc, scoreFromReview(r.brief.id, r.brief.title, r.review));
+    setReviewing((x) => x && { ...x, saved: res.ok ? "yes" : res.error });
+  };
+  const showShotMsg = (m: string) => {
+    setShotMsg(m);
+    setTimeout(() => setShotMsg((cur) => (cur === m ? null : cur)), 4000);
+  };
+  /** Sandbox: keep the shot as it is, unscored. */
+  const saveSandboxShot = async () => {
+    const g = await freshFrame();
+    if (!g) return;
+    flashNow();
+    const [png, thumb] = await Promise.all([toBlob(g.out, "image/png"), makeThumb(g.out)]);
+    if (!png || !thumb) return showShotMsg("That capture could not be kept. Capture again.");
+    const res = await keepShot(png, thumb, g.out.width, g.out.height, store.get().history.present, null);
+    showShotMsg(res.ok ? (res.duplicate ? "That shot is already in the Journal." : "Saved to the Journal.") : res.error);
+  };
+
+  const openJournal = async () => {
+    setJournal({ open: true, loading: true, entries: [], skipped: 0 });
+    const r = await listJournal();
+    setJournal({ open: true, loading: false, ...r });
+  };
+  const useJournalSetup = (e: JournalEntry) => {
+    const before = store.get().history.present;
+    setSweep(false);
+    // one undo step; the session's room and this device's quality are kept (RULES 9)
+    store.replace({ ...e.doc, quality: before.quality }, { undoable: true });
+    follow(before, true);
+    setJournal((j) => ({ ...j, open: false }));
+  };
+  const deleteJournalEntry = async (e: JournalEntry) => {
+    await deleteFromJournal(e.id);
+    const r = await listJournal();
+    setJournal({ open: true, loading: false, ...r });
+  };
+
+  // Development only: the review without clicking, for the reference images and the browser checks.
+  const playApi = useRef({ freshFrame, analyseFrame, startBrief, leaveBrief, captureForReview, act });
+  useEffect(() => {
+    playApi.current = { freshFrame, analyseFrame, startBrief, leaveBrief, captureForReview, act };
+  });
+  const playState = useRef({ briefId, tutorial, progress, reviewing });
+  useEffect(() => {
+    playState.current = { briefId, tutorial, progress, reviewing };
+  });
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const api = {
+      /** The analysis copy and masks of what the viewfinder shows now (Camera view), base64. */
+      snapshot: async () => {
+        const g = await playApi.current.freshFrame();
+        const b = briefById("first-light")!;
+        const a = g && playApi.current.analyseFrame(g, b);
+        if (!a) return null;
+        return { w: a.shot.w, h: a.shot.h, rgba: b64(a.shot.rgba), subject: b64(a.shot.subject), label: a.shot.label ? b64(a.shot.label) : null, doc: a.doc, facts: setupFacts(a.doc) };
+      },
+      /** The review this frame would get against a brief, without opening the dialog. */
+      review: async (id: string) => {
+        const g = await playApi.current.freshFrame();
+        const b = briefById(id);
+        return g && b ? playApi.current.analyseFrame(g, b)?.review ?? null : null;
+      },
+      start: (id: string) => {
+        const b = briefById(id);
+        if (b) playApi.current.startBrief(b);
+        return !!b;
+      },
+      leave: () => playApi.current.leaveBrief(),
+      /** Apply commands as the panel does (the camera glides to a new pose over about a second). */
+      act: (cmds: Command[]) => {
+        for (const c of cmds) playApi.current.act(c);
+      },
+      /** Pin the resolution at the tier's top, so captures for the reference images are reproducible. */
+      fixResolution: (on: boolean) => qualityRuntime.setFixedResolution(on),
+      capture: () => playApi.current.captureForReview(),
+      state: () => {
+        const ps = playState.current;
+        return { briefId: ps.briefId, tutorial: ps.tutorial, progress: ps.progress, review: ps.reviewing ? { overall: ps.reviewing.review.overall, stars: ps.reviewing.review.stars, summary: ps.reviewing.review.summary, metrics: ps.reviewing.review.metrics.map((m) => ({ key: m.key, score: m.score, weight: m.weight, reasons: m.reasons, tip: m.tip, measured: m.measured })), saved: ps.reviewing.saved } : null };
+      },
+    };
+    (window as unknown as { __play?: typeof api }).__play = api;
+    return () => {
+      delete (window as unknown as { __play?: typeof api }).__play;
+    };
+  }, []);
 
   const subject = doc.subject;
   const product = productOf(subject);
@@ -905,6 +1171,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onTourStop={onTourStop}
           onWalkStatus={setWalkStatus}
           onWalkPaused={setWalkPaused}
+          masksRef={maskFn}
         />
       </Canvas>
 
@@ -965,6 +1232,15 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </svg>
           </button>
         </div>
+
+        <PlayCard
+          brief={brief}
+          tutorial={tutorial}
+          record={brief ? (progress.briefs[brief.id] ?? null) : null}
+          onOpenBriefs={() => setPicker(true)}
+          onOpenJournal={() => void openJournal()}
+          onLeave={leaveBrief}
+        />
 
         <div className="flex gap-1 rounded-xl bg-white/5 p-1">
           <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} flex-1`}>Studio view</button>
@@ -1403,12 +1679,41 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       </div>
 
       {camMode && (
-        <button
-          onClick={capture}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
-        >
-          Capture PNG
-        </button>
+        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2">
+          {brief ? (
+            // a brief: the capture is reviewed (the review can download it or keep it in the Journal)
+            <button
+              type="button"
+              onClick={() => void captureForReview()}
+              className="rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
+            >
+              Capture for review
+            </button>
+          ) : (
+            // the sandbox: nothing is scored
+            <>
+              <button
+                type="button"
+                onClick={() => void capture()}
+                className="rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
+              >
+                Capture PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveSandboxShot()}
+                className="rounded-full border border-white/30 bg-black/60 px-4 py-3 text-sm text-white shadow-xl backdrop-blur transition hover:bg-black/80"
+              >
+                Save to Journal
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {shotMsg && (
+        <p role="status" className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-4 py-2 text-[12px] text-white/90 backdrop-blur">
+          {shotMsg}
+        </p>
       )}
 
       {/* the product's credit stays on screen with it, whether or not the panel is open */}
@@ -1421,6 +1726,31 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-white/50 bg-black/50 text-sm text-white/90">
           Drop a picture to make a product from it, or a .glb or .gltf to put it on the turntable. It stays on this device.
         </div>
+      )}
+
+      {picker && <BriefPicker briefs={BRIEFS} progress={progress} onStart={startBrief} onClose={() => setPicker(false)} />}
+      {reviewing && (
+        <ReviewDialog
+          brief={reviewing.brief}
+          review={reviewing.review}
+          imageUrl={reviewing.url}
+          tutorialDone={reviewing.tutorialDone}
+          saved={reviewing.saved}
+          onSave={() => void saveReview()}
+          onDownload={() => downloadBlob(reviewing.png, shotName())}
+          onClose={closeReview}
+        />
+      )}
+      {journal.open && (
+        <JournalDialog
+          entries={journal.entries}
+          skipped={journal.skipped}
+          loading={journal.loading}
+          onExport={(e) => downloadBlob(e.png, exportName(e))}
+          onUse={useJournalSetup}
+          onDelete={(e) => void deleteJournalEntry(e)}
+          onClose={() => setJournal((j) => ({ ...j, open: false }))}
+        />
       )}
 
       {editor && (
@@ -1521,6 +1851,60 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       )}
     </div>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Play helpers (Phase 6)                                              */
+/* ------------------------------------------------------------------ */
+
+/** The review works on a copy this size on its long side (PRD-003: "about 512 px"). */
+const ANALYSIS_SIZE = 512;
+
+interface ReviewState {
+  brief: Brief;
+  review: Review;
+  url: string;
+  png: Blob;
+  thumb: Blob;
+  width: number;
+  height: number;
+  /** The setup at the moment of capture, kept with the shot if it goes into the Journal. */
+  doc: StudioDoc;
+  saved: "no" | "saving" | "yes" | string;
+  tutorialDone: boolean;
+}
+
+function playStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+const toBlob = (c: HTMLCanvasElement, type: string, quality?: number) => new Promise<Blob | null>((resolve) => c.toBlob(resolve, type, quality));
+/** The Journal's preview: at most 320 px on its long side, JPEG. */
+function makeThumb(src: HTMLCanvasElement): Promise<Blob | null> {
+  const k = Math.min(1, 320 / Math.max(src.width, src.height));
+  const t = document.createElement("canvas");
+  t.width = Math.max(1, Math.round(src.width * k));
+  t.height = Math.max(1, Math.round(src.height * k));
+  const g = t.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(src, 0, 0, t.width, t.height);
+  return toBlob(t, "image/jpeg", 0.85);
+}
+function downloadBlob(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/** Development tools only: bytes as base64. */
+function b64(bytes: Uint8Array | Uint8ClampedArray): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
 }
 
 /* Top-down floor plan of the whole studio, the kind photographers sketch. */

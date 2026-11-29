@@ -292,14 +292,28 @@ Also in this pass: the harness can apply a switch to every run (`npm run perf --
 
 **Goal.** Gentle briefs with explained scoring and a Studio Journal; sandbox untouched.
 
+**Status: built 2026-11-29, awaiting the owner's acceptance.** ADR-010 (Proposed); evidence in `perf/phase6-2026-11-29-apple-m3/`.
+
 **Definition of Done**
-- [ ] Sandbox has everything available and no scoring.
-- [ ] At least three authored briefs and one tutorial brief a new player can finish in under 3 minutes.
-- [ ] The frame analyser scores a capture deterministically (same setup within ±2) and every score shows reasons in plain language.
-- [ ] Unit tests on fixed reference images for each metric.
-- [ ] No failure states, timers that punish, or locked core features.
-- [ ] The Journal stores shots locally and exports them as PNG.
-- [ ] The flag and studio identity are never gated.
+- [x] Sandbox has everything available and no scoring. **Done and verified.** The sandbox is the default. Briefs are opened from "Briefs…" and left with "Leave". No control is hidden, disabled or locked by play: a test checks no brief can carry a lock, time or mood field. Sandbox "Save to Journal" keeps the picture and setup with no score; checked in the browser that no score appears.
+- [x] At least three authored briefs and one tutorial brief a new player can finish in under 3 minutes. **Done; the "new player" part is not verified with a person.** Glass edge (bottle), Catalogue white (any product) and Warm gold (ring), plus First light, the tutorial: five steps recognised from what the player does, in any order. A scripted run with real mouse events finished it in 6 actions and about 5.4 s; no person has timed it. **Flaw found:** Glass edge scores higher when its two-light rule is broken (ADR-010 "Consequences"); not fixed.
+- [x] The frame analyser scores a capture deterministically (same setup within ±2) and every score shows reasons in plain language. **Done and verified.** Same pixels, same review (unit test). Grain of the measured size moves the overall by at most 2 (unit test). In the browser, five captures of the same setup per brief, both moods, spread 0–1. Every weighted metric gives at least one sentence with the number behind it and a tip where there is something to try; a test checks every scored metric has a sentence and no jargon.
+- [x] Unit tests on fixed reference images for each metric. **Done and verified.** 23 real renders with product and label masks in `src/studio/play/reference/`, judged by hand before tuning. Each of the eight metrics has its own tests on them. Agreement: calibration 32 / 33, hold-out (never tuned on) 12 / 13; both misses are named in the test and in ADR-010 §4.
+- [x] No failure states, timers that punish, or locked core features. **Done and verified.** There is no time field in a brief (the validator refuses it), stars never go below 1, nothing is unlocked by score, and "Try again" keeps the setup. PRD-003's Credits, unlocks and gear gating were **not built** because they contradict RULES 8 (PRD-003 annotated).
+- [x] The Journal stores shots locally and exports them as PNG. **Done and verified in the browser.** IndexedDB on this device, validated on read (damaged records left out and counted). Export downloaded a valid PNG (signature checked, 499 × 624). "Use setup" restores the shot's setup as one undo step without changing the mood. Delete asks first. A reload keeps the shots. All requests were GETs to localhost, none with a body.
+- [x] The flag and studio identity are never gated. **Done and verified.** No brief field can touch the flag or the mood (refused by the validator; tested). Wide view screenshots with a brief and with the tutorial active, in Noir and Daylight, show the Ghana flag whole and uncovered. Nothing in Phase 6 changes lighting, tone mapping or the bake, so the flags' colours are as in Phase 4 (not re-measured).
+
+**Gate G1–G8**
+- G1: `tsc` and lint are clean; 280 tests pass (51 new across `analyse.test.ts` and `play.test.ts`).
+- G2: 0 console errors by message type on every page touched. The three.js `THREE.Clock` deprecation warning predates this phase.
+- G3: screenshots looked at for the tutorial, review, Journal, "Use setup" and Wide view in both moods. **Not looked at:** Cinema and High with a brief; the Set, Tether and Plan views with a brief active.
+- G4: no counter or memory regression (identical counters in an alternating before/after run; memory unchanged after reviews; idle 0 fps). Frame times are not measured meaningfully (machine load 3.5–70), so they are a placeholder (PRD-002 "Phase 6 results").
+- G5: RULES respected: nothing leaves the device; mood never changed by play; the brand named only in `credit.ts`; no raw GLSL (the ID pass uses `MeshBasicMaterial`); no allocation per frame.
+- G6: docs updated: ADR-010 (new), ADR-009 correction, PRD-003, PRD-002, SPEC §4 and §9b, README, RULES 28d–28e (Proposed), this file.
+- G7: not verified is stated above and in the evidence README.
+- G8: the production build was made with the dev server stopped; `__play`, `__screenOf`, `__perf` and `__glmem` are absent from the bundle. Nothing committed.
+
+**Also in this phase:** a pre-existing bug fixed, where some changes never redrew the idle canvas (ADR-009 "Correction (Phase 6)"). The Journal shares the product database (version 3).
 
 **Prompt**
 ```

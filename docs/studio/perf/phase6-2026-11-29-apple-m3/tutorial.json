@@ -1,0 +1,130 @@
+{
+ "sandboxCard": "SANDBOX\nBriefs…\nJournal…\n\nEverything is open and nothing is scored. Briefs are optional: a client asks, you shoot, and the studio explains what worked.",
+ "picker": [
+  "First light",
+  "Glass edge",
+  "Catalogue white",
+  "Warm gold"
+ ],
+ "started": "first-light",
+ "afterPreset": [
+  "preset-changed"
+ ],
+ "dragFrom": [
+  702.248781031111,
+  333.0087768762521
+ ],
+ "keyAfterDrag": [
+  0.15988411927039436,
+  2.9,
+  3.6409682396118956
+ ],
+ "afterDrag": [
+  "preset-changed",
+  "light-moved"
+ ],
+ "afterShot": [
+  "preset-changed",
+  "light-moved",
+  "camera-view",
+  "shot-changed"
+ ],
+ "secondsToReview": 5.396,
+ "actions": 6,
+ "afterCapture": [
+  "preset-changed",
+  "light-moved",
+  "camera-view",
+  "shot-changed",
+  "captured"
+ ],
+ "review": {
+  "overall": 61,
+  "stars": 3,
+  "summary": "Good: 3 of 5 stars, 61 of 100. Next: Add a rim light behind the product, or pick a backdrop much lighter or darker than it.",
+  "metrics": [
+   {
+    "key": "exposure",
+    "score": 79,
+    "weight": 2,
+    "reasons": [
+     "The product reads too bright for a balanced shot (brightness 182 of 255; this brief wants 50 to 165).",
+     "Highlights hold their detail (0.0% burnt out)."
+    ],
+    "tip": "Lower the exposure, or the power of the key light.",
+    "measured": {
+     "clipFrac": 0.0002459682594002652,
+     "crushFrac": 0,
+     "median": 182.12319946289062
+    }
+   },
+   {
+    "key": "separation",
+    "score": 0,
+    "weight": 1,
+    "reasons": [
+     "The product blends into the backdrop at the left side, right side and top: only 8.8% of its outline stands clear (inside and outside differ by 7 of 255 at a typical point)."
+    ],
+    "tip": "Add a rim light behind the product, or pick a backdrop much lighter or darker than it.",
+    "measured": {
+     "clear": 0.08835341365461848,
+     "medianDiff": 7.192268371582031
+    }
+   },
+   {
+    "key": "composition",
+    "score": 66,
+    "weight": 1,
+    "reasons": [
+     "The product is cut off at the top of the frame.",
+     "The product fills 93% of the frame; this brief wants 35% to 90%."
+    ],
+    "tip": "Move the camera back (Distance) or use a wider lens (Focal length).",
+    "measured": {
+     "size": 0.9296875,
+     "cut": 1,
+     "tight": 0,
+     "cx": 0.49877750611246946,
+     "cy": 0.5318776618711768
+    }
+   },
+   {
+    "key": "technical",
+    "score": 82,
+    "weight": 1,
+    "reasons": [
+     "In focus: the printing on the product is crisp.",
+     "Clean: no visible noise."
+    ],
+    "tip": null,
+    "measured": {
+     "outline": 2.985357713294334,
+     "top": 3.15647589984307,
+     "middle": 0,
+     "bottom": 1.9776266558562698,
+     "noise": 0.5567187206268416,
+     "focusScore": 0.7497998918805804,
+     "labelSharp": 86.24299621582031
+    }
+   }
+  ],
+  "saved": "no"
+ },
+ "reviewText": "Review: First light\n✕\nTry again\nSave to Journal\nDownload PNG\n\nTry again keeps everything as it is: adjust and capture once more. Nothing is lost and nothing is locked.\n\nTutorial complete: you have used every control a shoot needs.\n\n★★★★★\n61\nof 100\n\nGood: 3 of 5 stars, 61 of 100. Next: Add a rim light behind the product, or pick a backdrop much lighter or darker than it.\n\nExposure\n79/100\nThe product reads too bright for a balanced shot (brightness 182 of 255; this brief wants 50 to 165).\nHighlights hold their detail (0.0% burnt out).\n\nTry: Lower the exposure, or the power of the key light.\n\nSeparation\n0/100\nThe product blends into the backdrop at the left side, right side and top: only 8.8% of its outline stands clear (inside and outside differ by 7 of 255 at a typical point).\n\nTry: Add a rim light behind the product, or pick a backdrop much lighter or darker than it.\n\nComposition\n66/100\nThe product is cut off at the top of the frame.\nThe product fills 93% of the frame; this brief wants 35% to 90%.\n\nTry: Move the camera back (Distance) or use a wider lens (Focal length).\n\nFocus and noise\n82/100\nIn focus: the printing on the product is crisp.\nClean: no visible noise.\n\nThe score is worked out from the picture itself: the same setup gives the same score. Weights for this brief: Exposure 2, Separation 1, Composition 1, Focus and noise 1.",
+ "dialogClosed": true,
+ "progressAfterReload": {
+  "v": 1,
+  "briefs": {
+   "first-light": {
+    "best": 61,
+    "stars": 3,
+    "attempts": 1
+   }
+  },
+  "tutorialDone": true
+ },
+ "consoleErrors": [],
+ "consoleWarnings": [
+  "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+ ]
+}

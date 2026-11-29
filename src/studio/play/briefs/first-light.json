@@ -1,0 +1,26 @@
+{
+  "id": "first-light",
+  "kind": "tutorial",
+  "order": 0,
+  "title": "First light",
+  "client": "Your first booking",
+  "ask": "A simple, well-lit picture of the product. You learn the controls on the way: five steps, about three minutes.",
+  "product": "any",
+  "goals": {
+    "exposure": { "tone": "balanced", "weight": 2 },
+    "separation": { "weight": 1 },
+    "composition": { "fill": [0.35, 0.9], "allowCrop": false, "weight": 1 },
+    "technical": { "focus": "product", "weight": 1 }
+  },
+  "hints": [
+    "Every change can be undone with ⌘Z or Ctrl+Z.",
+    "There is no time limit and no wrong answer: capture as often as you like."
+  ],
+  "steps": [
+    { "when": "preset-changed", "text": "Pick another lighting setup under Lighting setup." },
+    { "when": "light-moved", "text": "Drag a softbox across the floor to move that light." },
+    { "when": "camera-view", "text": "Switch to Camera view at the top of the panel." },
+    { "when": "shot-changed", "text": "Pick another shot under Shots, for example Front or Low hero." },
+    { "when": "captured", "text": "Press Capture for review at the bottom of the window." }
+  ]
+}

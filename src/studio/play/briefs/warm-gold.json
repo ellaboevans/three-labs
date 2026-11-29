@@ -1,0 +1,20 @@
+{
+  "id": "warm-gold",
+  "kind": "brief",
+  "order": 3,
+  "title": "Warm gold",
+  "client": "An independent jeweller",
+  "ask": "The ring glowing warm gold against a dark ground, large in the frame and sharp.",
+  "product": "ring",
+  "goals": {
+    "colour": { "temperature": "warm", "background": "dark", "weight": 2 },
+    "separation": { "weight": 2 },
+    "exposure": { "tone": "dark", "weight": 1 },
+    "composition": { "fill": [0.55, 0.95], "allowCrop": false, "weight": 1 },
+    "technical": { "focus": "product", "weight": 1 }
+  },
+  "hints": [
+    "Colour temperature is set per light: lower is warmer.",
+    "Metal shows what it reflects. Strip lights behind the ring trace its edges against the dark (the Glass edge setup)."
+  ]
+}

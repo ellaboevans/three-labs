@@ -1,0 +1,22 @@
+{
+  "id": "catalogue",
+  "kind": "brief",
+  "order": 2,
+  "title": "Catalogue white",
+  "client": "A department store's online shop",
+  "ask": "A clean catalogue picture on white: bright and even, nothing burnt out on the product, true colour, a square frame. Any product will do.",
+  "product": "any",
+  "goals": {
+    "exposure": { "tone": "bright", "weight": 2 },
+    "colour": { "temperature": "neutral", "background": "light", "weight": 2 },
+    "separation": { "weight": 1 },
+    "composition": { "fill": [0.5, 0.9], "allowCrop": false, "weight": 1 },
+    "technical": { "focus": "product", "weight": 1 },
+    "label": { "weight": 1 },
+    "constraints": { "maxLights": null, "aspect": "1:1", "weight": 1 }
+  },
+  "hints": [
+    "The High-key setup and the Snow backdrop are made for this.",
+    "A product as light as the backdrop needs something to set it apart: try a darker dial or strap, or a little shadow."
+  ]
+}

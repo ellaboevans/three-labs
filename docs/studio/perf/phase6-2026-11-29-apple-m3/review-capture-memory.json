@@ -1,0 +1,45 @@
+{
+ "rows": [
+  {
+   "step": "camera view, sandbox",
+   "totalMB": 190.8,
+   "textures": 44,
+   "renderbuffers": 18,
+   "framesDrawnIn2sIdle": 0,
+   "drawsPerFrame": null
+  },
+  {
+   "step": "brief active",
+   "totalMB": 190.8,
+   "textures": 44,
+   "renderbuffers": 18,
+   "framesDrawnIn2sIdle": 0,
+   "drawsPerFrame": null
+  },
+  {
+   "step": "after review 1 (capture to review 347 ms)",
+   "totalMB": 190.8,
+   "textures": 44,
+   "renderbuffers": 18,
+   "framesDrawnIn2sIdle": 0,
+   "drawsPerFrame": null
+  },
+  {
+   "step": "after review 2 (capture to review 321 ms)",
+   "totalMB": 190.8,
+   "textures": 44,
+   "renderbuffers": 18,
+   "framesDrawnIn2sIdle": 0,
+   "drawsPerFrame": null
+  },
+  {
+   "step": "after review 3 (capture to review 337 ms)",
+   "totalMB": 190.8,
+   "textures": 44,
+   "renderbuffers": 18,
+   "framesDrawnIn2sIdle": 0,
+   "drawsPerFrame": null
+  }
+ ],
+ "consoleErrors": []
+}

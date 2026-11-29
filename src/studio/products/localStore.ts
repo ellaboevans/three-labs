@@ -1,22 +1,25 @@
 /**
- * This device's product store (IndexedDB), shared by imported models and picture products.
+ * This device's store (IndexedDB), shared by imported models, picture products and the Studio Journal.
  * Nothing in it ever leaves the device (RULES 2). Every function resolves; none throws, so a
  * browser that blocks storage just has nothing stored.
  *
- * Database `three-lab.studio.products`, version 2:
+ * Database `three-lab.studio.products`, version 3:
  * - `imports`  (since Phase 2): key → { name, bytes } (the .glb or .gltf as imported)
  * - `pictures` (since Phase 3): key → { name, original, cutout, savedAt } (PNG blobs)
+ * - `journal`  (since Phase 6): key → a Journal entry (`play/journal.ts`)
+ * Upgrading only adds missing stores; what is already stored is kept.
  */
 const DB_NAME = "three-lab.studio.products";
-const DB_VERSION = 2;
-export type StoreName = "imports" | "pictures";
+const DB_VERSION = 3;
+export const STORES = ["imports", "pictures", "journal"] as const;
+export type StoreName = (typeof STORES)[number];
 
 function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
-        for (const s of ["imports", "pictures"]) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s);
+        for (const s of STORES) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s);
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
@@ -53,6 +56,28 @@ export async function storeGet<T>(store: StoreName, key: string): Promise<T | nu
   const v = await request<T | undefined>(db, store, "readonly", (s) => s.get(key));
   db.close();
   return v ?? null;
+}
+
+/** Every key and value in a store (at most `limit`). Empty if storage is blocked. */
+export async function storeEntries(store: StoreName, limit = 1000): Promise<{ key: string; value: unknown }[]> {
+  const db = await openDb();
+  if (!db) return [];
+  const keys = ((await request(db, store, "readonly", (s) => s.getAllKeys(null, limit))) ?? []) as IDBValidKey[];
+  const values = ((await request(db, store, "readonly", (s) => s.getAll(null, limit))) ?? []) as unknown[];
+  db.close();
+  const out: { key: string; value: unknown }[] = [];
+  keys.forEach((k, i) => {
+    if (typeof k === "string" && i < values.length) out.push({ key: k, value: values[i] });
+  });
+  return out;
+}
+
+export async function storeDelete(store: StoreName, key: string): Promise<boolean> {
+  const db = await openDb();
+  if (!db) return false;
+  const ok = (await request(db, store, "readwrite", (s) => s.delete(key))) !== null;
+  db.close();
+  return ok;
 }
 
 /** Remove everything in the store whose key is not in `keep`. */

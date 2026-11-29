@@ -64,7 +64,12 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/products/ProductView.tsx` | Draws the product the document names |
 | `src/studio/materials.ts`, `materialsLib.tsx` | The shared material library: numbers, and the components that apply them |
 | `src/studio/products/products.test.ts`, `glbValidate.test.ts` | Product, shot, shape, gem, credit and import-validation tests |
-| `src/studio/products/localStore.ts` | This device's product store (IndexedDB): imports and pictures |
+| `src/studio/products/localStore.ts` | This device's store (IndexedDB, version 3): imports, pictures and **[Phase 6]** the Journal |
+| `src/studio/play/analyse.ts` | **[Phase 6]** The frame analyser: eight metrics on pixels, reasons, tips, overall and stars. Pure functions, unit-tested (`analyse.test.ts`) on the reference images in `play/reference/` |
+| `src/studio/play/masks.ts` | **[Phase 6]** The ID pass: product and label masks from the capturing camera, once per reviewed capture |
+| `src/studio/play/briefs.ts`, `briefs/*.json`, `tutorial.ts`, `progress.ts`, `journal.ts` | **[Phase 6]** Brief schema and loader, the four briefs, tutorial steps, local progress, the Journal's records and validation (`play.test.ts`) |
+| `src/components/play/PlayUI.tsx` | **[Phase 6]** The play card, brief picker, review and Journal dialogs |
+| `scripts/play-references.mjs` | **[Phase 6]** Dev only: renders the analyser's reference images and masks (with `next dev` running) |
 | `src/studio/products/picture/raster.ts`, `silhouette.ts`, `meshes.ts`, `files.ts` | Picture products as plain functions: cut-out tools, the analysis and rung suggestion, Revolve and Card meshes, file checks and the export zip. Unit-tested |
 | `src/studio/products/picture/pictureModel.ts`, `pictureGeometry.ts`, `PictureMesh.tsx`, `PictureEditor.tsx`, `exportProduct.ts` | Opening and storing pictures, the three.js geometry and texture, the product on the turntable, the editor, the export |
 | `src/studio/products/picture/picture.test.ts`, `testset/` | Picture tests, and the test pictures (24 + 16 + 18, with `manifest.json`) that `npm test` classifies |
@@ -232,6 +237,29 @@ Respect rules: RULES.md §1.5.
 | Accessibility | screen-reader text in the panel's scene note (`US_FLAG_DESCRIPTION`) |
 
 Respect rules: RULES.md §1.5a.
+
+## 9b. Play [built, Phase 6; PRD-003, ADR-010]
+
+- **Sandbox (default).** Everything available, nothing scored. The panel's play card offers "Briefs…" and "Journal…", and the capture bar offers "Save to Journal".
+- **A brief** is chosen from "Briefs…". Its card shows the client's ask, hints, best score so far and a Leave button. Starting it may put its product on the turntable (one undo step); nothing else changes, and the mood never does. "Capture for review" appears in Camera view.
+- **Review.** Capture → fresh frame → viewfinder crop → 512 px copy → ID-pass masks → `analyse(shot, goals, facts)` → dialog. The dialog shows the capture, overall score and stars, each weighted metric's score, its reasons and one tip, plus "Save to Journal" and "Try again". The attempt is recorded in progress.
+- **Metrics** (`analyse.ts`, thresholds in `T`):
+
+| Metric | Measured on | Judged against |
+| --- | --- | --- |
+| Exposure | Product mask: brightness median, burnt-out share (a channel ≥ 250), pure-black share (≤ 8) | The brief's tone: dark, balanced or bright band |
+| Label | Label mask: print contrast (p95 − p5), edge sharpness, glare share, label size and visibility | Readable or not; not scored without a label |
+| Edge light | A band 8% of the product's width just inside each side: rows where its brightest pixel is bright (≥ 180) and well above the strip just inside it (by ≥ 70) | Both sides, one side or none |
+| Separation | Brightness or colour difference across the outline, just inside vs just outside | Share of the outline that stands clear (≥ 22 of 255) |
+| Composition | Mask: fill of the frame, centre, margins, cut-off sides | The brief's fill range and whether cropping is allowed |
+| Colour | Setup: lights' mired average weighted by power. Frame: background brightness | Warm, neutral or cool; dark or light background |
+| Technical | Focus: sharpness of the label's print, or of the outline. Noise: residual in flat areas | Sharp, soft; clean, grainy |
+| Constraints | Scene document: lights on, product, aspect | The brief's rules |
+
+- **Stars:** 5 / 4 / 3 / 2 at 88 / 74 / 58 / 40 or more, 1 below. Never 0.
+- **Journal** (IndexedDB store `journal`, key = the PNG's content hash, at most 48): PNG, 320 px JPEG preview, scene document and the review's headline. Validated on read. Export PNG, "Use setup" (one undo step), Delete (confirmed).
+- **Progress:** `localStorage["three-lab.studio.play.v1"]`, records only.
+- **Dev hooks** (development only): `window.__play` (start, leave, act, capture, review, state, snapshot), `window.__screenOf` (project a world point with the live camera, for scripted drags).
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 

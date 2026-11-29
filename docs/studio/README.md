@@ -35,6 +35,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Sharing (2026-11-29) | **Share links carry the setup in the address's fragment**, never pictures or models; read strictly; nothing is uploaded | ADR-004 "Share links as built", SPEC §5. Built in Phase 5, accepted |
 | Performance and framing pass (2026-11-29) | **Wide view reframed to show the whole Ghana flag** (it no longer shows the sign or the US flag); **depth of field's background blur at half size on Medium and Low**; Camera view at Medium measured on a quiet machine | ADR-007 "Wide view reframed", ADR-009 "Performance pass", PRD-002 "Performance and framing pass". Built and accepted; the bottle in Camera view at Medium is still open |
 | Walking (2026-11-29) | **First-person walk with a Rapier capsule** against upright collision proxies built from the props' own placements | ADR-005 "Item 7 as built", SPEC §6. Built in Phase 5, accepted |
+| Play (2026-11-29) | **Optional briefs, an analyser that explains its score, and a Studio Journal; no Credits, unlocks or gear gating** | ADR-010 (Proposed), PRD-003 "Built so far", SPEC §9b. Colour is judged from the setup's light, not the frame's hue (a deviation from PRD-003). The Progression section of PRD-003 is not built: it contradicts RULES 8. Built in Phase 6, awaiting acceptance |
 | Building | **Phase 0 (Measure) built and accepted (2026-11-28). Phase 0b (Flag) built, awaiting acceptance; Wide view framing is an open question. Phase 1 (Fast and foundations) built, awaiting acceptance; Medium's frame rate is not verified on a quiet machine.** Nothing later has started. Per-phase definitions of done and prompts are in [PHASES.md](./PHASES.md) | You send one prompt per phase |
 
 ## 2. Where we are today (baseline, honest)
@@ -94,6 +95,7 @@ Our recommendation: commit to T1 to T4 and treat T5 as a single opt-in feature.
 | [ADR-007 Ghana flag](./ADR-007-ghana-flag.md) | Identity element: what, where, how, and respect rules |
 | [ADR-008 US flag](./ADR-008-us-flag.md) | The second national flag: where, how, and protocol |
 | [ADR-009 Quality tiers](./ADR-009-quality-tiers.md) | Low / Medium / High / Cinema, Auto quality, on-demand rendering |
+| [ADR-010 Play](./ADR-010-play.md) | Briefs, the frame analyser and its calibration, the Studio Journal |
 | [PHASES](./PHASES.md) | What "finished" means for each phase, and the prompt to send |
 | [SPEC](./SPEC.md) | Technical specification: layout, code map, schemas, acceptance tests |
 | [RULES](./RULES.md) | Standing project rules (also loaded via `CLAUDE.md`) |
@@ -112,7 +114,7 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **3 Your product** | PNG upload: cut-out, **Card and Revolve**, material picker, scale | A round product photo becomes a shootable object in under a minute. **Built and accepted 2026-11-28** (PHASES "Phase 3"; ADR-006 "Phase 3 notes") |
 | **4 Real room** | Room lit in two moods (**Noir, Daylight**), picked once on entry; compression; **procedural props, no Blender** | User picks a mood at the door; same or better look at lower cost. **Built and accepted 2026-11-28** (PHASES "Phase 4"; ADR-002 "Phase 4 notes") |
 | **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup. **Built and accepted 2026-11-29** (PHASES "Phase 5") |
-| **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score |
+| **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score. **Built 2026-11-29, awaiting acceptance** (PHASES "Phase 6"; ADR-010). Gentle progression is local best scores only: no unlocks (RULES 8) |
 | **7 Inhabit** | Photographer character, diegetic actions (PRD-004) | Character moves a light on command and takes a shot |
 | **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned** |
 

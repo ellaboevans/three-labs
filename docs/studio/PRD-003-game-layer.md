@@ -65,6 +65,8 @@ Final score is a weighted sum set per brief. Stars are shown; the breakdown is a
 
 ## Progression
 
+> **Not built, and superseded by the tone decision (2026-11-29, Phase 6).** Credits, unlocks, gear gating and badges contradict RULES 8 (sandbox first, core play never locked) and the Phase 6 Definition of Done. What Phase 6 built instead: each brief's best score and attempts, recorded locally, gating nothing (ADR-010 §6). Kept below for the record; it needs the owner's decision before anything here is built.
+
 - **Currency:** "Credits" earned from briefs. No real money.
 - **Unlocks:** strips, octa, grids, snoots, bigger softboxes, new lenses, new backdrops, new products, room upgrades (bigger cyc, grid rigging).
 - **Mastery:** per-lighting-pattern badges (Rembrandt, clamshell, glass-edge) earned by hitting metric thresholds.
@@ -78,9 +80,25 @@ Final score is a weighted sum set per brief. Stars are shown; the breakdown is a
 - R3. Review screen with the capture, breakdown, tips, and a "try again" shortcut that restores the exact setup.
 - R4. Save and load of progress in local storage; export and import as a file. No accounts at first.
 - R5. Share result card as an image plus a setup URL.
-- R6. Gear gating: UI shows locked items with how to unlock them.
+- R6. ~~Gear gating: UI shows locked items with how to unlock them.~~ Not built: contrary to RULES 8 (see Progression).
 - R7. Accessibility: score information is never colour-only; all controls keyboard-reachable.
 - R8. Tutorial brief that teaches the controls in under 3 minutes.
+
+## Built so far (Phase 6, 2026-11-29; ADR-010, Proposed)
+
+- **R1 built.** Briefs as JSON in `src/studio/play/briefs/`, read strictly by `parseBrief` (unknown fields refused, so no time limit, unlock, mood or flag field can exist). Four ship: First light (tutorial), Glass edge, Catalogue white, Warm gold.
+- **R2 built.** `src/studio/play/analyse.ts`, eight metrics, unit-tested on 23 fixed reference renders with masks (`src/studio/play/reference/`). Agreement with hand judgements: calibration 32 / 33, hold-out 12 / 13 (both misses listed in ADR-010 §4). **Deviation:** colour judges the light's colour temperature from the setup, not the frame's mean hue (ADR-010 §3).
+- **R3 built.** The review shows the capture, overall score and stars, every metric's score, reasons and a tip. "Try again" closes the review with the setup exactly as it was captured, ready to adjust.
+- **R4 partly built.** Progress (best score, stars, attempts, tutorial done) is kept in local storage and read strictly. Export and import as a file: **not built**.
+- **R5 not built.** The share result card.
+- **R6 not built** (see Progression).
+- **R7 built for the play UI.** Stars always have a number and a text label beside them. Every control is a button or link reachable by keyboard. Dialogs close with Escape.
+- **R8 built.** The tutorial's five steps are recognised from what the player does, in any order. A scripted run took 6 actions and 5.4 s. A person's time was not measured (see PHASES Phase 6).
+- **The Studio Journal** (Tone): shots kept in IndexedDB on this device, exported as PNG, "Use setup" as one undo step, delete with confirmation, damaged records left out (ADR-010 §6).
+- **Success measures:**
+  - Scores are stable within ±2: five captures per brief, both moods, spread 0–1.
+  - Following a tip improves a score, tested on three briefs (Noir / Daylight): Catalogue white 66 → 99 / 73 → 98, Warm gold 65 → 80 / 89 → 99. Glass edge 89 → 96 → 89 (Noir) and 88 → 94 → 89 (Daylight): the first tip helped; the second ("switch a light off", for the two-light rule) **lowered** the score. Re-checked metric by metric: with any two of the Glass edge setup's three lights, something is lost (front octa off: label 100 → 50; a strip off instead: edge light 100 → 55–58), so **this brief scores higher when its own rule is broken** (95–96 with three lights, 85–89 with two). A known flaw in the brief's weights, not fixed in Phase 6.
+  - "A new player can say why their score was what it was" needs a person and was not tested.
 
 ## Non-goals
 

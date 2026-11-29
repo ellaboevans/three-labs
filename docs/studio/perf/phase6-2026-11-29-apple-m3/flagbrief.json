@@ -1,0 +1,30 @@
+{
+ "noir Glass edge": {
+  "view": "wide (nothing saved)",
+  "mode": "studio",
+  "briefCard": true,
+  "fixedOverFlagArea": [],
+  "consoleErrors": []
+ },
+ "noir First light": {
+  "view": "wide (nothing saved)",
+  "mode": "studio",
+  "briefCard": true,
+  "fixedOverFlagArea": [],
+  "consoleErrors": []
+ },
+ "daylight Glass edge": {
+  "view": "wide (nothing saved)",
+  "mode": "studio",
+  "briefCard": true,
+  "fixedOverFlagArea": [],
+  "consoleErrors": []
+ },
+ "daylight First light": {
+  "view": "wide (nothing saved)",
+  "mode": "studio",
+  "briefCard": true,
+  "fixedOverFlagArea": [],
+  "consoleErrors": []
+ }
+}

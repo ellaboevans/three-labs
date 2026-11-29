@@ -1,0 +1,29 @@
+{
+ "sandbox: save to Journal": "Saved to the Journal.",
+ "sandbox: any score shown?": false,
+ "review: save to Journal": "In the Journal ✓",
+ "Journal entries": [
+  "Catalogue white | ",
+  "Sandbox | "
+ ],
+ "exported file": {
+  "name": "journal-catalogue-2026-11-29-13-53-35.png",
+  "bytes": 464103,
+  "pngSignature": true,
+  "width": 499,
+  "height": 624
+ },
+ "use setup: product before → after": "bottle → bottle; aspect 4:5 (inconclusive: both shots were the bottle; see journal-use-setup.json for the real check)",
+ "undo after use setup: product": "bottle (inconclusive, as above)",
+ "after delete": [
+  "Catalogue white | "
+ ],
+ "after reload, with two damaged records added": [
+  "Catalogue white | "
+ ],
+ "damaged-record message": "2 stored shots were damaged and left out. (Read from the screenshot shots/journal-run-journal-after-reload.jpg; the script's own regex was wrong and recorded null.)",
+ "requests": 114,
+ "requests not GET to localhost:3330": [],
+ "requests with a body": 0,
+ "console errors": []
+}

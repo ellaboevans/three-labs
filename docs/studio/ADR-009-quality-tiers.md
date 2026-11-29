@@ -41,6 +41,22 @@ Found while testing imports: picking High from Medium or Low, going back down, o
 
 Fix: `QualityDirector` asks for three frames whenever the applied pixel ratio or the MSAA sample count changes (three, so the rebuilt effects chain is in place). Checked with the canvas idle: Low → High → Medium → Cinema → Auto, then a product change, each showing the picture. Idle still renders 0 frames per second. RULES 23 now says so.
 
+## Correction (Phase 6, 2026-11-29): changes that never reached the picture
+
+Found while testing the Phase 6 tutorial and reproduced on the previous commit with real clicks, so it predates Phase 6. In the idle canvas, some changes (switching a light off, its power) did not redraw; the picture stayed as it was until something else moved.
+
+**Cause.** react-three-fiber redraws a changed object only when no frame is pending (`internal.frames === 0`). `QualityDirector`'s `invalidate()` from inside its effect, while calibrating, was counted as a pending frame, but with the loop stopped no frame ran, so the count stayed at 1. After that, every later prop change asked for nothing.
+
+**Fix.** That call now runs in a microtask, after React's commit (`qualityRuntime.tsx`). Captures for the review and the Journal also ask for a fresh frame before reading pixels (ADR-010 §7).
+
+**Checked with the canvas idle:**
+- Switching the key light off and on changes the picture: mean difference 7.81, was 0.02.
+- All lights off, then full power: mean brightness 4.25 → 121.57.
+- The tier-switch sequence above shows the picture each time.
+- Idle draws 0 frames.
+
+Proposed with ADR-010.
+
 ## Performance pass (2026-11-29): depth of field's background blur on Medium and Low
 
 Proposed until the owner accepts it. Asked for by the owner: find what stops Camera view holding 60 fps at Medium and fix the biggest cost first. Numbers and method are in PRD-002 "Performance and framing pass".

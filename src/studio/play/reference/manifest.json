@@ -1,0 +1,2885 @@
+{
+ "generated": "2026-11-29T13:42:56.890Z",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+ "note": "Real studio renders, captured as the review captures. `expected` is a person's judgement of each picture. Thresholds were set on the calibration set only.",
+ "refs": [
+  {
+   "name": "bottle-rembrandt",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "The default setup: Rembrandt, hero shot. The cap's top runs off the frame.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "exposure": "good",
+    "label": "readable",
+    "separation": "clear",
+    "composition": "cut",
+    "warmth": "neutral",
+    "background": "dark",
+    "focus": "sharp"
+   }
+  },
+  {
+   "name": "bottle-burnt",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Rembrandt at +2 EV.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 2
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "exposure": "burnt"
+   }
+  },
+  {
+   "name": "bottle-dark",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Rembrandt at -2 EV: the dark glass at the top merges into the dark backdrop.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": -2
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "exposure": "dark",
+    "separation": "blends"
+   }
+  },
+  {
+   "name": "bottle-glass-edge",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "The Glass edge setup, front shot. The cap's top runs off the frame.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 16
+     },
+     {
+      "temp": 5600,
+      "intensity": 16
+     },
+     {
+      "temp": 5600,
+      "intensity": 5
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       2.9,
+       1.2
+      ],
+      "intensity": 5,
+      "temp": 5600,
+      "size": 1.8,
+      "shape": "octa",
+      "on": true
+     }
+    },
+    "preset": "stripedge",
+    "set": {
+     "props": false,
+     "cards": true
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": "front",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "edgeLight": "both",
+    "label": "readable",
+    "background": "dark",
+    "focus": "sharp",
+    "composition": "cut"
+   }
+  },
+  {
+   "name": "bottle-one-edge",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Glass edge with the left strip switched off.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 2,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 16
+     },
+     {
+      "temp": 5600,
+      "intensity": 5
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": false
+     },
+     "fill": {
+      "pos": [
+       2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       2.9,
+       1.2
+      ],
+      "intensity": 5,
+      "temp": 5600,
+      "size": 1.8,
+      "shape": "octa",
+      "on": true
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": true
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": "front",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "edgeLight": "one"
+   }
+  },
+  {
+   "name": "bottle-no-edge",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Butterfly (no light behind) on the Ink backdrop.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 2,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 11
+     },
+     {
+      "temp": 5600,
+      "intensity": 4
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       0,
+       2.9,
+       2.6
+      ],
+      "intensity": 11,
+      "temp": 5600,
+      "size": 2.2,
+      "shape": "octa",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       0,
+       0.5,
+       2.8
+      ],
+      "intensity": 4,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 0,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": false
+     }
+    },
+    "preset": "butterfly",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": "front",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "edgeLight": "none"
+   }
+  },
+  {
+   "name": "bottle-blends",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Rembrandt without its rim light, a near-black liquid, on Slate: the bottle's sides and top sink into the backdrop.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 2,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#2a1a12"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": false
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "separation": "blends"
+   }
+  },
+  {
+   "name": "bottle-small",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Hero shot from 9 m at 35 mm.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 9,
+      "focal": 35,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": null,
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "composition": "small"
+   }
+  },
+  {
+   "name": "bottle-cut",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Hero shot from 2.2 m: the bottle runs off the frame.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 2.2,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": null,
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "composition": "cut"
+   }
+  },
+  {
+   "name": "bottle-warm",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Rembrandt with every light at 2500 K.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 2500,
+      "intensity": 13
+     },
+     {
+      "temp": 2500,
+      "intensity": 3
+     },
+     {
+      "temp": 2500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 2500,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 2500,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 2500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "warmth": "warm"
+   }
+  },
+  {
+   "name": "bottle-cool",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Rembrandt with every light at 9000 K.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 9000,
+      "intensity": 13
+     },
+     {
+      "temp": 9000,
+      "intensity": 3
+     },
+     {
+      "temp": 9000,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 9000,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 9000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 9000,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "warmth": "cool"
+   }
+  },
+  {
+   "name": "bottle-label-soft",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Steeply from above at f/1.4: the shoulder is sharp, the label soft (this studio always focuses on the product's front, so a steep angle is the way to put the label out of focus).",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 3.6,
+      "dist": 2,
+      "focal": 50,
+      "aperture": 1.4,
+      "ty": 0.3
+     },
+     "shot": null,
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "label": "soft"
+   }
+  },
+  {
+   "name": "bottle-label-hidden",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "Front shot from the side (95°): the label faces away.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 95,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": null,
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "label": "hidden"
+   }
+  },
+  {
+   "name": "watch-catalogue",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "High-key on Snow, front shot, square.",
+   "hasLabel": true,
+   "w": 512,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 7
+     },
+     {
+      "temp": 5600,
+      "intensity": 7
+     },
+     {
+      "temp": 5600,
+      "intensity": 5
+     }
+    ],
+    "product": "watch",
+    "aspect": "1:1"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#f1efea",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "watch",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       1.9,
+       2.4
+      ],
+      "intensity": 7,
+      "temp": 5600,
+      "size": 2.8,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.4,
+       1.9,
+       2.4
+      ],
+      "intensity": 7,
+      "temp": 5600,
+      "size": 2.8,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       2.6,
+       -2.4
+      ],
+      "intensity": 5,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     }
+    },
+    "preset": "highkey",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "focal": 50,
+      "aperture": 5.6,
+      "dist": 4.096,
+      "ty": 0.518,
+      "h": 0.597
+     },
+     "shot": "front",
+     "aspect": "1:1",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "background": "light",
+    "warmth": "neutral",
+    "composition": "good"
+   }
+  },
+  {
+   "name": "ring-warm-dark",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "The ring on Ink, Rembrandt at 3000 K. Its outer edge goes black against the black ground in places.",
+   "hasLabel": false,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 3000,
+      "intensity": 13
+     },
+     {
+      "temp": 3000,
+      "intensity": 3
+     },
+     {
+      "temp": 3000,
+      "intensity": 7
+     }
+    ],
+    "product": "ring",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "ring",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 3000,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 3000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 3000,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "focal": 50,
+      "aperture": 4,
+      "dist": 1.675,
+      "ty": 0.252,
+      "h": 0.353
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "warmth": "warm",
+    "background": "dark",
+    "label": "none",
+    "focus": "sharp"
+   }
+  },
+  {
+   "name": "ring-macro-cut",
+   "set": "calibration",
+   "mood": "noir",
+   "note": "The ring in the Label macro shot: it fills and overruns the frame.",
+   "hasLabel": false,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5400,
+      "intensity": 13
+     },
+     {
+      "temp": 6000,
+      "intensity": 3
+     },
+     {
+      "temp": 6500,
+      "intensity": 7
+     }
+    ],
+    "product": "ring",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#3a3a40",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "ring",
+     "spin": false,
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       2.2,
+       2.4
+      ],
+      "intensity": 13,
+      "temp": 5400,
+      "size": 2,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.8,
+       1.2,
+       2.8
+      ],
+      "intensity": 3,
+      "temp": 6000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 7,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "rembrandt",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 10,
+      "focal": 135,
+      "aperture": 2.8,
+      "dist": 0.7,
+      "ty": 0.475,
+      "h": 1.112
+     },
+     "shot": "macro",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "composition": "cut",
+    "label": "none"
+   }
+  },
+  {
+   "name": "holdout-bottle-clamshell-daylight",
+   "set": "holdout",
+   "mood": "daylight",
+   "note": "Daylight room, Clamshell, front shot. The cap's top runs off the frame.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 9
+     },
+     {
+      "temp": 5600,
+      "intensity": 6
+     },
+     {
+      "temp": 6500,
+      "intensity": 4
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "daylight",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#e9e6e0",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       0,
+       2.4,
+       2.5
+      ],
+      "intensity": 9,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       0,
+       0.35,
+       2.5
+      ],
+      "intensity": 6,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       2.2,
+       1.6,
+       -2.4
+      ],
+      "intensity": 4,
+      "temp": 6500,
+      "size": 1.2,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "clamshell",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": "front",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "label": "readable",
+    "composition": "cut",
+    "warmth": "neutral",
+    "background": "light"
+   }
+  },
+  {
+   "name": "holdout-bottle-glass-edge-daylight",
+   "set": "holdout",
+   "mood": "daylight",
+   "note": "Daylight room, Glass edge, front shot.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 16
+     },
+     {
+      "temp": 5600,
+      "intensity": 16
+     },
+     {
+      "temp": 5600,
+      "intensity": 5
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "daylight",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.2,
+       1.5,
+       -0.9
+      ],
+      "intensity": 16,
+      "temp": 5600,
+      "size": 1.7,
+      "shape": "strip",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       2.9,
+       1.2
+      ],
+      "intensity": 5,
+      "temp": 5600,
+      "size": 1.8,
+      "shape": "octa",
+      "on": true
+     }
+    },
+    "preset": "stripedge",
+    "set": {
+     "props": false,
+     "cards": true
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "h": 0.95,
+      "dist": 5.2,
+      "focal": 50,
+      "aperture": 5.6,
+      "ty": 0.85
+     },
+     "shot": "front",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "edgeLight": "both",
+    "background": "dark"
+   }
+  },
+  {
+   "name": "holdout-watch-burnt",
+   "set": "holdout",
+   "mood": "noir",
+   "note": "The watch, High-key at +1.6 EV.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 7
+     },
+     {
+      "temp": 5600,
+      "intensity": 7
+     },
+     {
+      "temp": 5600,
+      "intensity": 5
+     }
+    ],
+    "product": "watch",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#f4f2ee",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "watch",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.4,
+       1.9,
+       2.4
+      ],
+      "intensity": 7,
+      "temp": 5600,
+      "size": 2.8,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.4,
+       1.9,
+       2.4
+      ],
+      "intensity": 7,
+      "temp": 5600,
+      "size": 2.8,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       2.6,
+       -2.4
+      ],
+      "intensity": 5,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     }
+    },
+    "preset": "highkey",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "focal": 50,
+      "aperture": 4,
+      "dist": 4.569,
+      "ty": 0.518,
+      "h": 0.794
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 1.6
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "exposure": "burnt"
+   }
+  },
+  {
+   "name": "holdout-watch-small",
+   "set": "holdout",
+   "mood": "noir",
+   "note": "The watch from 9 m at 35 mm.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 9
+     },
+     {
+      "temp": 5600,
+      "intensity": 6
+     },
+     {
+      "temp": 6500,
+      "intensity": 4
+     }
+    ],
+    "product": "watch",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#e9e6e0",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "watch",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       0,
+       2.4,
+       2.5
+      ],
+      "intensity": 9,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       0,
+       0.35,
+       2.5
+      ],
+      "intensity": 6,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       2.2,
+       1.6,
+       -2.4
+      ],
+      "intensity": 4,
+      "temp": 6500,
+      "size": 1.2,
+      "shape": "strip",
+      "on": true
+     }
+    },
+    "preset": "clamshell",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 0,
+      "focal": 35,
+      "aperture": 5.6,
+      "dist": 9,
+      "ty": 0.518,
+      "h": 0.597
+     },
+     "shot": null,
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "composition": "small"
+   }
+  },
+  {
+   "name": "holdout-ring-cool",
+   "set": "holdout",
+   "mood": "noir",
+   "note": "The ring, Butterfly at 9000 K.",
+   "hasLabel": false,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 2,
+    "lights": [
+     {
+      "temp": 9000,
+      "intensity": 11
+     },
+     {
+      "temp": 9000,
+      "intensity": 4
+     }
+    ],
+    "product": "ring",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#d8d4cc",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "ring",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       0,
+       2.9,
+       2.6
+      ],
+      "intensity": 11,
+      "temp": 9000,
+      "size": 2.2,
+      "shape": "octa",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       0,
+       0.5,
+       2.8
+      ],
+      "intensity": 4,
+      "temp": 9000,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 0,
+      "temp": 9000,
+      "size": 1.4,
+      "shape": "strip",
+      "on": false
+     }
+    },
+    "preset": null,
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "focal": 50,
+      "aperture": 4,
+      "dist": 1.675,
+      "ty": 0.252,
+      "h": 0.353
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "warmth": "cool",
+    "label": "none"
+   }
+  },
+  {
+   "name": "holdout-bottle-rimlit",
+   "set": "holdout",
+   "mood": "noir",
+   "note": "Rim-lit, hero shot.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 3,
+    "lights": [
+     {
+      "temp": 6800,
+      "intensity": 18
+     },
+     {
+      "temp": 4200,
+      "intensity": 18
+     },
+     {
+      "temp": 5600,
+      "intensity": 1.2
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "noir",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#17171b",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       -2.3,
+       1.5,
+       -2.2
+      ],
+      "intensity": 18,
+      "temp": 6800,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       2.3,
+       1.5,
+       -2.2
+      ],
+      "intensity": 18,
+      "temp": 4200,
+      "size": 1.4,
+      "shape": "strip",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       0,
+       1.4,
+       3
+      ],
+      "intensity": 1.2,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     }
+    },
+    "preset": "rimlit",
+    "set": {
+     "props": false,
+     "cards": true
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 24,
+      "h": 1.2,
+      "dist": 5.8,
+      "focal": 50,
+      "aperture": 4,
+      "ty": 0.85
+     },
+     "shot": "hero",
+     "aspect": "4:5",
+     "ev": 0
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "edgeLight": "both",
+    "background": "dark"
+   }
+  },
+  {
+   "name": "holdout-bottle-low-dark",
+   "set": "holdout",
+   "mood": "daylight",
+   "note": "Daylight, Butterfly, low hero at -2 EV: the bright room keeps it looking normally exposed.",
+   "hasLabel": true,
+   "w": 410,
+   "h": 512,
+   "facts": {
+    "lightsOn": 2,
+    "lights": [
+     {
+      "temp": 5600,
+      "intensity": 11
+     },
+     {
+      "temp": 5600,
+      "intensity": 4
+     }
+    ],
+    "product": "bottle",
+    "aspect": "4:5"
+   },
+   "doc": {
+    "v": 4,
+    "mood": "daylight",
+    "identity": {
+     "flag": {
+      "country": "GH",
+      "visible": true
+     }
+    },
+    "backdrop": {
+     "color": "#d8d4cc",
+     "kind": "cyc"
+    },
+    "subject": {
+     "id": "bottle",
+     "bottle": {
+      "heightCm": 11.425,
+      "shoulder": 0.5,
+      "tint": "#cfe8e4",
+      "liquid": "#8a3b0c"
+     },
+     "watch": {
+      "metal": "steel",
+      "dial": "#16324a",
+      "strap": "#3b2a20"
+     },
+     "ring": {
+      "metal": "gold",
+      "gem": "diamond"
+     },
+     "import": null,
+     "picture": null,
+     "spin": false
+    },
+    "lights": {
+     "key": {
+      "pos": [
+       0,
+       2.9,
+       2.6
+      ],
+      "intensity": 11,
+      "temp": 5600,
+      "size": 2.2,
+      "shape": "octa",
+      "on": true
+     },
+     "fill": {
+      "pos": [
+       0,
+       0.5,
+       2.8
+      ],
+      "intensity": 4,
+      "temp": 5600,
+      "size": 2.4,
+      "shape": "rect",
+      "on": true
+     },
+     "rim": {
+      "pos": [
+       1.8,
+       2,
+       -2.4
+      ],
+      "intensity": 0,
+      "temp": 6500,
+      "size": 1.4,
+      "shape": "strip",
+      "on": false
+     }
+    },
+    "preset": "butterfly",
+    "set": {
+     "props": false,
+     "cards": false
+    },
+    "camera": {
+     "mode": "camera",
+     "view": "wide",
+     "pose": {
+      "az": 14,
+      "h": 0.28,
+      "dist": 3.8,
+      "focal": 35,
+      "aperture": 4,
+      "ty": 1.05
+     },
+     "shot": "low",
+     "aspect": "4:5",
+     "ev": -2
+    },
+    "quality": "medium"
+   },
+   "expected": {
+    "exposure": "good"
+   }
+  }
+ ]
+}

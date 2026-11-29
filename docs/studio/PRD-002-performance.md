@@ -355,6 +355,16 @@ Medium, vsync, all four harness scenes, the watch on the turntable. p50 was 16.7
 
 Low and High tiers' frame rates; any other machine; a production build; the bottle on a machine with nothing else running at all (this one had other sessions and system services coming and going). Cap-off numbers after the first 20 s of a browser session are unreliable on this machine and were not used.
 
+## Phase 6 results (measured 2026-11-29)
+
+Evidence: `perf/phase6-2026-11-29-apple-m3/`.
+
+- **Per frame: nothing added.** The analyser, ID pass and Journal run only when the player captures for review or saves. Alternating the previous commit and Phase 6 in one session (`ab/`), draw calls, triangles and GPU memory were **identical** in Walk, Set and Shoot in both moods (Walk 155 / 53,945 / 136.08 MB; Set 152 / 52,135 / 137.08 MB; Shoot 102 / 59,442 / 235.22 MB at Medium).
+- **Frame times: not measured meaningfully.** The machine's load ran from 3.5 to 70 during the runs and the pairs flipped direction. In the one quiet pair (Noir) Walk and Set were 60 fps on both sides (p99 17.6 ms before, 18.4–18.5 ms after). This is a placeholder until a quiet re-run (RULES 33).
+- **Per capture:** click to review 0.3–0.6 s on the M3 (fresh frame, crop, 512 px copy, ID pass, analysis). GPU memory after three reviews is unchanged (190.8 MB, 44 textures, 18 renderbuffers): the ID pass frees its target and materials.
+- **Idle:** 0 frames per second, including after each tier switch with the canvas idle (`tier-switch-idle.json`), and after a review.
+- **A pre-existing bug fixed:** some prop changes never redrew the idle canvas (ADR-009 "Correction (Phase 6)"). The fix asks for no extra frames when nothing changes.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.

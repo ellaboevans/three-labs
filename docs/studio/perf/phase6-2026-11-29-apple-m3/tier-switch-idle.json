@@ -1,0 +1,68 @@
+{
+ "rows": [
+  {
+   "step": "camera-view",
+   "memoryMB": 190.8,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.1,
+   "black": false
+  },
+  {
+   "step": "low",
+   "memoryMB": 151.89,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.0866,
+   "black": false
+  },
+  {
+   "step": "medium",
+   "memoryMB": 190.8,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.1,
+   "black": false
+  },
+  {
+   "step": "high",
+   "memoryMB": 390.43,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.1018,
+   "black": false
+  },
+  {
+   "step": "medium-again",
+   "memoryMB": 215.97,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.0999,
+   "black": false
+  },
+  {
+   "step": "studio-view",
+   "memoryMB": 171.72,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.0527,
+   "black": false
+  },
+  {
+   "step": "camera-view-again",
+   "memoryMB": 215.97,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.1,
+   "black": false
+  },
+  {
+   "step": "watch",
+   "memoryMB": 189.39,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.0467,
+   "black": false
+  },
+  {
+   "step": "bottle",
+   "memoryMB": 191.45,
+   "framesDrawnIn2sIdle": 0,
+   "pictureMeanLuminance": 0.1003,
+   "black": false
+  }
+ ],
+ "consoleErrors": []
+}

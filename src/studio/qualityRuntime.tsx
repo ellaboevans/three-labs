@@ -198,7 +198,12 @@ export function QualityDirector({ setting, context }: { setting: QualitySetting;
         setDpr(rung.dpr);
         applyToRenderer(get().gl, rung);
       }
-      if (c.calibrating) invalidate();
+      // Keep frames coming while calibrating, but ask after this frame, not during it. Asked from inside
+      // r3f's after-frame step, invalidate() set r3f's pending-frame count to 1 just after the loop had
+      // decided to stop; r3f then skipped every later change (it only asks for a frame when that count
+      // is 0), so after a page settled, a lighting change did not redraw until something else moved
+      // (found in Phase 6, present since Phase 1; RULES 23).
+      if (c.calibrating) queueMicrotask(() => invalidate());
       if (c.calibrating !== state.calibrating) set({ calibrating: c.calibrating });
     });
     return () => {
