@@ -24,3 +24,23 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* the dock's cards (components/Dock.tsx, StudioScene): a short rise as they open; none for those who ask for less motion */
+@keyframes flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.flyout-in {
+  animation: flyout-in 0.14s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flyout-in {
+    animation: none;
+  }
+}

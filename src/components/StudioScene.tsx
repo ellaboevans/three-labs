@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
@@ -83,6 +83,7 @@ import { advance, finished, startTutorial, type TutorialState } from "@/studio/p
 import { addToJournal, deleteFromJournal, exportName, listJournal, productKeys, scoreFromReview, type JournalEntry, type JournalScore } from "@/studio/play/journal";
 import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
+import { Dock, DOCK_ITEMS, DOCK_LABEL, type DockCat } from "./Dock";
 import { Photographer, type MoveDir } from "@/studio/crew/director";
 import { probeRender, type LiveGl } from "@/studio/render/probe";
 import { PreviewRender } from "@/studio/workstation/PreviewRender";
@@ -431,6 +432,9 @@ function Stage({
 /* ------------------------------------------------------------------ */
 /* UI                                                                  */
 /* ------------------------------------------------------------------ */
+/** The width of a dock card, in pixels. */
+const FLYOUT_W = 352;
+
 const pill = (active: boolean) =>
   `rounded-lg px-2.5 py-1.5 text-xs transition ${
     active ? "bg-white text-black" : "text-white/65 hover:bg-white/10"
@@ -830,21 +834,48 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The control panel folds away to give the whole window to the scene. Ephemeral UI state.
-  const [panelOpen, setPanelOpen] = useState(true);
-  const hideBtn = useRef<HTMLButtonElement>(null);
-  const showBtn = useRef<HTMLButtonElement>(null);
-  const panelToggled = useRef(false);
-  const togglePanel = (open: boolean) => {
-    panelToggled.current = true;
-    setPanelOpen(open);
+  // The dock: which category's card is open (none when shut), and where the card stands. Ephemeral UI state, not saved.
+  const [cat, setCat] = useState<DockCat | null>(null);
+  const [flyoutLeft, setFlyoutLeft] = useState(16);
+  const dockButtons = useRef<Partial<Record<DockCat, HTMLButtonElement | null>>>({});
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const toggleCat = (id: DockCat, button: HTMLButtonElement) => {
+    if (cat === id) {
+      setCat(null);
+      return;
+    }
+    // the card stands over the icon that opened it, kept inside the window
+    const r = button.getBoundingClientRect();
+    setFlyoutLeft(Math.max(16, Math.min(window.innerWidth - FLYOUT_W - 16, r.left + r.width / 2 - FLYOUT_W / 2)));
+    setCat(id);
   };
-  // Keep keyboard focus on the button that brings the panel back, and vice versa,
-  // so focus never lands inside a hidden panel. Not on first load.
+  // Escape or a click anywhere outside the card and the dock shuts the card (and Escape puts focus back on its icon)
   useEffect(() => {
-    if (!panelToggled.current) return;
-    (panelOpen ? hideBtn : showBtn).current?.focus();
-  }, [panelOpen]);
+    if (cat === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setCat(null);
+      dockButtons.current[cat]?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (flyoutRef.current?.contains(t) || dockRef.current?.contains(t)) return;
+      setCat(null);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown, true);
+    };
+  }, [cat]);
+  // Choosing a tool shuts the card; adjusting does not (sliders, switches, and the groups marked data-keep-open stay).
+  const onFlyoutClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const b = (e.target as HTMLElement).closest("button");
+    if (!b || b.disabled || b.closest("[data-keep-open]")) return;
+    window.setTimeout(() => setCat(null), 140);
+  };
 
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -931,6 +962,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const { focal, aperture } = pose;
   const { ev, aspect, shot } = doc.camera;
   const camMode = doc.camera.mode === "camera";
+  // Walk is for Studio view: in Camera view a card that was open on it is simply not there
+  const openCat: DockCat | null = cat && DOCK_ITEMS.some((i) => i.id === cat && (!i.only || (i.only === "camera") === camMode)) ? cat : null;
   const preset = doc.preset;
 
   // viewfinder frame, in CSS px
@@ -1310,54 +1343,67 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         className="pointer-events-none absolute inset-0 bg-white transition-opacity duration-150"
         style={{ opacity: flash ? 0.85 : 0 }}
       />
+      {/* the title: a line of text, not a panel, so the studio stays open and clear */}
+      <div className="pointer-events-none absolute left-5 top-4 max-w-[28rem]">
+        <h1 className="text-base font-medium">Photo Studio</h1>
+        <p className="mt-0.5 text-xs text-white/50">
+          {camMode
+            ? "Looking through the camera. Set the shot, then capture."
+            : `Walk the studio. Drag a softbox on the floor to light the ${product.rung === "import" ? "model" : product.name.toLowerCase()}.`}
+        </p>
+      </div>
 
-      {/* control panel; slides out of view when collapsed, and is inert so it cannot take focus */}
-      <div
-        id="studio-panel"
-        inert={!panelOpen || walking !== null}
-        className={`absolute bottom-4 left-4 top-4 flex w-[19.5rem] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl transition-[translate,opacity] duration-200 ease-out ${
-          panelOpen && walking === null ? "" : "pointer-events-none -translate-x-[calc(100%+1.5rem)] opacity-0"
-        }`}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-base font-medium">Photo Studio</h1>
-            <p className="mt-1 text-xs text-white/50">
-              {camMode
-                ? "Looking through the camera. Set the shot, then capture."
-                : `Walk the studio. Drag a softbox on the floor to light the ${product.rung === "import" ? "model" : product.name.toLowerCase()}.`}
-            </p>
-          </div>
-          <button
-            ref={hideBtn}
-            type="button"
-            onClick={() => togglePanel(false)}
-            aria-controls="studio-panel"
-            aria-expanded={panelOpen}
-            aria-label="Hide controls"
-            title="Hide controls"
-            className="-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
+      {/* a running brief or the tutorial stays in view while the Play card is shut */}
+      {walking === null && (brief || tutorial) && openCat !== "play" && (
+        <div className="absolute left-4 top-16 w-[19.5rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl">
+          <PlayCard
+            brief={brief}
+            tutorial={tutorial}
+            record={brief ? (progress.briefs[brief.id] ?? null) : null}
+            onOpenBriefs={() => setPicker(true)}
+            onOpenJournal={() => void openJournal()}
+            onLeave={leaveBrief}
+          />
         </div>
+      )}
 
-        <PlayCard
-          brief={brief}
-          tutorial={tutorial}
-          record={brief ? (progress.briefs[brief.id] ?? null) : null}
-          onOpenBriefs={() => setPicker(true)}
-          onOpenJournal={() => void openJournal()}
-          onLeave={leaveBrief}
-        />
+      {/* the two file pickers stay mounted when the card shuts, so a chosen file always arrives */}
+          <input
+            ref={pictureInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            className="hidden"
+            aria-label="Make a product from a picture on this device"
+            onChange={(e) => {
+              void onPicture(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+            className="hidden"
+            aria-label="Import a .glb or .gltf model from this device"
+            onChange={(e) => {
+              void onFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
 
-        <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-          <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} flex-1`}>Studio view</button>
-          <button onClick={() => act({ type: "setMode", mode: "camera" })} className={`${pill(camMode)} flex-1`}>Camera view</button>
-        </div>
-
+      {/* the card of the open category: only its tools, shut again when one is chosen (adjusting keeps it open) */}
+      {openCat !== null && walking === null && (
+        <div
+          id="studio-flyout"
+          ref={flyoutRef}
+          role="region"
+          aria-label={DOCK_LABEL[openCat]}
+          onClick={onFlyoutClick}
+          style={{ left: flyoutLeft, width: FLYOUT_W }}
+          className="flyout-in absolute bottom-[5.5rem] z-10 flex max-h-[min(72vh,38rem)] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/60 p-4 shadow-2xl backdrop-blur-xl"
+        >
+          {openCat === "product" && (
+            <>
         <section className="space-y-2" aria-label="Product">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Product</h2>
           <div className="flex flex-wrap gap-1">
@@ -1393,33 +1439,12 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               {importing.busy ? "Checking…" : "Import 3D model…"}
             </button>
           </div>
-          <input
-            ref={pictureInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-            className="hidden"
-            aria-label="Make a product from a picture on this device"
-            onChange={(e) => {
-              void onPicture(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
-            className="hidden"
-            aria-label="Import a .glb or .gltf model from this device"
-            onChange={(e) => {
-              void onFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
           <p className="text-[11px] leading-snug text-white/50">
             <span className="mr-1.5 rounded border border-white/25 px-1 py-px text-[10px] uppercase tracking-wider text-white/75">{RUNG_INFO[product.rung].label}</span>
             {RUNG_INFO[product.rung].limits} Real height: {product.heightCm.toFixed(1)} cm.
           </p>
 
+          <div data-keep-open className="space-y-2">
           {subject.id === "bottle" && (
             <div className="space-y-2">
               <Slider label="Height" value={subject.bottle.heightCm} min={10.5} max={15} step={0.1} onChange={(v) => act({ type: "setBottle", patch: { heightCm: v } })} fmt={(v) => `${v.toFixed(1)} cm`} />
@@ -1485,6 +1510,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               </div>
             </div>
           )}
+          </div>
           {subject.id === "picture" && pictureEntryNow?.status === "missing" && (
             <div role="alert" className="space-y-1.5 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
               <p>
@@ -1539,7 +1565,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             Pictures and models you bring stay on this device. Drop a PNG (best with a transparent background), JPEG, WebP, .glb or .gltf anywhere on the studio.
           </p>
         </section>
-
+            </>
+          )}
+          {openCat === "lighting" && (
+            <>
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Lighting setup</h2>
           <div className="flex flex-wrap gap-1">
@@ -1553,8 +1582,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             {preset ? PRESETS[preset].blurb : "Custom setup."}
           </p>
         </section>
-
-        <section className="space-y-3">
+        <section data-keep-open className="space-y-3">
           <div className="flex gap-1 rounded-xl bg-white/5 p-1">
             {LIGHT_IDS.map((id) => (
               <button
@@ -1583,7 +1611,6 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           <Slider label="Softbox size" value={L.size} min={0.6} max={3.2} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { size: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
           <Slider label="Height" value={L.pos[1]} min={0.4} max={3.6} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { y: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
         </section>
-
         <section className="space-y-2" aria-label="Photographer">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Photographer</h2>
           <p className="text-[11px] leading-snug text-white/45">
@@ -1614,7 +1641,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <input type="checkbox" checked={reduceMotion} onChange={(e) => chooseReduceMotion(e.target.checked)} className="accent-white" />
           </label>
         </section>
-
+            </>
+          )}
+          {openCat === "set" && (
+            <>
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Set</h2>
           <div className="flex flex-wrap gap-1.5">
@@ -1641,29 +1671,11 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </label>
           </div>
         </section>
-
-        {!camMode ? (
-          <section className="space-y-2">
-            <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Walk the studio</h2>
-            <div className="flex flex-wrap gap-1">
-              {VIEWS.map((v) => (
-                <button key={v.key} onClick={() => act({ type: "setView", view: v.key })} className={`${pill(!tour && doc.camera.view === v.key)} border border-white/10`}>
-                  {v.label}
-                </button>
-              ))}
-              <button onClick={() => setTour((t) => !t)} className={`${pill(tour)} border border-white/10`}>
-                {tour ? "Stop tour" : "Auto tour"}
-              </button>
-            </div>
-            <button type="button" onClick={startWalk} className={`${pill(false)} w-full border border-white/20 bg-white/[0.06]`}>
-              Walk in first person
-            </button>
-            <p className="text-[11px] leading-snug text-white/40">
-              Drag to orbit, right-drag to pan, scroll to move in. Rise above the ceiling for a plan view. Or walk the room at eye height:
-              W A S D or the arrow keys, the mouse to look, Shift to hurry, Esc to stop.
-            </p>
-          </section>
-        ) : (
+            </>
+          )}
+          {openCat === "camera" && (
+            <>
+              {camMode && (
           <section className="space-y-3">
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Shots</h2>
             <div className="flex flex-wrap gap-1">
@@ -1684,8 +1696,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               <input type="checkbox" checked={sweep} onChange={(e) => toggleSweep(e.target.checked)} className="accent-white" />
             </label>
           </section>
-        )}
-
+              )}
         <section className="space-y-3">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Exposure and lens</h2>
           <Slider label="Exposure" value={ev} min={-2} max={2} step={0.1} onChange={(v) => act({ type: "setExposure", ev: v })} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)} EV`} />
@@ -1721,8 +1732,43 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </p>
           )}
         </section>
-
-        <section className="mt-auto space-y-2 border-t border-white/10 pt-3" aria-label="Share">
+            </>
+          )}
+          {openCat === "walk" && !camMode && (
+          <section className="space-y-2">
+            <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Walk the studio</h2>
+            <div className="flex flex-wrap gap-1">
+              {VIEWS.map((v) => (
+                <button key={v.key} onClick={() => act({ type: "setView", view: v.key })} className={`${pill(!tour && doc.camera.view === v.key)} border border-white/10`}>
+                  {v.label}
+                </button>
+              ))}
+              <button onClick={() => setTour((t) => !t)} className={`${pill(tour)} border border-white/10`}>
+                {tour ? "Stop tour" : "Auto tour"}
+              </button>
+            </div>
+            <button type="button" onClick={startWalk} className={`${pill(false)} w-full border border-white/20 bg-white/[0.06]`}>
+              Walk in first person
+            </button>
+            <p className="text-[11px] leading-snug text-white/40">
+              Drag to orbit, right-drag to pan, scroll to move in. Rise above the ceiling for a plan view. Or walk the room at eye height:
+              W A S D or the arrow keys, the mouse to look, Shift to hurry, Esc to stop.
+            </p>
+          </section>
+          )}
+          {openCat === "play" && (
+            <PlayCard
+              brief={brief}
+              tutorial={tutorial}
+              record={brief ? (progress.briefs[brief.id] ?? null) : null}
+              onOpenBriefs={() => setPicker(true)}
+              onOpenJournal={() => void openJournal()}
+              onLeave={leaveBrief}
+            />
+          )}
+          {openCat === "share" && (
+            <>
+        <section data-keep-open className="space-y-2" aria-label="Share">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Share</h2>
             <button type="button" onClick={() => void makeShareLink()} className={`${pill(false)} border border-white/10`}>
@@ -1763,8 +1809,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </div>
           )}
         </section>
-
-        <section className="space-y-2 border-t border-white/10 pt-3">
+        <section data-keep-open className="space-y-2 border-t border-white/10 pt-3">
           <div className="flex items-center gap-1">
             <button type="button" onClick={undo} disabled={!canUndo} title="Undo (⌘Z / Ctrl+Z)" className={`${pill(false)} border border-white/10 disabled:opacity-30`}>
               Undo
@@ -1806,7 +1851,6 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </div>
           )}
         </section>
-
         <p className="border-t border-white/10 pt-3 text-[11px] leading-snug text-white/30">
           {subject.id === "bottle"
             ? "Procedural bottle and set. The brand on the label is made up."
@@ -1817,17 +1861,29 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             {" "}On the back wall, left of the cyc: {GHANA_FLAG_DESCRIPTION}. On the right wall: {US_FLAG_DESCRIPTION}.
           </span>
         </p>
-      </div>
+            </>
+          )}
+        </div>
+      )}
 
-      {camMode && (
-        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
-          {/* why a Render cannot be made here, when it cannot: said plainly, not hidden */}
-          {renderAvail && !renderAvail.ok ? (
+      {/* the dock: the categories, the view switch, and in Camera view the capture buttons */}
+      {walking === null && (
+        <div className={`absolute bottom-5 flex w-max flex-col items-center gap-2 ${camMode ? "left-[4.5rem] max-w-[calc(100vw-4.5rem-15.5rem)]" : "left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2"}`}>
+          {camMode && renderAvail && !renderAvail.ok ? (
             <p id="render-unavailable" role="note" className="max-w-[34rem] rounded-xl bg-black/65 px-3 py-1.5 text-center text-[11px] leading-snug text-amber-100/90 backdrop-blur">
               {renderAvail.reason}
             </p>
           ) : null}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <div ref={dockRef}>
+              <Dock cat={openCat} camMode={camMode} onToggle={toggleCat} itemRef={(id, el) => { dockButtons.current[id] = el; }} playActive={!!(brief || tutorial)}>
+                <div className="flex gap-1 rounded-xl bg-white/5 p-1">
+                  <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} px-3`}>Studio</button>
+                  <button onClick={() => act({ type: "setMode", mode: "camera" })} className={`${pill(camMode)} px-3`}>Camera</button>
+                </div>
+              </Dock>
+            </div>
+          {camMode && (<>
           {brief ? (
             // a brief: the capture is reviewed (the review can download it or keep it in the Journal)
             <button
@@ -1867,6 +1923,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           >
             Render…
           </button>
+          </>)}
           </div>
         </div>
       )}
@@ -1936,21 +1993,6 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         />
       )}
 
-      {!panelOpen && walking === null && (
-        <button
-          ref={showBtn}
-          type="button"
-          onClick={() => togglePanel(true)}
-          aria-controls="studio-panel"
-          aria-expanded={panelOpen}
-          className="absolute left-4 top-4 flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/45 py-2 pl-2.5 pr-3 text-xs text-white/80 backdrop-blur-xl transition hover:bg-black/60 hover:text-white"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Show controls
-        </button>
-      )}
 
       {st.shareNotice && (
         <div
