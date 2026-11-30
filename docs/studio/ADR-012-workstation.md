@@ -1,0 +1,30 @@
+# ADR-012 — The tether workstation, its cables and the exit door
+
+Status: **Accepted** by the owner on 2026-11-30 (built in Phase 9, 2026-11-29 and 2026-11-30).
+
+## Context
+
+The tether desk, the exit door and the cables were mock-ups: a slab with four rods, a box for a laptop, a stool, plain brown blocks for apple boxes, an orange cable that started in the air and fell through the desk, light cables that began beside the stand and ended on top of a box, and a blank glowing green rectangle over the door. The owner asked for all of it to look real: real equipment in real sizes, every cable plugged into something, an exit sign that can be read, and (second message) the monitor, chair and laptop modelled as closely as possible on three pictures, brand names and logos included, with a privacy and credits note on the entry screen.
+
+## Decisions
+
+1. **One layout file in real metres** (`workstation/layout.ts`): desk-local frame, every size, every port, and the solids a cable must never pass through. The parts are drawn from it; nothing is positioned twice.
+2. **Cables are routes with two declared ends** (`workstation/cables.ts`), not drawn by eye. A route is control points; the cable is a smooth curve through them; the drawing is a tube with a plug at each end. A test walks every route and checks that both ends are on the port they are meant for (within 1.5 mm), that no point is below the floor, and that no point is inside a solid (a point within 7 cm of an end may touch the thing that end is plugged into). It runs for the desk's cables, for each light's cable in the default setup and every preset, and for the tether in every shot.
+3. **The cables, and where they go.** Monitor mains: down through the desk's grommet into a power strip lying in a cable basket under the desk. Monitor USB-C: along the back of the desk, round to the laptop's left side. The strip's cord: out of the strip, down behind the frame, round the foot runner, into a floor outlet box. Each distribution box: a feeder from a floor outlet box behind it. Each light: from an inlet on the back of the monolight, down the stand's column between two legs (never the gap in front), along the floor, into a socket on its side's distribution box. The tether: the laptop's second Thunderbolt port, over the desk's end, along the floor with gaffer-tape tabs every 0.9 m, in between two tripod legs, up to the camera's side port; longer than a plain 4.57 m cable it has an in-line active extender (a small box, labelled). The keyboard, mouse and hotkey puck are wireless.
+4. **The stand's geometry is one function** (`standGeo.ts`), used by the softbox to draw itself and by the cables to start at its inlet. The inlet is on the top of the monolight's back face.
+5. **Equipment is modelled on real products, brands included** (the owner's decision, 2026-11-30; RULES 10 amended). A BenQ PhotoVue monitor with its shading hood (curved side walls, a round cut-out in the neck with a ring of blue light, a leatherette disc, six chin buttons, the wordmark on the chin and on the hood) and its hotkey puck; a 14-inch MacBook Pro in Space Black (full-height keyboard with legends, Touch ID key, speaker grilles, large trackpad, notch, logo on the lid) and a Magic Keyboard; a TetherPro-style orange cable with an in-line extender label; apple boxes with the maker's name stencilled. The task chair has no maker's mark in the reference and none is drawn. Conditions: all names and marks live in `workstation/brands.ts` (a test fails if any other source file names them); marks are hand-drawn from pictures, never copied files, so they are close and not exact; and the entry screen has a **Privacy and credits** link opening a dialog that says the models are unofficial, not made, approved or endorsed by those companies, and what stays on the device.
+6. **The exit sign** is white on safety green (`#007a3d`, a luminance ratio of about 7:1; ISO 7010 gives 5:1 to 15:1), with a running figure of our own drawing and "EXIT" in capitals 152.4 mm tall (6 in) with a stroke of at least 19 mm (3/4 in), on a 0.60 × 0.24 m face. These figures are from secondary sources (NFPA 101 and OSHA 29 CFR 1910.37; ISO 7010) and have **not been checked against the standards or against Ghana's own rule**. The door has a push bar, hinges, a vision panel, a kick plate and a tactile plate with braille (an unchecked imitation of a tactile sign, not claimed to meet ICC/ANSI A117.1).
+7. **Static and checked like the rest of the room.** Everything fixed is under the dressing's `StaticBatch` (merged by material) and casts into the lightmap, so the lightmaps were re-baked in both moods (RULES 25a); collision proxies follow (RULES 25c).
+
+## Consequences
+
+- Counters at Medium (Walk / Set / Shoot, bottle): draw calls 155 / 142 / 98 → 163 / 155 / 104; triangles 56,159 / 50,779 / 56,370 → 79,203 / 73,885 / 93,914. All inside the Medium budget (200 calls, 400k triangles). With the station in view the textures are 12 more (40 → 52), +12.3 MB; out of view they are never uploaded.
+- A cable inside a stand's own proxy, or a tether hanging past the desk's end, needed the proxies widened (desk 0.97 m half-length, chair 0.4 m).
+- The routes assume the rig as drawn. A cable between a light and its box is checked against the stand, the head, the desk and the boxes, not against every other stand a user may drag across its path.
+- Real names in the code base are a legal and taste decision that is the owner's: this is a personal, non-commercial learning project, and nothing here is a manufacturer's file. Removing every name and mark is one edit in `brands.ts` plus the entry note.
+
+## What is not established
+
+- The marks are approximations drawn by eye (the wordmark is set in a rounded system font with a hand-drawn Q tail; the lid logo is a hand-drawn silhouette). They are not the makers' artwork.
+- The Matthews lettering on the apple boxes is a choice made for realism: the real boxes' markings were not checked.
+- The monitor's hood profile and the chair's loop arms are read off one picture each, so their depth and thickness are estimates.

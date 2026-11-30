@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { type ThreeEvent } from "@react-three/fiber";
-import { DoubleSide, Object3D, Plane, Quaternion, Vector3 } from "three";
+import { DoubleSide, Plane, Quaternion, Vector3 } from "three";
 import {
   backRing,
   buildBody,
@@ -12,8 +12,9 @@ import {
   diffuserTexture,
   ring,
 } from "./softboxGeo";
-import { KEEP_OUT, kelvinToColor, panelDims, SUBJECT_Y, type LightCfg, type Vec3 } from "./lights";
+import { KEEP_OUT, kelvinToColor, panelDims, type LightCfg, type Vec3 } from "./lights";
 import { useAblations } from "./perf/bridge";
+import { standGeo } from "./standGeo";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const _plane = new Plane(new Vector3(0, 1, 0), 0);
@@ -66,14 +67,10 @@ export function SoftBox({
   // Dev perf harness only: stops the key spot casting. Always false otherwise.
   const noShadows = useAblations().shadows;
 
-  // Orientation: the box always faces the subject.
-  const { quaternion, fwd } = useMemo(() => {
-    const o = new Object3D();
-    o.position.set(x, y, z);
-    o.lookAt(0, SUBJECT_Y, 0); // a plain Object3D aims +Z at the target
-    const f = new Vector3(0 - x, SUBJECT_Y - y, 0 - z).normalize();
-    return { quaternion: o.quaternion.clone(), fwd: f };
-  }, [x, y, z]);
+  // Orientation and stand: the box always faces the subject. One function (standGeo.ts) works it out,
+  // so the cables start where this light's inlet is.
+  const sg = useMemo(() => standGeo(cfg.pos, cfg.shape, cfg.size), [cfg.pos, cfg.shape, cfg.size]);
+  const { quaternion } = sg;
 
   const geo = useMemo(
     () => ({
@@ -94,19 +91,7 @@ export function SoftBox({
   );
 
   // Where the monolight sits (behind the speed ring) and the stand that carries it.
-  const stand = useMemo(() => {
-    const M = new Vector3(x, y, z).addScaledVector(fwd, -(depth + 0.22));
-    const topY = Math.max(0.9, M.y - 0.34);
-    const rear = new Vector3(-fwd.x, 0, -fwd.z);
-    if (rear.lengthSq() < 1e-6) rear.set(0, 0, -1);
-    rear.normalize();
-    const a0 = Math.atan2(rear.z, rear.x);
-    const legs = [0, 1, 2].map((k) => {
-      const a = a0 + (k * 2 * Math.PI) / 3;
-      return [M.x + Math.cos(a) * 0.66, 0.02, M.z + Math.sin(a) * 0.66] as Vec3;
-    });
-    return { M: M.toArray() as Vec3, topY, legs, a0, hub: [M.x, 0.5, M.z] as Vec3 };
-  }, [x, y, z, fwd, depth]);
+  const stand = sg;
 
   const down = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();

@@ -1,19 +1,16 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import {
   CanvasTexture,
-  CatmullRomCurve3,
   Color,
   DoubleSide,
   Group,
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
-  TubeGeometry,
-  Vector3,
 } from "three";
 import { mulberry32 } from "@/dataviz/rng";
 import { Rod } from "./softbox";
@@ -22,6 +19,9 @@ import { ROOM, TETHER } from "./shots";
 import { GhanaFlag, UsFlag } from "./flag";
 import { useBaked, useRoom, withChart } from "./roomLight";
 import { StaticBatch } from "./batch";
+import { SideDoor } from "./workstation/door";
+import { FloorOutlet, Workstation } from "./workstation/parts";
+import { cableGeometry, distroFloorBox, DISTRO_SOCKET_DX, fixedCables, lightCable, type Cable } from "./workstation/cables";
 import { STUDIO_SIGN } from "./identity";
 import {
   C_STANDS,
@@ -352,14 +352,9 @@ export function Room() {
         <B p={[2.3, 0, 0.04]} s={[0.12, 4.2, 0.1]} c="#2a2c30" m={0.5} r={0.5} />
         <B p={[0, -1.9, 0.08]} s={[0.5, 0.08, 0.05]} c="#d6d6d6" m={0.8} r={0.3} />
       </group>
-      {/* a side door with a lit exit sign */}
+      {/* a steel side door with a push bar, and an exit sign that can be read (PHASES "Phase 9") */}
       <group position={[ROOM.x1 - 0.04, 1.1, 10.8]} rotation={[0, -Math.PI / 2, 0]}>
-        <B p={[0, 0, 0]} s={[1.05, 2.2, 0.05]} c="#3b2a28" r={0.6} m={0.3} />
-        <B p={[0, 1.15, 0.01]} s={[1.25, 0.1, 0.1]} c="#1a1a1c" />
-        <mesh position={[0, 1.55, 0.05]}>
-          <boxGeometry args={[0.45, 0.17, 0.05]} />
-          <meshBasicMaterial color={new Color(0.2, 1.7, 0.5)} toneMapped />
-        </mesh>
+        <SideDoor />
       </group>
 
       {/* Sign on the back wall. The name is longer than the old one, so the letters are smaller
@@ -541,22 +536,6 @@ function PaperRolls() {
   );
 }
 
-function Laptop({ screen }: { screen: CanvasTexture }) {
-  return (
-    <group>
-      <B p={[0, 0.008, 0]} s={[0.34, 0.016, 0.23]} c="#b9bcc2" m={0.9} r={0.35} />
-      <B p={[0, 0.0175, 0.03]} s={[0.3, 0.002, 0.1]} c="#2b2c30" r={0.7} />
-      <group position={[0, 0.016, -0.115]} rotation={[-0.32, 0, 0]}>
-        <B p={[0, 0.108, 0]} s={[0.34, 0.216, 0.008]} c="#b9bcc2" m={0.9} r={0.35} />
-        <mesh position={[0, 0.108, 0.0046]}>
-          <planeGeometry args={[0.32, 0.2]} />
-          <meshBasicMaterial map={screen} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
 function TetherStation() {
   const { monitor, lap } = useMemo(() => {
     const m = new CanvasTexture(screenCanvas(3));
@@ -567,41 +546,7 @@ function TetherStation() {
   }, []);
   return (
     <group position={[TETHER[0], 0, TETHER[2]]} rotation={[0, TETHER_YAW, 0]}>
-      {/* desk */}
-      <B p={[0, 0.76, 0]} s={[1.9, 0.04, 0.8]} c="#1a1a1d" r={0.4} m={0.1} />
-      {[-0.9, 0.9].flatMap((x) => [-0.34, 0.34].map((z) => [x, z] as const)).map(([x, z]) => (
-        <Rod key={`${x}${z}`} a={[x, 0, z]} b={[x, 0.74, z]} r={0.022} color="#2b2c30" />
-      ))}
-      {/* 27-inch monitor */}
-      <group position={[0.35, 0.78, -0.18]}>
-        <B p={[0, 0.005, 0]} s={[0.3, 0.01, 0.2]} c="#25262a" m={0.6} r={0.4} />
-        <B p={[0, 0.16, -0.03]} s={[0.05, 0.3, 0.025]} c="#25262a" m={0.6} r={0.4} />
-        <group position={[0, 0.4, 0]}>
-          <B p={[0, 0, 0]} s={[0.64, 0.38, 0.03]} c="#0e0e10" r={0.5} m={0.3} />
-          <mesh position={[0, 0, 0.0165]}>
-            <planeGeometry args={[0.61, 0.35]} />
-            <meshBasicMaterial map={monitor} />
-          </mesh>
-        </group>
-      </group>
-      <group position={[-0.45, 0.78, 0.08]} rotation={[0, 0.18, 0]}>
-        <Laptop screen={lap} />
-      </group>
-      {/* mug and a notebook */}
-      <Cyl p={[-0.1, 0.84, 0.2]} r={0.04} h={0.09} c="#e8e5df" rough={0.3} />
-      <B p={[0.75, 0.785, 0.2]} s={[0.2, 0.012, 0.28]} c="#c0392b" r={0.8} rot={[0, 0.3, 0]} />
-      {/* stool */}
-      <group position={[0, 0, 1.0]}>
-        <Cyl p={[0, 0.62, 0]} r={0.2} h={0.05} c="#222226" rough={0.6} />
-        {[0, 1, 2, 3].map((k) => {
-          const a = (k * Math.PI) / 2 + Math.PI / 4;
-          return <Rod key={k} a={[0, 0.6, 0]} b={[Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22]} r={0.014} color="#8c8f94" metalness={0.9} />;
-        })}
-      </group>
-      {/* apple boxes beside the desk */}
-      <B p={[1.35, 0.1, 0.1]} s={[0.5, 0.2, 0.3]} c="#b88a55" r={0.7} rot={[0, 0.1, 0]} />
-      <B p={[1.4, 0.3, 0.12]} s={[0.5, 0.2, 0.3]} c="#b88a55" r={0.7} rot={[0, -0.08, 0]} />
-      <B p={[1.15, 0.05, 0.62]} s={[0.5, 0.1, 0.3]} c="#a8794a" r={0.7} rot={[0, 0.5, 0]} />
+      <Workstation monitor={monitor} laptop={lap} />
     </group>
   );
 }
@@ -651,43 +596,64 @@ function TapeMarks() {
   );
 }
 
-/** Mains cables from each light stand to a power distribution box. */
+/** One cable: a tube along its route with a plug at each end. */
+function CableMesh({ cable, color }: { cable: Cable; color: string }) {
+  const geo = useMemo(() => cableGeometry(cable), [cable]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshStandardMaterial color={color} roughness={0.6} />
+    </mesh>
+  );
+}
+
+const RUBBER = "#0a0a0b";
+
+/** The cables at the desk and the distribution boxes' feeders: fixed, so they are merged with the rest of the dressing. */
+function FixedCables() {
+  const cables = useMemo(() => fixedCables(), []);
+  return (
+    <group>
+      {cables.map((c) => (
+        <CableMesh key={c.id} cable={c} color={RUBBER} />
+      ))}
+      {(["L", "R"] as const).map((k) => {
+        const f = distroFloorBox(k);
+        return <FloorOutlet key={k} pos={f.at} size={f.size} sockets={[-0.05, 0.05].map((dx) => [f.at[0] + dx, f.size[1] * 0.55, f.at[2] + f.size[2] / 2] as Vec3)} />;
+      })}
+    </group>
+  );
+}
+
+/** Mains from each light's inlet, down its stand and along the floor to its distribution box. They follow the lights. */
 function Cables({ lights }: { lights: Record<LightId, LightCfg> }) {
-  const key = JSON.stringify((Object.values(lights) as LightCfg[]).map((l) => l.pos));
-  const geos = useMemo(
-    () =>
-      (Object.values(lights) as LightCfg[]).map((l, i) => {
-        const [x, , z] = l.pos;
-        const d = Math.hypot(x, z) || 1;
-        const base = new Vector3(x + (x / d) * 0.75, 0.02, z + (z / d) * 0.75);
-        const to = new Vector3(...DISTRO[x < 0 ? "L" : "R"]);
-        const mid = base.clone().lerp(to, 0.5);
-        const side = (i % 2 ? 1 : -1) * 0.35;
-        const pts = [
-          base,
-          base.clone().add(new Vector3((x / d) * 0.25, 0.012, (z / d) * 0.25)),
-          mid.clone().add(new Vector3(side, 0.012, side * 0.4)),
-          to.clone().lerp(mid, 0.25).setY(0.012),
-          to.clone().setY(0.14),
-        ];
-        return new TubeGeometry(new CatmullRomCurve3(pts), 40, 0.011, 6);
-      }),
-    // `key` covers lights' positions
+  const key = JSON.stringify((Object.values(lights) as LightCfg[]).map((l) => [l.pos, l.shape, l.size]));
+  const cables = useMemo(
+    () => {
+      const used = { L: 0, R: 0 };
+      return (Object.values(lights) as LightCfg[]).map((l) => {
+        const side = l.pos[0] < 0 ? "L" : "R";
+        return lightCable(l, used[side]++);
+      });
+    },
+    // `key` covers lights' positions, shapes and sizes
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key],
   );
   return (
     <group>
-      {geos.map((g, i) => (
-        <mesh key={i} geometry={g}>
-          <meshStandardMaterial color="#0a0a0b" roughness={0.6} />
-        </mesh>
+      {cables.map((c) => (
+        <CableMesh key={c.id} cable={c} color={RUBBER} />
       ))}
       {(["L", "R"] as const).map((k) => (
         <group key={k} position={DISTRO[k]}>
           <B p={[0, 0, 0]} s={DISTRO_SIZE} c="#111113" r={0.5} m={0.3} />
           <B p={[0, 0.115, 0]} s={[0.2, 0.03, 0.04]} c="#e07b00" r={0.5} />
           <B p={[0, 0.0, 0.122]} s={[0.3, 0.1, 0.004]} c="#2c2d31" r={0.5} />
+          {DISTRO_SOCKET_DX.map((dx) => (
+            <B key={dx} p={[dx, 0, 0.1245]} s={[0.045, 0.045, 0.003]} c="#050506" r={0.9} />
+          ))}
+          <B p={[(k === "L" ? -1 : 1) * 0.1, 0, -0.1235]} s={[0.045, 0.045, 0.003]} c="#050506" r={0.9} />
         </group>
       ))}
     </group>
@@ -701,6 +667,7 @@ export function SetDressing({ lights }: { lights: Record<LightId, LightCfg> }) {
       <Cables lights={lights} />
       <StaticBatch name="dressing">
       <TapeMarks />
+      <FixedCables />
       <PaperRolls />
       <TetherStation />
       <Lounge />

@@ -39,3 +39,18 @@ Recorded on 2026-11-29, **before any of it was installed**. Versions are exact p
 **What is not established (RULES 38).** The three packages are MIT as published, and that is what was read. Three small pieces of shader code cite Shadertoy pages as their source. Shadertoy's site default for a shader with no stated licence is a non-commercial Creative Commons licence, and those three pages could not be opened, so their own terms are unknown. The library's author distributes them under MIT; whether that is sound for those pieces is **not verified**. This matters only if the studio is ever used commercially (README: "a portfolio piece and an exploration"), and should be read by a person before then.
 
 Not used and not installed: `oidn-webgpu` (the WebGPU tracer's optional denoiser, which also needs downloaded weights) and `@pmndrs/upscaler`. The tracer only accepts them if the caller passes them in.
+
+
+## Phase 9 — the tether workstation (2026-11-29, 2026-11-30)
+
+Nothing is downloaded or added to the repository: every part is built in code, and the pictures below were looked at to model from and are **not** stored or shipped.
+
+| What | Reference looked at | Used for | Licence / status |
+| --- | --- | --- | --- |
+| Photo-editing monitor and shading hood | A manufacturer's product picture (a BenQ PhotoVue pair with hoods), supplied by the owner | The hood's shape, the neck's round cut-out and blue ring, the base and disc, the chin's buttons and mark, the hotkey puck | Picture not stored. Names and marks per RULES 10 as amended: `workstation/brands.ts` only |
+| 14-inch laptop and keyboard | A retail listing's top-down picture of a Space Black 14-inch MacBook Pro, supplied by the owner | The deck's proportions, key layout and legends, speaker grilles, trackpad, notch | Picture not stored. Same |
+| Task chair | A retail listing's picture of a black mesh high-back office chair with a headrest, supplied by the owner | The chair's form: patterned mesh back, headrest, loop arms, chrome five-star base and casters | Picture not stored. No maker's mark drawn |
+| Sizes | BenQ's published specifications for the 27-inch model; Apple's published specifications for the 14-inch MacBook Pro; the standard apple-box sizes (Adorama, B&H, MSE Grip listings) | Real-metre dimensions in `workstation/layout.ts` | Facts, not assets |
+| Exit sign | Secondary sources for NFPA 101 / OSHA letter size and ISO 7010 colour and luminance | The numbers in `workstation/exitSign.ts` | **Not checked against the standards themselves, nor against Ghana's rule** |
+
+Fonts: none loaded. The wordmark and keyboard legends use the browser's own system fonts when drawn.

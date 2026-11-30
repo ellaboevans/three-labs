@@ -157,11 +157,13 @@ function rawStatic(): Proxy[] {
   // The paper rolls on their rack against the back wall (seven rolls 2.7 m tall, leaning a little).
   out.push(boxIn("paperrolls", PAPER_ROLLS_AT, 0, [1.05, 1.39, 0], [1.2, 1.39, 0.3]));
 
-  // The tether station: desk with monitor and laptop, its stool, the apple boxes beside it.
+  // The tether station: desk with monitor and laptop, its task chair, the stack of apple boxes beside it
+  // (PHASES "Phase 9"). The boxes under 10 cm (the quarter box, the floor outlet boxes) are stepped over.
   const T: Vec3 = [TETHER[0], 0, TETHER[2]];
-  out.push(boxIn("tether:desk", T, TETHER_YAW, [0, 0.7, 0], [0.98, 0.7, 0.43]));
-  out.push(boxIn("tether:stool", T, TETHER_YAW, [0, 0.33, 1.0], [0.25, 0.33, 0.25]));
-  out.push(boxIn("tether:appleboxes", T, TETHER_YAW, [1.255, 0.21, 0.405], [0.43, 0.21, 0.49]));
+  // (0.97 reaches the tether cable where it hangs past the desk's end)
+  out.push(boxIn("tether:desk", T, TETHER_YAW, [0, 0.55, 0], [0.97, 0.55, 0.41]));
+  out.push(boxIn("tether:chair", T, TETHER_YAW, [0.05, 0.55, 0.9], [0.37, 0.55, 0.4]));
+  out.push(boxIn("tether:appleboxes", T, TETHER_YAW, [1.55, 0.153, 0.22], [0.28, 0.153, 0.2]));
 
   // The lounge: sofa, coffee table, the plant in its pot.
   out.push(boxIn("lounge:sofa", LOUNGE.pos, LOUNGE.yaw, [0, 0.45, 0.775], [1.22, 0.45, 0.49]));

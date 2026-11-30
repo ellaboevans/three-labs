@@ -1,12 +1,9 @@
 "use client";
 
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import {
   CanvasTexture,
-  CatmullRomCurve3,
   DoubleSide,
-  TubeGeometry,
-  Vector3,
   RepeatWrapping,
   type Texture,
 } from "three";
@@ -14,7 +11,9 @@ import { mulberry32 } from "@/dataviz/rng";
 import { EnvContext } from "./envmap";
 import { Rod } from "./softbox";
 import type { Vec3 } from "./lights";
-import { CYC, ROOM, TETHER, poseToPos, type CamPose } from "./shots";
+import { CYC, ROOM, poseToPos, type CamPose } from "./shots";
+import { boosterGeometry, cableGeometry, tapeGeometry, tetherCable } from "./workstation/cables";
+import { tetherLabelTexture } from "./workstation/textures";
 import { useBaked, withChart } from "./roomLight";
 import { CARDS, SET_PROPS } from "./layout";
 import { makeEndCap, makeSweep } from "./cycGeometry";
@@ -139,14 +138,21 @@ export function CameraModel({ pose }: { pose: CamPose }) {
     const a = (k * 2 * Math.PI) / 3 + Math.PI / 2;
     return [px + Math.cos(a) * 0.6, 0.02, pz + Math.sin(a) * 0.6] as Vec3;
   });
-  const tether = useMemo(() => {
-    const from = new Vector3(TETHER[0] - 0.2, 0.84, TETHER[2] + 0.1);
-    const to = new Vector3(px, Math.min(py, 1.0) - 0.15, pz);
-    const floorA = new Vector3(TETHER[0] - 0.5, 0.01, TETHER[2] + 0.2);
-    const floorB = new Vector3(px + 0.3, 0.012, pz + 0.2);
-    const pts = [from, from.clone().setY(0.4), floorA, floorA.clone().lerp(floorB, 0.5).setY(0.014), floorB, to];
-    return new TubeGeometry(new CatmullRomCurve3(pts), 60, 0.008, 6);
-  }, [px, py, pz]);
+  // The tether runs from the laptop's Thunderbolt port to the camera's side port (workstation/cables.ts):
+  // its route is checked never to float or pass through anything, and it follows the camera.
+  const { tether, tape, booster, boosterAt } = useMemo(() => {
+    const r = tetherCable([px, py, pz], pitch, az);
+    return { tether: cableGeometry(r.cable), tape: tapeGeometry(r.tabs), booster: r.booster ? boosterGeometry(r.booster) : null, boosterAt: r.booster };
+  }, [px, py, pz, pitch, az]);
+  const boosterLabel = useMemo(() => tetherLabelTexture(), []);
+  useEffect(
+    () => () => {
+      tether.dispose();
+      tape?.dispose();
+      booster?.dispose();
+    },
+    [tether, tape, booster],
+  );
 
   return (
     <group>
@@ -174,6 +180,24 @@ export function CameraModel({ pose }: { pose: CamPose }) {
       <mesh geometry={tether}>
         <meshStandardMaterial color="#e8731a" roughness={0.5} />
       </mesh>
+      {tape && (
+        <mesh geometry={tape}>
+          <meshStandardMaterial color="#2b2d31" roughness={0.55} />
+        </mesh>
+      )}
+      {booster && (
+        <mesh geometry={booster}>
+          <meshStandardMaterial color="#1a1b1e" roughness={0.5} metalness={0.3} />
+        </mesh>
+      )}
+      {boosterAt && boosterLabel && (
+        <group position={[boosterAt.at[0], 0.0312, boosterAt.at[2]]} rotation={[0, boosterAt.yaw - Math.PI / 2, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.1, 0.05]} />
+            <meshStandardMaterial map={boosterLabel} roughness={0.7} />
+          </mesh>
+        </group>
+      )}
       {/* body, aimed at the subject */}
       <group position={pos} rotation={[pitch, az, 0, "YXZ"]}>
         <mesh>

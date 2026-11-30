@@ -7,6 +7,7 @@
 import { useEffect, useRef } from "react";
 import { STUDIO_SIGN } from "@/studio/identity";
 import { MOODS, MOOD_SPECS, type Mood } from "@/studio/mood";
+import { PrivacyNote } from "./PrivacyNote";
 
 /** A small drawn sketch of each room: the cyc, the windows down the left, a softbox. No image files. */
 function Sketch({ mood }: { mood: Mood }) {
@@ -129,6 +130,7 @@ export function MoodEntry({
           Your choice is remembered on this device. To change it later, use “Change mood…” in the controls: you come back here and the
           room reloads, with your setup kept. Nothing leaves this device.
         </p>
+        <PrivacyNote />
       </div>
     </main>
   );
