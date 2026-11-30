@@ -120,7 +120,7 @@ Each phase ends with something you can open and judge. Reordered after your answ
 | **5 Walk and share** | First-person walk with collision, shareable setup URL | Walk to the tether desk; open a shared setup. **Built and accepted 2026-11-29** (PHASES "Phase 5") |
 | **6 Play** | Optional briefs, frame-based scoring, gentle progression (PRD-003) | A new player finishes one brief and understands the score. **Built and accepted 2026-11-29** (PHASES "Phase 6"; ADR-010). Gentle progression is local best scores only: no unlocks (RULES 8) |
 | **7 Inhabit** | Photographer character, diegetic actions (PRD-004) | Character moves a light on command and takes a shot. **Built and accepted 2026-11-29** (PHASES "Phase 7"): moves a light on command; taking a shot is not built |
-| **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned**. **8b Render: built and accepted 2026-11-29** (PHASES "Phase 8b"; ADR-011). **9 Studio realism: built at the owner's request, accepted 2026-11-30** (PHASES "Phase 9"; ADR-012). 8a Relief: proposed, not approved |
+| **8 Stretch** | Relief mode (in-browser depth), progressive path-traced "Render" | Each is opt-in and honestly labelled. Server-side 3D generation is **not planned**. **8b Render: built and accepted 2026-11-29** (PHASES "Phase 8b"; ADR-011). **9 Studio realism: built at the owner's request, accepted 2026-11-30** (PHASES "Phase 9"; ADR-012). **8a Relief: built 2026-11-30, awaiting the owner's acceptance** (PHASES "Phase 8a"; ADR-006 "Phase 8a notes") |
 
 Phases 5 and 6 can swap. Phases 0 and 1 cannot be skipped: every later phase adds cost.
 

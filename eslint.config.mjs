@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Evidence kept with the docs (measurement scripts and their output), not source.
     "docs/studio/perf/**",
+    // Relief's runtime, fetched by scripts/fetch-depth-model.mjs (third-party, minified, not committed).
+    "public/studio/depth/**",
   ]),
 ]);
 

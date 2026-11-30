@@ -63,6 +63,7 @@ export function shareable(doc: StudioDoc): Omit<StudioDoc, "quality"> {
               material: s.picture.material,
               thicknessMm: s.picture.thicknessMm,
               wrap: s.picture.wrap,
+              reliefDepth: s.picture.reliefDepth,
             }
           : null,
     },

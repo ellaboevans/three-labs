@@ -1,0 +1,210 @@
+{
+ "mode": "wasm",
+ "date": "2026-11-30T13:55:40.236Z",
+ "picture": "/Users/user/three-lab/src/studio/products/picture/testset/set/01-bottle.png",
+ "steps": {
+  "editorOpened": true,
+  "reliefChosen": true,
+  "askBeforeDownload": false,
+  "askShowsSize": "Download 79.6 MB and estimate",
+  "netBeforeConsent": 0,
+  "firstEstimateWallMs": 4800,
+  "doneText": "Done on the processor (WASM) in 3.1 s",
+  "longTasksFirstMs": [
+   52
+  ],
+  "secondEstimateWallMs": 3982,
+  "secondDoneText": "Done on the processor (WASM) in 3.1 s",
+  "secondNetwork": [],
+  "longTasksSecondMs": [],
+  "triText": "79,072 triangles",
+  "placedPanel": false,
+  "placedRungShown": "",
+  "stored": [
+   {
+    "hasDepth": true,
+    "w": 518,
+    "bytes": 536648
+   }
+  ],
+  "afterReloadNoDepthWarning": true
+ },
+ "rssBefore": 1342,
+ "perfBaseline": {
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "vendor": "Google Inc. (Apple)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "three": "187",
+  "devicePixelRatio": 1,
+  "rendererPixelRatio": 1,
+  "drawingBuffer": [
+   1280,
+   900
+  ],
+  "cssSize": [
+   1280,
+   900
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "rssIdleBeforeEstimate": 1156,
+ "byTypeBefore": {
+  "browser": 193,
+  "gpu-process": 181,
+  "network": 60,
+  "utility": 78,
+  "renderer": 645
+ },
+ "rssPeakDuringFirst": 1954,
+ "rssAfterFirst": 1585,
+ "rssIdleAfterEstimate": 1553,
+ "byTypeAfter": {
+  "browser": 170,
+  "gpu-process": 133,
+  "network": 59,
+  "utility": 76,
+  "renderer": 1114
+ },
+ "network": [
+  {
+   "url": "http://localhost:3000/studio/depth/depth-anything-v2-small-fp16.onnx",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort.min.mjs",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort-wasm-simd-threaded.jsep.mjs",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort-wasm-simd-threaded.jsep.wasm",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth-worker.js",
+   "method": "GET",
+   "body": false,
+   "type": "Script"
+  }
+ ],
+ "rssAfterSecond": 1611,
+ "byTypeAfterPlace": {
+  "browser": 157,
+  "gpu-process": 119,
+  "network": 58,
+  "utility": 72,
+  "renderer": 511
+ },
+ "rssAfterPlace": 919,
+ "pictureRef": {
+  "key": "17ebf96730c54e71",
+  "name": "01-bottle",
+  "rung": "relief",
+  "suggested": "revolve",
+  "heightCm": 12,
+  "aspect": 0.4868995633187773,
+  "cardAspect": 0.4868995633187773,
+  "material": "matte",
+  "thicknessMm": 2,
+  "wrap": true,
+  "reliefDepth": 0.35
+ },
+ "perfRelief": {
+  "drawCalls": {
+   "min": 62,
+   "median": 63,
+   "max": 63
+  },
+  "triangles": {
+   "min": 202094,
+   "median": 202126,
+   "max": 202126
+  },
+  "textures": 43,
+  "geometries": 124,
+  "programs": 32,
+  "jsHeapMB": 73.48042869567871,
+  "fps": 60.00400026668439,
+  "frameMsP50": 16.69999999999709,
+  "cpuP50": 2.4000000059604645,
+  "product": "picture"
+ },
+ "perfBottle": {
+  "drawCalls": {
+   "min": 102,
+   "median": 104,
+   "max": 197
+  },
+  "triangles": {
+   "min": 84266,
+   "median": 93914,
+   "max": 133766
+  },
+  "textures": 44,
+  "geometries": 127,
+  "programs": 32,
+  "jsHeapMB": 68.4156436920166,
+  "fps": 59.668655621854036,
+  "frameMsP50": 16.69999999999709,
+  "cpuP50": 2.2999999970197678,
+  "product": "bottle"
+ },
+ "perfCard": {
+  "drawCalls": {
+   "min": 64,
+   "median": 65,
+   "max": 65
+  },
+  "triangles": {
+   "min": 44726,
+   "median": 44758,
+   "max": 44758
+  },
+  "textures": 45,
+  "geometries": 124,
+  "programs": 32,
+  "jsHeapMB": 71.31173610687256,
+  "fps": 60.00200006666886,
+  "frameMsP50": 16.69999999999709,
+  "cpuP50": 2.350000001490116,
+  "product": "picture"
+ },
+ "idleDrawCallsIn4s": 0,
+ "perfWithRelief": {
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "vendor": "Google Inc. (Apple)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "three": "187",
+  "devicePixelRatio": 1,
+  "rendererPixelRatio": 1,
+  "drawingBuffer": [
+   1280,
+   900
+  ],
+  "cssSize": [
+   1280,
+   900
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "cachesStored": [
+  "depth-anything-v2-small-fp16.onnx",
+  "ort.min.mjs",
+  "ort-wasm-simd-threaded.jsep.mjs",
+  "ort-wasm-simd-threaded.jsep.wasm"
+ ],
+ "errors": [],
+ "thirdParty": [],
+ "nonGet": [],
+ "load": "2.51"
+}

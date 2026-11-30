@@ -42,3 +42,6 @@ next-env.d.ts
 
 # perf harness output (baselines that are kept live in docs/studio/perf/)
 /perf-results/
+
+# Relief: the depth model and runtime, fetched by scripts/fetch-depth-model.mjs (never committed)
+/public/studio/depth/

@@ -161,7 +161,7 @@ export type Command =
   | { type: "setImportHeight"; heightCm: number }
   /** Put a stored picture product on the turntable. */
   | { type: "setPicture"; ref: PictureRef }
-  | { type: "setPictureOptions"; patch: Partial<Pick<PictureRef, "rung" | "heightCm" | "material" | "thicknessMm" | "wrap">> }
+  | { type: "setPictureOptions"; patch: Partial<Pick<PictureRef, "rung" | "heightCm" | "material" | "thicknessMm" | "wrap" | "reliefDepth">> }
   | { type: "setMode"; mode: Mode }
   | { type: "setView"; view: string }
   | { type: "goShot"; shot: string }
@@ -184,13 +184,16 @@ function cleanImport(r: ImportRef | null | undefined): ImportRef | null {
   return { key: r.key, name, aspect, heightCm: clamp(r.heightCm, [LIMITS.import.heightCm[0], importMaxHeightCm(aspect)]) };
 }
 
-const RUNGS = ["card", "revolve"] as const;
+const RUNGS = ["card", "revolve", "relief"] as const;
+const SUGGESTED = ["card", "revolve"] as const;
+const RELIEF_DEFAULT = 0.35;
 
 /** A clean picture reference, or null if any part of it is unusable. */
 function cleanPicture(r: PictureRef | null | undefined): PictureRef | null {
   if (!r || typeof r.key !== "string" || !IMPORT_KEY.test(r.key) || typeof r.name !== "string") return null;
-  if (!RUNGS.includes(r.rung) || !RUNGS.includes(r.suggested) || !PICTURE_MATERIALS.includes(r.material)) return null;
+  if (!RUNGS.includes(r.rung) || !SUGGESTED.includes(r.suggested) || !PICTURE_MATERIALS.includes(r.material)) return null;
   if (![r.heightCm, r.aspect, r.cardAspect, r.thicknessMm].every(Number.isFinite)) return null;
+  if (r.reliefDepth !== undefined && !Number.isFinite(r.reliefDepth)) return null; // absent means the default; a bad number is refused
   const P = LIMITS.picture;
   const aspect = clamp(r.aspect, P.aspect);
   const cardAspect = clamp(r.cardAspect, P.aspect);
@@ -205,6 +208,7 @@ function cleanPicture(r: PictureRef | null | undefined): PictureRef | null {
     material: r.material,
     thicknessMm: clamp(r.thicknessMm, P.thicknessMm),
     wrap: !!r.wrap,
+    reliefDepth: r.reliefDepth === undefined ? RELIEF_DEFAULT : clamp(r.reliefDepth, P.reliefDepth),
   };
 }
 
@@ -327,6 +331,7 @@ export function reduce(doc: StudioDoc, cmd: Command): StudioDoc {
         ...(p.material !== undefined ? { material: p.material } : {}),
         ...(p.thicknessMm !== undefined ? { thicknessMm: p.thicknessMm } : {}),
         ...(p.wrap !== undefined ? { wrap: p.wrap } : {}),
+        ...(p.reliefDepth !== undefined ? { reliefDepth: p.reliefDepth } : {}),
       });
       if (!next) return doc;
       // a new rung or size changes how it is framed
@@ -485,13 +490,15 @@ function readSubject(sub: Record<string, unknown>, v: number): SubjectState {
       key,
       name,
       rung,
-      suggested: oneOf(p.suggested, "subject.picture.suggested", RUNGS),
+      suggested: oneOf(p.suggested, "subject.picture.suggested", SUGGESTED),
       heightCm: num(p.heightCm, "subject.picture.heightCm", [P.heightCm[0], importMaxHeightCm(pictureAspect({ rung, aspect, cardAspect }))]),
       aspect,
       cardAspect,
       material: oneOf(p.material, "subject.picture.material", PICTURE_MATERIALS),
       thicknessMm: num(p.thicknessMm, "subject.picture.thicknessMm", P.thicknessMm),
       wrap: bool(p.wrap, "subject.picture.wrap"),
+      // added with Relief: a document saved before it has none, which means the default
+      reliefDepth: p.reliefDepth === undefined ? RELIEF_DEFAULT : num(p.reliefDepth, "subject.picture.reliefDepth", P.reliefDepth),
     };
   }
   if (id === "picture" && !pic) fail("subject.id is picture but there is no picture product");

@@ -1,0 +1,11 @@
+{
+  "_": "The files Relief downloads (PHASES 8a, ASSETS.md): exact sizes and SHA-256s. Plain JSON so the fetch script (Node) and the browser code share one list. Every path is on the studio's own origin.",
+  "source": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+  "baseUrl": "/studio/depth/",
+  "files": [
+    { "role": "model", "name": "depth-anything-v2-small-fp16.onnx", "from": "huggingface", "revision": "4472b7362082ad9968fee890ca0f1e5aca36b93d", "path": "onnx/model_fp16.onnx", "bytes": 49642442, "sha256": "2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04" },
+    { "role": "ort", "name": "ort.min.mjs", "from": "npm", "path": "ort.min.mjs", "bytes": 371734, "sha256": "52a134dde25935f0b3d31aae963f5b858583cd356c5ba05a0c50cc62eb786d72" },
+    { "role": "loader", "name": "ort-wasm-simd-threaded.jsep.mjs", "from": "npm", "path": "ort-wasm-simd-threaded.jsep.mjs", "bytes": 47250, "sha256": "7838b4b2e77d6f1a739cd0de800e7f18a089328b365e6af4d416a88a94fd7fd3" },
+    { "role": "wasm", "name": "ort-wasm-simd-threaded.jsep.wasm", "from": "npm", "path": "ort-wasm-simd-threaded.jsep.wasm", "bytes": 29520971, "sha256": "5ab8361783822d02a57d1e97cf2514bceb451a628f2b29ae0d7b6e618201ff8f" }
+  ]
+}

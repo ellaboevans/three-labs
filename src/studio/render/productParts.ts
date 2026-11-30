@@ -34,7 +34,7 @@ import {
 import { buildBottle, LABEL_WRAP, labelTexture } from "../products/Bottle";
 import { cmToSet, type SubjectState } from "../products/catalog";
 import { modelEntry } from "../products/importModel";
-import { buildCard, buildRevolve, cardDepth, colourHex, pictureTexture } from "../products/picture/pictureGeometry";
+import { buildPictureGeometry, colourHex, pictureTexture } from "../products/picture/pictureGeometry";
 import { pictureEntry } from "../products/picture/pictureModel";
 import { buildGem, buildRingMetal, RING_FINISH, RING_PLACEMENT } from "../products/Ring";
 import { RING_MM } from "../products/shapes";
@@ -179,9 +179,12 @@ export function buildProduct(subject: SubjectState, keep: Keep): Object3D {
       const withPrint = () => tracedMaterial(def, keep, { map: print });
       const plain = () => tracedMaterial(def, keep, { color: colourHex(picture.silhouette.meanColor) });
       // the same surfaces as the live PictureMesh: front, then back (Revolve) or edge and back (Card)
-      const geometry = keep(ref.rung === "revolve" ? buildRevolve(picture) : buildCard(picture, cardDepth(ref)));
+      const geometry = keep(buildPictureGeometry(picture, ref));
+      const edgeColour = () => tracedMaterial(def, keep, { color: colourHex(picture.silhouette.meanColor.map((v) => v * 0.7) as [number, number, number]) });
       const materials =
-        ref.rung === "revolve"
+        ref.rung === "relief" && geometry.groups.length === 2
+          ? [withPrint(), edgeColour()]
+          : ref.rung === "revolve"
           ? [withPrint(), ref.wrap ? withPrint() : plain()]
           : [withPrint(), tracedMaterial(def, keep, { color: colourHex(picture.silhouette.meanColor.map((v) => v * 0.7) as [number, number, number]) }), ref.wrap ? withPrint() : plain()];
       root.add(mesh(geometry, materials, `picture:${ref.rung}`));

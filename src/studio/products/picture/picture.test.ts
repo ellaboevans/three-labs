@@ -298,7 +298,7 @@ describe("picture files", () => {
 });
 
 describe("document: picture products", () => {
-  const ref: PictureRef = { key: "00112233aabbccdd", name: "my jar", rung: "revolve", suggested: "revolve", heightCm: 9, aspect: 0.77, cardAspect: 0.77, material: "plastic", thicknessMm: 2, wrap: true };
+  const ref: PictureRef = { key: "00112233aabbccdd", name: "my jar", rung: "revolve", suggested: "revolve", heightCm: 9, aspect: 0.77, cardAspect: 0.77, material: "plastic", thicknessMm: 2, wrap: true, reliefDepth: 0.35 };
   const run = (cmds: Command[]) => cmds.reduce(reduce, defaultDoc());
   const valid = (d: ReturnType<typeof defaultDoc>) => {
     const r = parseDoc(JSON.stringify(d));
@@ -329,10 +329,37 @@ describe("document: picture products", () => {
   it("cannot be selected before there is one, and a bad reference is refused", () => {
     assert.equal(run([{ type: "setProduct", id: "picture" }]).subject.id, "bottle");
     assert.equal(run([{ type: "setPicture", ref: { ...ref, key: "../x" } }]).subject.id, "bottle");
-    assert.equal(run([{ type: "setPicture", ref: { ...ref, rung: "relief" as never } }]).subject.id, "bottle");
+    assert.equal(run([{ type: "setPicture", ref: { ...ref, rung: "sculpture" as never } }]).subject.id, "bottle");
+    assert.equal(run([{ type: "setPicture", ref: { ...ref, suggested: "relief" as never } }]).subject.id, "bottle", "Relief is never a suggestion");
   });
-  it("every shot stays within the camera's limits for both rungs", () => {
-    for (const rung of ["card", "revolve"] as const) {
+  it("Relief is a choice: it is accepted, its depth strength is clamped, and an older document gets the default", () => {
+    let d = run([{ type: "setPicture", ref: { ...ref, rung: "relief", reliefDepth: 0.6 } }]);
+    assert.equal(d.subject.picture!.rung, "relief");
+    assert.equal(d.subject.picture!.reliefDepth, 0.6);
+    valid(d);
+    d = reduce(d, { type: "setPictureOptions", patch: { reliefDepth: 7 } });
+    assert.equal(d.subject.picture!.reliefDepth, 1);
+    d = reduce(d, { type: "setPictureOptions", patch: { reliefDepth: -2 } });
+    assert.equal(d.subject.picture!.reliefDepth, 0);
+    d = reduce(d, { type: "setPictureOptions", patch: { reliefDepth: NaN } });
+    assert.equal(d.subject.picture!.reliefDepth, 0, "a bad number is ignored");
+    const old = JSON.parse(JSON.stringify(run([{ type: "setPicture", ref: { ...ref, rung: "relief" } }])));
+    delete old.subject.picture.reliefDepth;
+    const r = validateDoc(old);
+    assert.ok(r.ok, !r.ok ? r.error : "");
+    assert.equal(r.ok && r.doc.subject.picture!.reliefDepth, 0.35);
+    old.subject.picture.reliefDepth = "deep";
+    assert.equal(validateDoc(old).ok, false);
+  });
+  it("a relief is framed like a card: flat, as wide as it is, with the camera on its face", () => {
+    const d = run([{ type: "setPicture", ref: { ...ref, rung: "relief", aspect: 0.5, cardAspect: 1.2 } }]);
+    const p = productOf(d.subject);
+    assert.equal(p.rung, "relief");
+    assert.equal(p.category, "flat");
+    assert.ok(Math.abs(p.collision.radiusCm - (ref.heightCm * 1.2) / 2) < 1e-9);
+  });
+  it("every shot stays within the camera's limits for every rung", () => {
+    for (const rung of ["card", "revolve", "relief"] as const) {
       for (const aspect of [0.2, 0.77, 2]) {
         const d = run([{ type: "setPicture", ref: { ...ref, rung, aspect, cardAspect: aspect } }]);
         for (const s of SHOTS) {

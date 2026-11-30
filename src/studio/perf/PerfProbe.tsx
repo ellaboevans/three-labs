@@ -10,7 +10,7 @@ import { rungName, type QualitySetting } from "../quality";
 import { qualityRuntime } from "../qualityRuntime";
 import { batchStats } from "../batch";
 import { reduce, type StudioDoc } from "../doc";
-import { PRESET_IDS, type PresetId } from "../products/catalog";
+import { PRESET_IDS, type PictureRef, type PresetId } from "../products/catalog";
 import type { CamPose } from "../shots";
 
 /**
@@ -37,11 +37,14 @@ export interface PerfRunOptions {
   resolution?: "max" | "adaptive";
   /** The preset on the turntable. Default: the bottle. The shooting camera is framed for it. */
   product?: PresetId;
+  /** Instead of a preset: a product made from a picture already open in this session (its settings, as in the saved setup). */
+  picture?: PictureRef;
 }
 
 /** A scene's fixed state with a product, a shot and a lighting preset applied through the reducer. */
-function stateFor(base: StudioDoc, o: { product?: string; shot?: string; preset?: string }): StudioDoc {
+function stateFor(base: StudioDoc, o: { product?: string; shot?: string; preset?: string; picture?: PictureRef }): StudioDoc {
   let d = base;
+  if (o.picture) d = reduce(d, { type: "setPicture", ref: o.picture });
   if (o.product && (PRESET_IDS as readonly string[]).includes(o.product)) d = reduce(d, { type: "setProduct", id: o.product as PresetId });
   if (o.preset) d = reduce(d, { type: "applyPreset", key: o.preset });
   if (o.shot) d = reduce(d, { type: "goShot", shot: o.shot });
@@ -225,7 +228,7 @@ async function run(opts: PerfRunOptions): Promise<PerfRunResult> {
   const tier = opts.tier ?? DEFAULT_RUN_TIER;
 
   held = null;
-  const state = stateFor(scene.state, { product: opts.product });
+  const state = stateFor(scene.state, { product: opts.product, picture: opts.picture });
   const a: Active = { scene, pose: state.camera.pose, phase: "hold", t0: 0, spanMs: 0, u: 0, lightDrag: !!opts.lightDrag, hidden: false, finish: null };
   active = a;
   // The canvas renders on demand; a run needs every frame.

@@ -1,0 +1,149 @@
+{
+ "mode": "export",
+ "date": "2026-11-30T13:57:50.108Z",
+ "picture": "/Users/user/three-lab/src/studio/products/picture/testset/set/01-bottle.png",
+ "steps": {
+  "editorOpened": true,
+  "reliefChosen": true,
+  "askBeforeDownload": false,
+  "askShowsSize": "Download 79.6 MB and estimate",
+  "netBeforeConsent": 0,
+  "firstEstimateWallMs": 1702,
+  "doneText": "Done on the GPU (WebGPU) in 0.3 s",
+  "longTasksFirstMs": [
+   66
+  ],
+  "secondEstimateWallMs": 956,
+  "secondDoneText": "Done on the GPU (WebGPU) in 0.2 s",
+  "secondNetwork": [],
+  "longTasksSecondMs": [],
+  "triText": "79,072 triangles",
+  "exportClicked": true,
+  "downloaded": "total 6408\n-rw-r--r--@ 1 user  staff  3280546 Nov 30 13:58 01-bottle.zip\n",
+  "zipList": "Archive:  /tmp/p8a-export/dl/01-bottle.zip\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n     1735  11-30-2026 13:58   product.json\n    96166  11-30-2026 13:58   original.png\n    95443  11-30-2026 13:58   cutout.png\n  2404936  11-30-2026 13:58   model.glb\n   145006  11-30-2026 13:58   depth.png\n   536648  11-30-2026 13:58   depth.u16le.bin\n---------                     -------\n  3279934                     6 files\n",
+  "productJson": {
+   "format": "three-lab studio product",
+   "version": 1,
+   "exported": "2026-11-30T13:58:13.858Z",
+   "name": "01-bottle",
+   "rung": "relief",
+   "rungLimits": "Your picture pushed out into a bas-relief using a depth estimate made on this device: estimated depth, front only. It has no back (the back is flat), it breaks down past about 25° off to the side, and the estimate is weak on glass and mirror-like things.",
+   "suggestedRung": "revolve",
+   "material": "matte",
+   "heightCm": 12,
+   "widthCm": 5.84,
+   "thicknessMm": 2,
+   "pictureOnBack": false,
+   "analysis": {
+    "reasons": [
+     "Its outline is the same on both sides, it stands upright, and its base curves the way a round object's does, so it can be spun into a solid."
+    ],
+    "symmetry": 1,
+    "leanDegrees": 0,
+    "solidity": 1,
+    "holes": 0,
+    "parts": 1,
+    "shading": 0.1362
+   },
+   "relief": {
+    "label": "Relief: estimated depth, front only",
+    "depthStrength": 0.35,
+    "depthMap": {
+     "width": 518,
+     "height": 518,
+     "note": "0 is the farthest point in the picture and 65535 the nearest; an estimate, not a measurement"
+    },
+    "model": {
+     "name": "depth-anything-v2-small-fp16.onnx",
+     "source": "https://huggingface.co/onnx-community/depth-anything-v2-small",
+     "licence": "Apache-2.0",
+     "sha256": "2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04"
+    }
+   },
+   "files": {
+    "original.png": "the picture as opened",
+    "cutout.png": "with its background removed",
+    "model.glb": "the 3D object, real size in metres",
+    "depth.png": "the estimated depth, 8-bit, light is near (for looking at)",
+    "depth.u16le.bin": "the estimated depth, exact: 16-bit little-endian, row by row"
+   }
+  },
+  "afterGlbImport": [
+   "model.glb",
+   "Real height: 12.0 cm."
+  ]
+ },
+ "rssBefore": 1271,
+ "perfBaseline": {
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "vendor": "Google Inc. (Apple)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "three": "187",
+  "devicePixelRatio": 1,
+  "rendererPixelRatio": 1,
+  "drawingBuffer": [
+   1280,
+   900
+  ],
+  "cssSize": [
+   1280,
+   900
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "rssIdleBeforeEstimate": 1202,
+ "byTypeBefore": {
+  "browser": 196,
+  "gpu-process": 187,
+  "network": 64,
+  "utility": 78,
+  "renderer": 676
+ },
+ "rssPeakDuringFirst": 1734,
+ "rssAfterFirst": 1574,
+ "rssIdleAfterEstimate": 1539,
+ "byTypeAfter": {
+  "browser": 170,
+  "gpu-process": 200,
+  "network": 60,
+  "utility": 75,
+  "renderer": 1033
+ },
+ "network": [
+  {
+   "url": "http://localhost:3000/studio/depth/depth-anything-v2-small-fp16.onnx",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort.min.mjs",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort-wasm-simd-threaded.jsep.mjs",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth/ort-wasm-simd-threaded.jsep.wasm",
+   "method": "GET",
+   "body": false,
+   "type": "Fetch"
+  },
+  {
+   "url": "http://localhost:3000/studio/depth-worker.js",
+   "method": "GET",
+   "body": false,
+   "type": "Script"
+  }
+ ],
+ "rssAfterSecond": 1480,
+ "errors": [],
+ "thirdParty": [],
+ "nonGet": [],
+ "load": "4.29"
+}

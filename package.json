@@ -9,7 +9,8 @@
     "lint": "eslint",
     "perf": "node scripts/perf.mjs",
     "bake": "node scripts/bake-room.mjs",
-    "test": "rm -rf build/studio-tests && tsc -p tsconfig.test.json && node --test $(find build/studio-tests -name '*.test.js')"
+    "test": "rm -rf build/studio-tests && tsc -p tsconfig.test.json && node --test $(find build/studio-tests -name '*.test.js')",
+    "fetch:depth": "node scripts/fetch-depth-model.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",
@@ -22,6 +23,7 @@
     "cn": "^0.4.0",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
+    "onnxruntime-web": "1.31.1",
     "postprocessing": "^6.39.6",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",

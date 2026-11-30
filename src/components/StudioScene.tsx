@@ -303,7 +303,7 @@ function Stage({
   const imported = useImportedModel(subject.id === "import" ? subject.import : null);
   const pictured = usePicture(subject.id === "picture" ? subject.picture : null);
   const pic = subject.picture;
-  const shadowKey = `${subject.id}:${subject.import?.key ?? ""}:${subject.import?.heightCm ?? ""}:${imported?.status ?? ""}:${pic ? `${pic.key}:${pic.rung}:${pic.heightCm}:${pic.thicknessMm}` : ""}:${pictured?.status ?? ""}`;
+  const shadowKey = `${subject.id}:${subject.import?.key ?? ""}:${subject.import?.heightCm ?? ""}:${imported?.status ?? ""}:${pic ? `${pic.key}:${pic.rung}:${pic.heightCm}:${pic.thicknessMm}:${pic.reliefDepth}` : ""}:${pictured?.status ?? ""}`;
   // Re-bake without re-creating: the contact shadow draws while it has drawn fewer than `frames`
   // frames, so one more allowed frame is one more bake. (Re-mounting it leaked its buffers: 4.3 MB a switch.)
   const [shadowBake, setShadowBake] = useState({ key: shadowKey, frames: 1 });
@@ -709,7 +709,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       setPictureMsg({ busy: false, error: !o.ok ? o.error : !c.ok ? c.error : "", notes: [] });
       return;
     }
-    setEditor({ name: p.name, original: o.original, startMask: maskFromAlpha(c.original), hadCutout: o.hadCutout, notes: [], current: p });
+    setEditor({ name: p.name, original: o.original, startMask: maskFromAlpha(c.original), hadCutout: o.hadCutout, notes: [], current: p, depth: files.depth });
   };
   const exportProduct = async () => {
     const p = store.get().history.present.subject.picture;
@@ -1556,7 +1556,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
                   You chose {RUNG_INFO[subject.picture.rung].label}; the picture suggested {RUNG_INFO[subject.picture.suggested].label}.
                 </p>
               )}
-              <Choice label="Make it as" options={["revolve", "card"] as const} value={subject.picture.rung} onPick={(r) => act({ type: "setPictureOptions", patch: { rung: r } })} />
+              <Choice label="Make it as" options={["revolve", "card", "relief"] as const} value={subject.picture.rung} onPick={(r) => act({ type: "setPictureOptions", patch: { rung: r } })} />
               <Choice label="Made of" options={PICTURE_MATERIALS} value={subject.picture.material} onPick={(m) => act({ type: "setPictureOptions", patch: { material: m } })} />
               <Slider
                 label="Real height"
@@ -1567,13 +1567,38 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
                 onChange={(v) => act({ type: "setPictureOptions", patch: { heightCm: v } })}
                 fmt={(v) => `${v.toFixed(1)} cm`}
               />
-              {subject.picture.rung === "card" && (
-                <Slider label="Thickness" value={subject.picture.thicknessMm} min={0.3} max={20} step={0.1} onChange={(v) => act({ type: "setPictureOptions", patch: { thicknessMm: v } })} fmt={(v) => `${v.toFixed(1)} mm`} />
+              {subject.picture.rung === "relief" && (
+                <div className="space-y-2">
+                  <p className="text-[11px] leading-snug text-white/65">
+                    <strong className="font-medium text-white/85">Relief: estimated depth, front only.</strong> The depth is a guess made on this device. No back, weak on glass and mirror-like things.
+                  </p>
+                  <Slider label="Depth strength" value={subject.picture.reliefDepth} min={0} max={1} step={0.01} onChange={(v) => act({ type: "setPictureOptions", patch: { reliefDepth: v } })} fmt={(v) => `${Math.round(v * 100)}%`} />
+                  {Math.abs(doc.camera.pose.az) > 25 && (
+                    <p role="status" className="rounded-md border border-amber-300/30 bg-amber-300/10 p-1.5 text-[11px] leading-snug text-amber-100">
+                      The camera is {Math.abs(Math.round(doc.camera.pose.az))}° off to the side. Relief stops holding up past about 25°; go back to a front shot.
+                    </p>
+                  )}
+                  {doc.subject.spin && (
+                    <p role="status" className="rounded-md border border-amber-300/30 bg-amber-300/10 p-1.5 text-[11px] leading-snug text-amber-100">
+                      The turntable is turning, so the flat back and the sides of the relief will show. Turn it off to keep to the front.
+                    </p>
+                  )}
+                  {pictureEntryNow?.status === "ready" && !pictureEntryNow.picture.depth && (
+                    <p role="alert" className="rounded-md border border-amber-300/30 bg-amber-300/10 p-1.5 text-[11px] leading-snug text-amber-100">
+                      This relief has no depth estimate on this device (it came in a shared link, or was cleared), so a thin flat card is shown. Open Edit cut-out… and press Estimate depth.
+                    </p>
+                  )}
+                </div>
               )}
-              <label className="flex items-center justify-between text-[11px] text-white/70">
-                Picture on the back too (mirrored)
-                <Checkbox checked={subject.picture.wrap} onCheckedChange={(c) => act({ type: "setPictureOptions", patch: { wrap: c === true } })} />
-              </label>
+              {subject.picture.rung !== "revolve" && (
+                <Slider label={subject.picture.rung === "relief" ? "Slab behind the relief" : "Thickness"} value={subject.picture.thicknessMm} min={0.3} max={20} step={0.1} onChange={(v) => act({ type: "setPictureOptions", patch: { thicknessMm: v } })} fmt={(v) => `${v.toFixed(1)} mm`} />
+              )}
+              {subject.picture.rung !== "relief" && (
+                <label className="flex items-center justify-between text-[11px] text-white/70">
+                  Picture on the back too (mirrored)
+                  <Checkbox checked={subject.picture.wrap} onCheckedChange={(c) => act({ type: "setPictureOptions", patch: { wrap: c === true } })} />
+                </label>
+              )}
               <div className="flex gap-1">
                 <button type="button" onClick={() => void editCutout()} className={`${pill(false)} border border-white/10`}>Edit cut-out…</button>
                 <button type="button" onClick={() => void exportProduct()} disabled={pictureMsg.busy || pictureEntryNow?.status !== "ready"} className={`${pill(false)} border border-white/10 disabled:opacity-40`}>
@@ -2047,7 +2072,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             setEditor(null);
             // Restoring a picture product the setup names but this device lacks: keep the setup's choices.
             const was = missingPicture();
-            const placed = was ? { ...ref, rung: was.rung, heightCm: was.heightCm, material: was.material, thicknessMm: was.thicknessMm, wrap: was.wrap } : ref;
+            const placed = was ? { ...ref, rung: was.rung, heightCm: was.heightCm, material: was.material, thicknessMm: was.thicknessMm, wrap: was.wrap, reliefDepth: was.reliefDepth } : ref;
             act({ type: "setPicture", ref: placed });
             setPictureMsg({ busy: false, error: null, notes: was ? [...notes, `Put in place of “${was.name}” with the setup's rung, size and material.`] : notes });
           }}

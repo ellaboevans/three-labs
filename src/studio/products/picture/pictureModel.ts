@@ -8,6 +8,7 @@ import { contentKey, storeGet, storePrune, storePut } from "../localStore";
 import { checkPicture, pictureName, workSize } from "./files";
 import { hasCutout, maskFromAlpha, type Mask, type Raster } from "./raster";
 import { analyse, type Silhouette } from "./silhouette";
+import { readDepth, storeDepth, type DepthMap, type StoredDepth } from "../../relief/depthMap";
 
 export type OpenResult =
   | { ok: true; name: string; original: Raster; hadCutout: boolean; reduced: boolean; sourceSize: [number, number] }
@@ -94,6 +95,8 @@ interface StoredPicture {
   name: string;
   original: Blob;
   cutout: Blob;
+  /** Relief only: the depth map made on this device for the original (validated when read back). */
+  depth?: StoredDepth;
   savedAt: string;
 }
 
@@ -105,7 +108,7 @@ export async function savePicture(ready: OpenPicture): Promise<{ key: string; st
   const { name, original, cutout } = ready;
   const [o, c] = await Promise.all([encodePng(original), encodePng(cutout)]);
   const key = await contentKey(new Uint8Array(await c.arrayBuffer()));
-  const stored = await storePut("pictures", key, { name, original: o, cutout: c, savedAt: new Date().toISOString() } satisfies StoredPicture);
+  const stored = await storePut("pictures", key, { name, original: o, cutout: c, savedAt: new Date().toISOString(), ...(ready.depth ? { depth: storeDepth(ready.depth) } : {}) } satisfies StoredPicture);
   // the picture is ready for the turntable now, whether or not it could be stored
   entries.set(key, { status: "ready", picture: ready });
   emit();
@@ -116,9 +119,9 @@ export async function savePicture(ready: OpenPicture): Promise<{ key: string; st
 export const prunePictures = (keep: string[]) => storePrune("pictures", keep);
 
 /** The stored files, for export. */
-export async function readPictureFiles(key: string): Promise<{ name: string; original: Blob; cutout: Blob } | null> {
+export async function readPictureFiles(key: string): Promise<{ name: string; original: Blob; cutout: Blob; depth: DepthMap | null } | null> {
   const v = await storeGet<StoredPicture>("pictures", key);
-  return v && v.original instanceof Blob && v.cutout instanceof Blob ? v : null;
+  return v && v.original instanceof Blob && v.cutout instanceof Blob ? { name: v.name, original: v.original, cutout: v.cutout, depth: readDepth(v.depth) } : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -132,6 +135,8 @@ export interface OpenPicture {
   cutout: Raster;
   mask: Mask;
   silhouette: Silhouette;
+  /** Relief only: the estimated depth of the original, when there is one (a shared link has none). */
+  depth?: DepthMap | null;
 }
 export type PictureEntry = { status: "loading" } | { status: "ready"; picture: OpenPicture } | { status: "missing"; error: string };
 
@@ -162,7 +167,7 @@ export function ensurePicture(key: string, name: string) {
       ]);
       if (o.ok && c.ok && c.original.width === o.original.width && c.original.height === o.original.height) {
         const mask = maskFromAlpha(c.original);
-        entry = { status: "ready", picture: { name: stored.name, original: o.original, cutout: c.original, mask, silhouette: analyse(c.original, mask) } };
+        entry = { status: "ready", picture: { name: stored.name, original: o.original, cutout: c.original, mask, silhouette: analyse(c.original, mask), depth: stored.depth } };
       } else {
         entry = { status: "missing", error: `"${name}" could not be opened again. ${!o.ok ? o.error : !c.ok ? c.error : "Its files do not match."}` };
       }

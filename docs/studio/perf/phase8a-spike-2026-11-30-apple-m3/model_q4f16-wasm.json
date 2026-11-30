@@ -1,0 +1,79 @@
+{
+ "date": "2026-11-30T10:57:51.389Z",
+ "model": "model_q4f16",
+ "ep": "wasm",
+ "loadStart": "1.96",
+ "gpu": "{\"vendor\":\"apple\",\"arch\":\"metal-3\",\"desc\":\"\"}",
+ "rssBaselineMB": 905,
+ "run": {
+  "model": "model_q4f16",
+  "ep": "wasm",
+  "scenes": {
+   "bottle": {
+    "firstMs": 3089.3,
+    "warmMedianMs": 2842.9,
+    "score": {
+     "maskPx": 26492,
+     "depthRangeCm": 3.55,
+     "absRelPct": 0.259,
+     "meanAbsErrCm": 0.175,
+     "errAsPctOfObjectDepthRange": 4.9,
+     "pearsonR": 0.9606
+    },
+    "dims": [
+     1,
+     518,
+     518
+    ]
+   },
+   "watch": {
+    "firstMs": 2854,
+    "warmMedianMs": 2839.7,
+    "score": {
+     "maskPx": 4292,
+     "depthRangeCm": 0.87,
+     "absRelPct": 0.091,
+     "meanAbsErrCm": 0.064,
+     "errAsPctOfObjectDepthRange": 7.3,
+     "pearsonR": 0.9517
+    },
+    "dims": [
+     1,
+     518,
+     518
+    ]
+   },
+   "ring": {
+    "firstMs": 2889.6,
+    "warmMedianMs": 2834.3,
+    "score": {
+     "maskPx": 3310,
+     "depthRangeCm": 5.51,
+     "absRelPct": 2.402,
+     "meanAbsErrCm": 1.672,
+     "errAsPctOfObjectDepthRange": 30.3,
+     "pearsonR": 0.2039
+    },
+    "dims": [
+     1,
+     518,
+     518
+    ]
+   }
+  },
+  "type": "ready",
+  "fetchMs": 13.100000001490116,
+  "createMs": 623.7000000029802,
+  "inName": "pixel_values",
+  "outName": "predicted_depth",
+  "inType": "float32",
+  "hasF16": true,
+  "webgpuInWorker": true,
+  "mainThreadLongTasksMs": []
+ },
+ "wallS": 45.4,
+ "rssPeakMB": 1695,
+ "rssPeakMinusBaselineMB": 790,
+ "pageErrors": [],
+ "loadEnd": "2.05"
+}

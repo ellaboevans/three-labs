@@ -57,7 +57,7 @@ export interface Product {
   credit?: string;
 }
 
-/** What each rung is, in the words shown to the user (RULES 7). Relief is not built. */
+/** What each rung is, in the words shown to the user (RULES 7). */
 export const RUNG_INFO: Record<Rung, { label: string; limits: string }> = {
   preset: { label: "Preset", limits: "Built in code as a full 3D object. Looks right from every side." },
   import: { label: "Import", limits: "Your own 3D model, shown as it was made. It stays on this device. Animations are not played." },
@@ -70,7 +70,11 @@ export const RUNG_INFO: Record<Rung, { label: string; limits: string }> = {
     limits:
       "Your outline spun into a round solid, with your picture on the front and mirrored on the back. Only right for round things (bottles, jars, cans); anything else looks wrong from the side.",
   },
-  relief: { label: "Relief", limits: "Not built." },
+  relief: {
+    label: "Relief",
+    limits:
+      "Your picture pushed out into a bas-relief using a depth estimate made on this device: estimated depth, front only. It has no back (the back is flat), it breaks down past about 25° off to the side, and the estimate is weak on glass and mirror-like things.",
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -118,7 +122,9 @@ export interface ImportRef {
 /** A product made from the user's picture (Phase 3). The picture itself is stored on this device, not in the document. */
 export const PICTURE_MATERIALS = ["plastic", "glass", "metal", "matte", "paper", "fabric"] as const;
 export type PictureMaterial = (typeof PICTURE_MATERIALS)[number];
-export type PictureRung = "card" | "revolve";
+export type PictureRung = "card" | "revolve" | "relief";
+/** What the analysis can suggest. Relief is never suggested: the user asks for it (PHASES 8a). */
+export type SuggestedRung = "card" | "revolve";
 export interface PictureRef {
   /** Key of the picture in this device's product store (first 16 hex digits of its SHA-256). */
   key: string;
@@ -126,7 +132,7 @@ export interface PictureRef {
   name: string;
   /** The rung in use, and the one the analysis suggested (they differ when the user overrode it). */
   rung: PictureRung;
-  suggested: PictureRung;
+  suggested: SuggestedRung;
   /** Real height the user wants it shown at. */
   heightCm: number;
   /** Width over height: of the main part (Revolve spins that), and of every piece a Card keeps. */
@@ -138,6 +144,8 @@ export interface PictureRef {
   thicknessMm: number;
   /** Whether the picture also shows on the back (mirrored); otherwise the back is a plain colour. */
   wrap: boolean;
+  /** Relief only: how far the depth map pushes the front out, 0 (a flat slab) to 1 (half the object's width). */
+  reliefDepth: number;
 }
 
 /** The existing bottle: 1.828 set units tall. */
@@ -150,7 +158,7 @@ export const PRODUCT_LIMITS = {
   bottle: { heightCm: [10.5, 15], shoulder: [0, 1] },
   // down to 2 mm tall so that flat things (a coin, a card lying down) can still fit the turntable
   import: { heightCm: [0.2, 20], aspect: [0.02, 20], nameLength: 80 },
-  picture: { heightCm: [0.2, 20], aspect: [0.02, 20], thicknessMm: [0.3, 40], nameLength: 80 },
+  picture: { heightCm: [0.2, 20], aspect: [0.02, 20], thicknessMm: [0.3, 40], reliefDepth: [0, 1], nameLength: 80 },
 } as const;
 /** The widest an import may be on the turntable, real centimetres. */
 export const IMPORT_MAX_WIDTH_CM = 13;
@@ -193,8 +201,8 @@ export function importMaxHeightCm(aspect: number): number {
   return Math.max(lo, Math.min(hi, IMPORT_MAX_WIDTH_CM / Math.max(aspect, 1e-6)));
 }
 
-/** The width over height of a picture product as made: Card and Revolve keep different parts. */
-export const pictureAspect = (p: Pick<PictureRef, "rung" | "aspect" | "cardAspect">) => (p.rung === "card" ? p.cardAspect : p.aspect);
+/** The width over height of a picture product as made: Revolve spins the main part; Card and Relief keep every piece. */
+export const pictureAspect = (p: Pick<PictureRef, "rung" | "aspect" | "cardAspect">) => (p.rung === "revolve" ? p.aspect : p.cardAspect);
 
 /**
  * Starting settings for a picture product, from the rung and the outline's shape: a height for its
@@ -202,9 +210,11 @@ export const pictureAspect = (p: Pick<PictureRef, "rung" | "aspect" | "cardAspec
  * the rung (Revolve: plastic, Card: paper), 2 mm thick for a card, picture on both sides.
  * Starting values only: the material is the user's choice and is never guessed from the pixels.
  */
-export function pictureDefaults(rung: PictureRung, aspect: number): Pick<PictureRef, "heightCm" | "material" | "thicknessMm" | "wrap"> {
-  const want = rung === "card" ? 12 : aspect < 0.6 ? 14 : 9;
-  return { heightCm: round2(Math.min(want, importMaxHeightCm(aspect))), material: rung === "card" ? "paper" : "plastic", thicknessMm: 2, wrap: true };
+export function pictureDefaults(rung: PictureRung, aspect: number): Pick<PictureRef, "heightCm" | "material" | "thicknessMm" | "wrap" | "reliefDepth"> {
+  const flat = rung !== "revolve";
+  const want = flat ? 12 : aspect < 0.6 ? 14 : 9;
+  // the starting material comes from the rung, never from the pixels (ADR-006 §5): paper card, matte relief, plastic revolve
+  return { heightCm: round2(Math.min(want, importMaxHeightCm(aspect))), material: rung === "card" ? "paper" : rung === "relief" ? "matte" : "plastic", thicknessMm: 2, wrap: true, reliefDepth: 0.35 };
 }
 
 /**
@@ -288,7 +298,7 @@ export function productOf(s: SubjectState): Product {
     case "picture": {
       const p = s.picture;
       const h = p ? p.heightCm : 10;
-      const card = p?.rung === "card";
+      const card = p?.rung === "card" || p?.rung === "relief";
       const a = p ? pictureAspect(p) : 0.5;
       const material: MaterialClass = p ? p.material : "plastic";
       return {

@@ -13,8 +13,9 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { PICTURE_SURFACES } from "../../materials";
 import { pictureAspect, RUNG_INFO, type PictureRef } from "../catalog";
 import { makeZip } from "./files";
-import { buildCard, buildRevolve, cardDepth, colourHex, pictureTexture } from "./pictureGeometry";
-import { readPictureFiles, type OpenPicture } from "./pictureModel";
+import { buildPictureGeometry, colourHex, pictureTexture } from "./pictureGeometry";
+import { encodePng, readPictureFiles, type OpenPicture } from "./pictureModel";
+import { DEPTH_FILES, MODEL_SOURCE } from "../../relief/files";
 
 const round = (v: number, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 
@@ -34,11 +35,14 @@ async function toGlb(p: OpenPicture, ref: PictureRef): Promise<Uint8Array> {
   const plain = colourHex(p.silhouette.meanColor);
   const edge = colourHex(p.silhouette.meanColor.map((v) => v * 0.7) as [number, number, number]);
   const front = surface(true);
-  const materials: Material[] =
-    ref.rung === "revolve"
+  const geometry = buildPictureGeometry(p, ref);
+  // a relief with a depth map has two groups (front; sides and flat back); everything else as before
+  const reliefBuilt = ref.rung === "relief" && geometry.groups.length === 2;
+  const materials: Material[] = reliefBuilt
+    ? [front, surface(false, edge)]
+    : ref.rung === "revolve"
       ? [front, ref.wrap ? front : surface(false, plain)]
       : [front, surface(false, edge), ref.wrap ? front : surface(false, plain)];
-  const geometry = ref.rung === "revolve" ? buildRevolve(p) : buildCard(p, cardDepth(ref));
   const mesh = new Mesh(geometry, materials);
   mesh.name = ref.name;
   mesh.scale.setScalar(ref.heightCm / 100);
@@ -52,6 +56,20 @@ async function toGlb(p: OpenPicture, ref: PictureRef): Promise<Uint8Array> {
     texture.dispose();
     new Set(materials).forEach((m) => m.dispose());
   }
+}
+
+/** The depth map as a picture to look at (8-bit) and as the exact numbers. */
+async function depthFiles(d: { width: number; height: number; data: Uint16Array }): Promise<{ name: string; data: Uint8Array }[]> {
+  const rgba = new Uint8ClampedArray(d.width * d.height * 4);
+  for (let i = 0; i < d.data.length; i++) rgba.set([d.data[i] >> 8, d.data[i] >> 8, d.data[i] >> 8, 255], i * 4);
+  const png = new Uint8Array(await (await encodePng({ width: d.width, height: d.height, data: rgba })).arrayBuffer());
+  const bin = new Uint8Array(d.data.length * 2);
+  const dv = new DataView(bin.buffer);
+  for (let i = 0; i < d.data.length; i++) dv.setUint16(i * 2, d.data[i], true);
+  return [
+    { name: "depth.png", data: png },
+    { name: "depth.u16le.bin", data: bin },
+  ];
 }
 
 /** Build the export zip for the product on the turntable. Never throws; returns null with a reason on failure. */
@@ -71,8 +89,8 @@ export async function exportPicture(p: OpenPicture, ref: PictureRef): Promise<{ 
       material: ref.material,
       heightCm: ref.heightCm,
       widthCm: round(ref.heightCm * pictureAspect(ref), 2),
-      thicknessMm: ref.rung === "card" ? ref.thicknessMm : null,
-      pictureOnBack: ref.wrap,
+      thicknessMm: ref.rung === "card" || ref.rung === "relief" ? ref.thicknessMm : null,
+      pictureOnBack: ref.rung === "relief" ? false : ref.wrap,
       analysis: {
         reasons: s.reasons,
         symmetry: round(s.symmetry),
@@ -82,7 +100,21 @@ export async function exportPicture(p: OpenPicture, ref: PictureRef): Promise<{ 
         parts: s.parts,
         shading: round(s.shading),
       },
-      files: { "original.png": "the picture as opened", "cutout.png": "with its background removed", "model.glb": "the 3D object, real size in metres" },
+      relief:
+        ref.rung === "relief"
+          ? {
+              label: "Relief: estimated depth, front only",
+              depthStrength: round(ref.reliefDepth, 3),
+              depthMap: files.depth ? { width: files.depth.width, height: files.depth.height, note: "0 is the farthest point in the picture and 65535 the nearest; an estimate, not a measurement" } : null,
+              model: { name: DEPTH_FILES[0].name, source: MODEL_SOURCE, licence: "Apache-2.0", sha256: DEPTH_FILES[0].sha256 },
+            }
+          : undefined,
+      files: {
+        "original.png": "the picture as opened",
+        "cutout.png": "with its background removed",
+        "model.glb": "the 3D object, real size in metres",
+        ...(ref.rung === "relief" && files.depth ? { "depth.png": "the estimated depth, 8-bit, light is near (for looking at)", "depth.u16le.bin": "the estimated depth, exact: 16-bit little-endian, row by row" } : {}),
+      },
     };
     const enc = new TextEncoder();
     const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
@@ -92,6 +124,7 @@ export async function exportPicture(p: OpenPicture, ref: PictureRef): Promise<{ 
         { name: "original.png", data: await bytes(files.original) },
         { name: "cutout.png", data: await bytes(files.cutout) },
         { name: "model.glb", data: await toGlb(p, ref) },
+        ...(ref.rung === "relief" && files.depth ? await depthFiles(files.depth) : []),
       ],
       new Date(),
     );

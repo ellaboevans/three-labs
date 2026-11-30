@@ -19,6 +19,7 @@ const PICTURE: PictureRef = {
   material: "glass",
   thicknessMm: 3,
   wrap: true,
+  reliefDepth: 0.35,
 };
 
 /** A setup that differs from the default in every part a link must carry. */

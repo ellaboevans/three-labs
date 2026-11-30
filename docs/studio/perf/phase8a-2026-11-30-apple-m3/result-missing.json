@@ -1,0 +1,44 @@
+{
+ "mode": "missing",
+ "date": "2026-11-30T13:57:09.709Z",
+ "picture": "/Users/user/three-lab/src/studio/products/picture/testset/set/01-bottle.png",
+ "steps": {
+  "editorOpened": true,
+  "reliefChosen": true,
+  "askBeforeDownload": false,
+  "askShowsSize": "Download 79.6 MB and estimate",
+  "netBeforeConsent": 0,
+  "errorText": "The depth files are not installed on this server. Run `npm run fetch:depth` where the studio is served."
+ },
+ "rssBefore": 1284,
+ "perfBaseline": {
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "vendor": "Google Inc. (Apple)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "three": "187",
+  "devicePixelRatio": 1,
+  "rendererPixelRatio": 1,
+  "drawingBuffer": [
+   1280,
+   900
+  ],
+  "cssSize": [
+   1280,
+   900
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+ },
+ "rssIdleBeforeEstimate": 1211,
+ "byTypeBefore": {
+  "browser": 208,
+  "gpu-process": 189,
+  "network": 65,
+  "utility": 85,
+  "renderer": 665
+ },
+ "cachesAfterError": [],
+ "errors": [],
+ "thirdParty": [],
+ "nonGet": [],
+ "load": "2.08"
+}

@@ -9,18 +9,21 @@ import { useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { EnvContext } from "../../envmap";
 import { PictureSurface } from "../../materialsLib";
 import { cmToSet, type PictureRef } from "../catalog";
-import { buildCard, buildRevolve, cardDepth, colourHex, pictureTexture, type PictureLook } from "./pictureGeometry";
+import { buildPictureGeometry, colourHex, pictureTexture, type PictureLook } from "./pictureGeometry";
 import { ensurePicture, pictureEntry, subscribePictures, type OpenPicture, type PictureEntry } from "./pictureModel";
 
-export function PictureMesh({ picture, look }: { picture: OpenPicture; look: PictureLook }) {
+export function PictureMesh({ picture, look, onRelief }: { picture: OpenPicture; look: PictureLook; onRelief?: (stats: { triangles: number } | null) => void }) {
   const texture = useMemo(() => pictureTexture(picture), [picture]);
   useEffect(() => () => texture.dispose(), [texture]);
-  const depth = cardDepth(look);
   const geometry = useMemo(
-    () => (look.rung === "revolve" ? buildRevolve(picture) : buildCard(picture, depth)),
-    [picture, look.rung, depth],
+    () => buildPictureGeometry(picture, { rung: look.rung, material: look.material, heightCm: look.heightCm, thicknessMm: look.thicknessMm, wrap: look.wrap, reliefDepth: look.reliefDepth }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the parts of `look` that shape the geometry are listed
+    [picture, look.rung, look.heightCm, look.thicknessMm, look.reliefDepth],
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => {
+    onRelief?.(geometry.userData.relief ? { triangles: geometry.userData.relief.triangles } : null);
+  }, [geometry, onRelief]);
   const plain = colourHex(picture.silhouette.meanColor);
   // the edge of a card: its average colour, a little darker, as the cut edge of printed board is
   const edge = colourHex(picture.silhouette.meanColor.map((v) => v * 0.7) as [number, number, number]);
@@ -28,7 +31,10 @@ export function PictureMesh({ picture, look }: { picture: OpenPicture; look: Pic
   return (
     <mesh geometry={geometry} castShadow>
       <PictureSurface attach="material-0" kind={k} map={texture} />
-      {look.rung === "revolve" ? (
+      {look.rung === "relief" && geometry.groups.length === 2 ? (
+        // the front carries the picture; the sides and the flat back are the edge colour (two draw calls)
+        <PictureSurface attach="material-1" kind={k} color={edge} />
+      ) : look.rung === "revolve" ? (
         look.wrap ? <PictureSurface attach="material-1" kind={k} map={texture} /> : <PictureSurface attach="material-1" kind={k} color={plain} />
       ) : (
         <>

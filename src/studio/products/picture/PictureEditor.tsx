@@ -7,7 +7,7 @@
  *
  * The cut-out never blocks: whatever is kept when the user presses the button is used.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import {
@@ -21,6 +21,8 @@ import {
   type PictureRung,
 } from "../catalog";
 import { PictureMesh } from "./PictureMesh";
+import { ReliefPanel } from "./ReliefPanel";
+import type { DepthMap } from "../../relief/depthMap";
 import type { PictureLook } from "./pictureGeometry";
 import { savePicture, type OpenPicture } from "./pictureModel";
 import { applyMask, brushStroke, DEFAULT_TOLERANCE, floodRemove, fullMask, maskFromAlpha, removeBackground, type Mask, type Raster } from "./raster";
@@ -36,6 +38,8 @@ export interface EditorSession {
   notes: string[];
   /** When re-editing a product already on the turntable. */
   current?: PictureRef;
+  /** Relief: the depth already estimated for this picture on this device. */
+  depth?: DepthMap | null;
 }
 
 type Tool = "remove" | "erase" | "restore";
@@ -79,6 +83,10 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
   const [height, setHeight] = useState<number | null>(cur ? cur.heightCm : null);
   const [thickness, setThickness] = useState(cur ? cur.thicknessMm : 2);
   const [wrap, setWrap] = useState(cur ? cur.wrap : true);
+  const [depth, setDepth] = useState<DepthMap | null>(session.depth ?? null);
+  const [reliefDepth, setReliefDepth] = useState(cur ? cur.reliefDepth : 0.35);
+  const [triangles, setTriangles] = useState<number | null>(null);
+  const onRelief = useCallback((st: { triangles: number } | null) => setTriangles(st ? st.triangles : null), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,11 +94,11 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
   const picture: OpenPicture = useMemo(() => {
     const cutout = applyMask(img, mask);
     const m = maskFromAlpha(cutout);
-    return { name: session.name, original: img, cutout, mask: m, silhouette: analyse(cutout, m) };
-  }, [img, mask, session.name]);
+    return { name: session.name, original: img, cutout, mask: m, silhouette: analyse(cutout, m), depth };
+  }, [img, mask, session.name, depth]);
   const s = picture.silhouette;
   const rung: PictureRung = rungChoice ?? s.suggestion;
-  const aspect = rung === "card" ? s.cardAspect : s.aspect;
+  const aspect = rung === "revolve" ? s.aspect : s.cardAspect;
   const defaults = pictureDefaults(rung, aspect);
   const maxH = importMaxHeightCm(aspect);
   const look: PictureLook = {
@@ -99,6 +107,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
     heightCm: Math.min(height ?? defaults.heightCm, maxH),
     thicknessMm: thickness,
     wrap,
+    reliefDepth,
   };
 
   useEffect(() => {
@@ -159,6 +168,10 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
         setError("Nothing is left to make a product from. Undo, or start again.");
         return;
       }
+      if (rung === "relief" && !depth) {
+        setError("Relief needs its depth estimate. Press Estimate depth first, or choose Card or Revolve.");
+        return;
+      }
       const { key, stored } = await savePicture(picture);
       const ref: PictureRef = {
         key,
@@ -171,6 +184,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
         material: look.material,
         thicknessMm: thickness,
         wrap,
+        reliefDepth,
       };
       onPlace(ref, stored ? [] : ["It could not be stored on this device, so it will be gone when the page is reloaded."]);
     } catch {
@@ -274,7 +288,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
 
         {/* what it makes, and the settings */}
         <section className="flex w-[360px] shrink-0 flex-col gap-3" aria-label="What it makes">
-          <div className="relative h-[300px] overflow-hidden rounded-lg border border-white/10 bg-[#2a2a2e]">
+          <div className="relative h-[300px] shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#2a2a2e]">
             <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [1.4, 0.9, 2.2], fov: 32, near: 0.01, far: 50 }} gl={{ antialias: true }}>
               <Environment resolution={128} frames={1}>
                 <Lightformer form="rect" intensity={3} position={[-2.5, 2, 2]} scale={[2, 2, 1]} />
@@ -285,7 +299,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
               <directionalLight position={[-2, 3, 3]} intensity={1.6} />
               {s.ok && (
                 <group position={[0, -0.5, 0]}>
-                  <PictureMesh picture={picture} look={{ ...look, heightCm: look.heightCm }} />
+                  <PictureMesh picture={picture} look={{ ...look, heightCm: look.heightCm }} onRelief={onRelief} />
                 </group>
               )}
               <OrbitControls makeDefault target={[0, 0, 0]} enablePan={false} minDistance={1} maxDistance={6} />
@@ -312,7 +326,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
           <div>
             <div className="mb-1 text-[11px] text-white/60">Make it as</div>
             <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-              {(["revolve", "card"] as const).map((r) => (
+              {(["revolve", "card", "relief"] as const).map((r) => (
                 <button key={r} type="button" aria-pressed={rung === r} onClick={() => setRungChoice(r)} className={`${pill(rung === r)} flex-1`}>
                   {RUNG_INFO[r].label}
                   {r === s.suggestion ? " (suggested)" : ""}
@@ -321,6 +335,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
             </div>
             <p className="mt-1 text-[11px] leading-snug text-white/45">{RUNG_INFO[rung].limits}</p>
           </div>
+          {rung === "relief" && <ReliefPanel original={img} depth={depth} onDepth={(d) => setDepth(d)} strength={reliefDepth} onStrength={setReliefDepth} triangles={triangles} />}
 
           <div>
             <div className="mb-1 text-[11px] text-white/60">Made of (your choice; it is not guessed from the picture)</div>
@@ -357,16 +372,18 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
             <span className="text-white/40">{(look.heightCm * aspect).toFixed(1)} cm wide. Up to {maxH.toFixed(1)} cm tall fits the turntable.</span>
           </label>
 
-          {rung === "card" && (
+          {rung !== "revolve" && (
             <label className="block text-[11px] text-white/60">
-              <span className="flex justify-between">Thickness <span className="font-mono text-white/80">{thickness.toFixed(1)} mm</span></span>
+              <span className="flex justify-between">{rung === "relief" ? "Slab behind the relief" : "Thickness"} <span className="font-mono text-white/80">{thickness.toFixed(1)} mm</span></span>
               <input type="range" min={PRODUCT_LIMITS.picture.thicknessMm[0]} max={20} step={0.1} value={thickness} onChange={(e) => setThickness(Number(e.target.value))} className="mt-1 w-full accent-white" />
             </label>
           )}
-          <label className="flex items-center justify-between text-[11px] text-white/70">
-            Picture on the back too (mirrored)
-            <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} className="accent-white" />
-          </label>
+          {rung !== "relief" && (
+            <label className="flex items-center justify-between text-[11px] text-white/70">
+              Picture on the back too (mirrored)
+              <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} className="accent-white" />
+            </label>
+          )}
 
           {error && <p role="alert" className="rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] text-red-100">{error}</p>}
           <div className="mt-auto flex gap-2">

@@ -18,6 +18,7 @@ import type { PictureMaterial, PictureRung } from "../catalog";
 import { cardOutline, revolveMesh, revolveProfile } from "./meshes";
 import type { OpenPicture } from "./pictureModel";
 import { bleed } from "./raster";
+import { buildRelief, type ReliefMesh } from "../../relief/reliefMesh";
 
 export interface PictureLook {
   rung: PictureRung;
@@ -26,6 +27,8 @@ export interface PictureLook {
   heightCm: number;
   thicknessMm: number;
   wrap: boolean;
+  /** Relief only: 0 (a flat slab) to 1 (the deepest relief). */
+  reliefDepth: number;
 }
 
 /** A card's thickness in object units (its height is 1). */
@@ -112,3 +115,40 @@ export function buildCard(p: OpenPicture, depth: number): BufferGeometry {
   return g;
 }
 
+
+/**
+ * Relief: the picture pushed out by its depth map (Phase 8a), in object units (height 1, base at
+ * y = 0, centred on z = 0). Groups: 0 the front (the picture), 1 the sides and the flat back (the
+ * edge colour): two draw calls. Null when the picture has no depth map (a shared link, or not estimated).
+ * The mesh's own numbers (cell size, triangle count) are in `userData.relief`.
+ */
+export function buildReliefGeometry(p: OpenPicture, look: Pick<PictureLook, "thicknessMm" | "heightCm" | "reliefDepth">): BufferGeometry | null {
+  if (!p.depth || !p.silhouette.ok) return null;
+  const m: ReliefMesh = buildRelief({
+    mask: p.mask,
+    width: p.silhouette.width,
+    height: p.silhouette.height,
+    box: p.silhouette.cardBox,
+    depth: p.depth,
+    strength: look.reliefDepth,
+    baseThickness: cardDepth(look),
+  });
+  if (m.triangles === 0) return null;
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(m.positions, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(m.uvs, 2));
+  g.setIndex(new Uint32BufferAttribute(m.indices, 1));
+  // two groups, so two draw calls: the front (the picture) and the sides with the flat back (the edge colour)
+  g.addGroup(0, m.frontCount, 0);
+  g.addGroup(m.frontCount, m.sideCount + m.backCount, 1);
+  g.computeVertexNormals();
+  g.userData.relief = { triangles: m.triangles, step: m.step, thickness: m.thickness };
+  return g;
+}
+
+/** The geometry of any picture product: Relief falls back to a thin Card when it has no depth map. */
+export function buildPictureGeometry(p: OpenPicture, look: PictureLook): BufferGeometry {
+  if (look.rung === "revolve") return buildRevolve(p);
+  if (look.rung === "relief") return buildReliefGeometry(p, look) ?? buildCard(p, cardDepth(look));
+  return buildCard(p, cardDepth(look));
+}
