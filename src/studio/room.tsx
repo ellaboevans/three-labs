@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import {
   CanvasTexture,
@@ -20,6 +20,8 @@ import { GhanaFlag, UsFlag } from "./flag";
 import { useBaked, useRoom, withChart } from "./roomLight";
 import { StaticBatch } from "./batch";
 import { SideDoor } from "./workstation/door";
+import { createScreens } from "./workstation/screens";
+import { getPreview, subscribePreview } from "./workstation/preview";
 import { FloorOutlet, Workstation } from "./workstation/parts";
 import { cableGeometry, distroFloorBox, DISTRO_SOCKET_DX, fixedCables, lightCable, type Cable } from "./workstation/cables";
 import { STUDIO_SIGN } from "./identity";
@@ -134,70 +136,6 @@ function doorCanvas() {
     gr.addColorStop(1, "#5d6065");
     g.fillStyle = gr;
     g.fillRect(0, i * 16, 64, 16);
-  }
-  return c;
-}
-
-/** What the photographer's tethered capture software might show. */
-function screenCanvas(seed: number) {
-  const W = 640, H = 400;
-  const { c, g } = canvas(W, H);
-  const rnd = mulberry32(seed);
-  g.fillStyle = "#0f1012";
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = "#1a1b1e";
-  g.fillRect(0, 0, W, 26);
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = "#34363b";
-    g.fillRect(14 + i * 64, 8, 50, 10);
-  }
-  // filmstrip
-  for (let i = 0; i < 6; i++) {
-    const y = 40 + i * 58;
-    const gr = g.createLinearGradient(0, y, 0, y + 50);
-    gr.addColorStop(0, "#4a4a52");
-    gr.addColorStop(1, "#1d1d22");
-    g.fillStyle = gr;
-    g.fillRect(12, y, 76, 50);
-    g.fillStyle = i === 2 ? "#e8c37a" : "#a9a9b0";
-    g.fillRect(44, y + 8, 12, 34);
-    g.fillRect(48, y + 4, 4, 6);
-    if (i === 2) {
-      g.strokeStyle = "#f0b94d";
-      g.lineWidth = 2;
-      g.strokeRect(11, y - 1, 78, 52);
-    }
-  }
-  // preview
-  const gr = g.createLinearGradient(100, 40, 520, 360);
-  gr.addColorStop(0, "#55565e");
-  gr.addColorStop(1, "#202126");
-  g.fillStyle = gr;
-  g.fillRect(100, 40, 420, 330);
-  g.fillStyle = "#16171b";
-  g.beginPath();
-  g.roundRect(268, 90, 84, 250, 14);
-  g.fill();
-  g.fillStyle = "#c9a45a";
-  g.fillRect(292, 62, 36, 32);
-  g.fillStyle = "#dedde2";
-  g.fillRect(274, 170, 72, 90);
-  g.fillStyle = "rgba(255,255,255,0.7)";
-  g.fillRect(272, 96, 3, 240);
-  g.fillRect(345, 96, 3, 240);
-  // histogram + sliders
-  g.fillStyle = "#17181b";
-  g.fillRect(532, 40, 98, 90);
-  g.fillStyle = "#8d8f98";
-  for (let i = 0; i < 48; i++) {
-    const h = 6 + Math.abs(Math.sin(i * 0.2) * 40 + rnd() * 14);
-    g.fillRect(536 + i * 1.9, 126 - h, 1.5, h);
-  }
-  for (let i = 0; i < 6; i++) {
-    g.fillStyle = "#2c2e33";
-    g.fillRect(536, 150 + i * 28, 90, 3);
-    g.fillStyle = "#e0e0e6";
-    g.fillRect(536 + 20 + rnd() * 50, 146 + i * 28, 6, 11);
   }
   return c;
 }
@@ -537,13 +475,23 @@ function PaperRolls() {
 }
 
 function TetherStation() {
-  const { monitor, lap } = useMemo(() => {
-    const m = new CanvasTexture(screenCanvas(3));
-    m.colorSpace = SRGBColorSpace;
-    const l = new CanvasTexture(screenCanvas(8));
-    l.colorSpace = SRGBColorSpace;
-    return { monitor: m, lap: l };
-  }, []);
+  // an editing program on the monitor and a library with tethered capture on the laptop (workstation/screens.ts),
+  // both showing the camera's own picture of the set whenever there is one (workstation/PreviewRender.tsx)
+  const invalidate = useThree((s) => s.invalidate);
+  const screens = useMemo(() => createScreens(), []);
+  useEffect(() => {
+    const show = () => {
+      screens.draw(getPreview()?.canvas ?? null);
+      invalidate();
+    };
+    if (getPreview()) show();
+    const off = subscribePreview(show);
+    return () => {
+      off();
+      screens.dispose();
+    };
+  }, [screens, invalidate]);
+  const monitor = screens.monitor, lap = screens.laptop;
   return (
     <group position={[TETHER[0], 0, TETHER[2]]} rotation={[0, TETHER_YAW, 0]}>
       <Workstation monitor={monitor} laptop={lap} />

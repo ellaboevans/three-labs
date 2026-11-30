@@ -190,7 +190,7 @@ interface Product {
 | Preset | Real size | Parameters (in the scene document) | Draw calls | Triangles |
 | --- | --- | --- | --- | --- |
 | Bottle | 11.4 cm (10.5–15) | height, shoulder (sloping to square), glass tint, liquid colour. The label is the made-up "AURÉ" | 4 | 7,104 |
-| Watch | 6.5 cm standing on its strap; 40 mm case | case metal (steel, gold, black), dial colour, strap colour. Case, bezel, crown, dial, hands at 10:10:35, hour markers, minute track, one-piece strap with buckle. **No logo, no dial artwork, no writing** | 6 | 5,468 |
+| Watch | 6.5 cm standing on its strap; 40 mm case | case metal (steel, gold, black), dial colour, strap colour. Case, bezel, crown, a printed dial (brushed in the chosen colour, gold numerals 12, 1–4 and 8–11, the maker's name and mark, and the Ghana coat of arms: `products/watchFace.ts`), thin hands at 10:10:35, one-piece strap with buckle. No applied hour markers and no minute track since 2026-11-30 | 6 | 5,468 |
 | Jewellery | 2.55 cm; band 17.4 mm inside; 6.5 mm stone | metal (gold, platinum, rose), stone (diamond, ruby, emerald, sapphire). Band, six-prong setting, round brilliant | 3 | 8,382 |
 
   Triangles are counted from the geometry (one pass; a frame draws shadow casters more than once). The bottle's default shape is exactly the bottle the studio had before (tested).

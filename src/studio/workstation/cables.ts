@@ -21,6 +21,7 @@ import { BufferGeometry, BoxGeometry, CatmullRomCurve3, Euler, Matrix4, Quaterni
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { DISTRO, DISTRO_SIZE } from "../layout";
 import type { LightCfg } from "../lights";
+import { CAMERA_PORT_AT } from "../camera/spec";
 import { standGeo, HEAD_R, LEG_R } from "../standGeo";
 import {
   FLOOR_BOX_SOCKETS, DESK, GROMMET, GROMMET_R, inDesk, LAPTOP_AT, LAPTOP_PORTS, MONITOR_AT, MONITOR_PORTS,
@@ -263,9 +264,34 @@ function dedupe(ctrl: V3[]): V3[] {
 /* The tether                                                           */
 /* ------------------------------------------------------------------ */
 
-/** The camera body's side port, in the body's own frame (the grip is on the other side). */
-export const CAMERA_PORT: V3 = [-0.18, -0.05, 0.02];
-export const CAMERA_TRIPOD_REACH = 0.6;
+/** The camera body's side port, in the body's own frame (the grip is on the other side): camera/spec.ts. */
+export const CAMERA_PORT: V3 = CAMERA_PORT_AT;
+
+/** The tripod under a camera at `camPos`: where its legs meet, and its three feet on the floor. Shared by the drawing and the cable. */
+export const TRIPOD = { reach: 0.6, headDrop: 0.12, legR: 0.02 } as const;
+export function tripod(camPos: V3): { hub: V3; feet: V3[] } {
+  const [px, py, pz] = camPos;
+  const feet = [0, 1, 2].map((k) => {
+    const a = (k * 2 * Math.PI) / 3 + Math.PI / 2;
+    return [px + Math.cos(a) * TRIPOD.reach, 0.02, pz + Math.sin(a) * TRIPOD.reach] as V3;
+  });
+  return { hub: [px, py - TRIPOD.headDrop, pz], feet };
+}
+/** How far a cable stays from the tripod's legs (negative: it touches one). */
+export function tripodClearance(c: Cable, camPos: V3): number {
+  const t = tripod(camPos);
+  let min = Infinity;
+  for (const foot of t.feet) {
+    const a = v(t.hub), b = v(foot);
+    const ab = b.clone().sub(a);
+    for (const p of c.pts) {
+      const k = Math.max(0, Math.min(1, v(p).sub(a).dot(ab) / ab.lengthSq()));
+      const d = v(p).distanceTo(a.clone().addScaledVector(ab, k)) - TRIPOD.legR - c.radius;
+      if (d < min) min = d;
+    }
+  }
+  return min;
+}
 
 /** The camera's side port in the room, and the way a plug goes into it. */
 export function cameraPort(pos: V3, pitch: number, az: number): { at: V3; into: V3 } {
@@ -310,7 +336,7 @@ export function tetherCable(camPos: V3, pitch: number, az: number): { cable: Cab
   const port = cameraPort(camPos, pitch, az);
   const P = v(port.at);
   const into = v(port.into);
-  // the tripod: floor point under the camera, and its three feet (as CameraModel draws them)
+  // the tripod: floor point under the camera, and the angles of its three feet (as CameraModel draws them)
   const base = new Vector3(camPos[0], 0, camPos[2]);
   const feet = [0, 1, 2].map((k) => (k * 2 * Math.PI) / 3 + Math.PI / 2);
   // the cable enters the tripod through the gap between two feet that faces the desk
@@ -333,17 +359,21 @@ export function tetherCable(camPos: V3, pitch: number, az: number): { cable: Cab
   const along = (t: number, b: number) => F.clone().addScaledVector(runDir, t).addScaledVector(side, b).setY(FY);
   const floor: V3[] = [along(0.2, bow * 0.8), along(0.45, bow), along(0.72, -bow * 0.4)].map((p) => p.toArray() as V3);
   const inner = approach(0.3);
-  // up to the camera: hug the axis of the tripod, then out to the port with a loop
-  const portOut = P.clone().addScaledVector(into, -0.08);
-  const above = new Vector3(portOut.x, Math.max(0.5, portOut.y - 0.25), portOut.z);
+  // up to the camera: climb in the gap between two legs, then reach in to the port with a loop that hangs below it
+  const portOut = P.clone().addScaledVector(into, -0.07);
+  const colR = 0.3;
+  const col = (y: number) => [base.x + gx * colR, y, base.z + gz * colR] as V3;
+  const hang = Math.max(0.35, portOut.y - 0.16);
   const ctrl: V3[] = [
     ...start,
     ...floor,
     outer.toArray() as V3,
     approach(0.55).toArray() as V3,
     inner.toArray() as V3,
-    [portOut.x, 0.3, portOut.z],
-    above.toArray() as V3,
+    col(0.25),
+    col(Math.max(0.5, hang * 0.55)),
+    col(hang),
+    [portOut.x * 0.5 + col(hang)[0] * 0.5, portOut.y - 0.05, portOut.z * 0.5 + col(hang)[2] * 0.5],
     portOut.toArray() as V3,
     port.at,
   ];

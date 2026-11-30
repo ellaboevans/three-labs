@@ -7,7 +7,8 @@
  */
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { mulberry32 } from "@/dataviz/rng";
-import { BOX_MAKER, drawLaptopMark, drawMonitorWordmark, MARKS, TETHER_LABEL } from "./brands";
+import { CAMERA, CAMERA_LCD } from "../camera/spec";
+import { BOX_MAKER, CAMERA_TEXT, drawCameraWordmark, drawLaptopMark, drawMonitorWordmark, MARKS, TETHER_LABEL } from "./brands";
 
 function make(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -299,3 +300,207 @@ export function tetherLabelTexture(): CanvasTexture | null {
   g.fillText("ACTIVE EXTENSION", 128, 88, 230);
   return tex(c);
 }
+
+/** The maker's name for the front of the camera body, on a transparent canvas. */
+export function cameraMakerTexture(): CanvasTexture | null {
+  if (!MARKS.camera) return null;
+  const { c, g } = make(256, 64);
+  drawCameraWordmark(g, 256, 64, "#e4e4e6");
+  return tex(c);
+}
+
+/** The model name for the grip, and the lens's own line of lettering for its barrel. Each on a transparent canvas. */
+export function cameraModelTexture(): CanvasTexture | null {
+  if (!MARKS.camera) return null;
+  const { c, g } = make(256, 64);
+  g.fillStyle = "#c6c6ca";
+  g.font = "700 40px Arial, Helvetica, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(CAMERA_TEXT.model, 128, 34, 230);
+  return tex(c);
+}
+export function lensTextTexture(): CanvasTexture | null {
+  if (!MARKS.camera) return null;
+  const { c, g } = make(1024, 64);
+  g.fillStyle = "#e9e9eb";
+  g.font = "600 38px Arial, Helvetica, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(CAMERA_TEXT.lens, 512, 34, 980);
+  return tex(c);
+}
+
+/* ------------------------------------------------------------------ */
+/* The camera's back: the rubber, the buttons and the rear screen       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The back plate of the camera body: textured black rubber with the buttons, their legends, the big
+ * dial with its centre button, and the maker's name under the screen. The screen's own picture is a
+ * separate texture on top. 10 px per millimetre.
+ */
+export function cameraBackTexture(): CanvasTexture {
+  const W = Math.round(CAMERA.body.w * 10000), H = Math.round(CAMERA.core.h * 10000);
+  const { c, g } = make(W, H);
+  const rnd = mulberry32(55);
+  g.fillStyle = "#121214";
+  g.fillRect(0, 0, W, H);
+  // pebbled rubber
+  for (let i = 0; i < 26000; i++) {
+    g.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "0,0,0"},${0.025 + rnd() * 0.05})`;
+    g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 2, 2 + rnd() * 2);
+  }
+  const X = (xm: number) => (xm + CAMERA.body.w / 2) * 10000;
+  const Y = (ym: number) => (CAMERA.core.h / 2 - ym) * 10000;
+  const R = (rm: number) => rm * 10000;
+  const button = (xm: number, ym: number, rm: number, legend?: string, legendAt: "above" | "below" | "right" = "above", fill = "#1d1e21") => {
+    g.fillStyle = "rgba(0,0,0,0.5)";
+    g.beginPath();
+    g.arc(X(xm), Y(ym) + 2, R(rm) + 2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(X(xm), Y(ym), R(rm), 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.14)";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.arc(X(xm), Y(ym), R(rm) - 1, Math.PI * 1.05, Math.PI * 1.95);
+    g.stroke();
+    if (legend) {
+      g.fillStyle = "rgba(235,235,238,0.88)";
+      g.font = "600 17px Arial, Helvetica, sans-serif";
+      g.textAlign = legendAt === "right" ? "left" : "center";
+      g.textBaseline = "middle";
+      const lx = legendAt === "right" ? X(xm) + R(rm) + 6 : X(xm);
+      const ly = legendAt === "above" ? Y(ym) - R(rm) - 12 : legendAt === "below" ? Y(ym) + R(rm) + 12 : Y(ym);
+      g.fillText(legend, lx, ly);
+    }
+  };
+  const icon = (xm: number, ym: number, draw: (g: CanvasRenderingContext2D) => void) => {
+    g.save();
+    g.translate(X(xm), Y(ym));
+    g.strokeStyle = "#d8d8dc";
+    g.fillStyle = "#d8d8dc";
+    g.lineWidth = 2.2;
+    draw(g);
+    g.restore();
+  };
+  // the screen's bezel: a slightly raised dark frame the screen sits in
+  g.fillStyle = "#050506";
+  rr(g, X(CAMERA_LCD.x) - R(CAMERA_LCD.w / 2 + 0.003), Y(CAMERA_LCD.y) - R(CAMERA_LCD.h / 2 + 0.003), R(CAMERA_LCD.w + 0.006), R(CAMERA_LCD.h + 0.006), 8);
+  g.fill();
+  // the maker's name under the screen
+  const wm = make(240, 56);
+  drawCameraWordmark(wm.g, 240, 56, "#e6e6e8");
+  g.drawImage(wm.c, X(CAMERA_LCD.x) - 70, Y(CAMERA_LCD.y - CAMERA_LCD.h / 2) + 16, 140, 33);
+  // top row, left of the viewfinder: the menu and info buttons
+  button(-0.053, 0.0285, 0.0046, "MENU", "below");
+  button(-0.04, 0.0285, 0.0046, "INFO.", "below");
+  // right of the viewfinder: the live-view button, and the focus buttons
+  button(0.022, 0.0265, 0.0072, "START/STOP", "below", "#222428");
+  button(0.0405, 0.0305, 0.0046, "AF-ON", "above");
+  button(0.0505, 0.0305, 0.0046);
+  button(0.06, 0.0305, 0.0046);
+  // the column right of the screen: zoom, playback; and the trash button below
+  button(0.0285, 0.009, 0.0046);
+  icon(0.0285, 0.009, (q) => {
+    q.beginPath();
+    q.arc(-1, -1, 4.5, 0, Math.PI * 2);
+    q.moveTo(2.4, 2.4);
+    q.lineTo(6, 6);
+    q.stroke();
+  });
+  button(0.0285, -0.0015, 0.0046);
+  icon(0.0285, -0.0015, (q) => {
+    q.beginPath();
+    q.moveTo(-3, -4);
+    q.lineTo(5, 0);
+    q.lineTo(-3, 4);
+    q.closePath();
+    q.fill();
+  });
+  button(0.0385, 0.0045, 0.0046);
+  icon(0.0385, 0.0045, (q) => {
+    q.strokeRect(-4.5, -4.5, 9, 9);
+  });
+  button(0.0285, -0.0285, 0.0046);
+  icon(0.0285, -0.0285, (q) => {
+    q.strokeRect(-3.5, -3, 7, 8);
+    q.beginPath();
+    q.moveTo(-5, -3.5);
+    q.lineTo(5, -3.5);
+    q.stroke();
+  });
+  // the big dial: a toothed ring with its centre button
+  const dx = X(0.0475), dy = Y(-0.0115);
+  g.fillStyle = "#17181b";
+  g.beginPath();
+  g.arc(dx, dy, R(0.0185), 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#26272b";
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    g.fillRect(dx + Math.cos(a) * R(0.0165) - 2, dy + Math.sin(a) * R(0.0165) - 4, 4, 8);
+  }
+  g.fillStyle = "#1c1d20";
+  g.beginPath();
+  g.arc(dx, dy, R(0.0118), 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "rgba(255,255,255,0.18)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(dx, dy, R(0.0118), 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = "#e4e4e8";
+  g.font = "700 22px Arial, Helvetica, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("SET", dx, dy);
+  // the lock switch's legend, bottom right
+  g.fillStyle = "rgba(235,235,238,0.8)";
+  g.font = "600 17px Arial, Helvetica, sans-serif";
+  g.textAlign = "left";
+  g.fillText("LOCK\u25B8", X(0.0295), Y(-0.0345));
+  return tex(c);
+}
+
+/** The camera's rear screen (3:2): the latest picture, with the shooting details over it. */
+export function createCameraLcd() {
+  const W = 660, H = 440;
+  const { c, g } = make(W, H);
+  const texture = tex(c);
+  const draw = (photo: HTMLCanvasElement | null) => {
+    g.fillStyle = "#050507";
+    g.fillRect(0, 0, W, H);
+    if (photo) {
+      const ar = photo.width / photo.height;
+      let dh = H - 12, dw = dh * ar;
+      if (dw > W - 12) {
+        dw = W - 12;
+        dh = dw / ar;
+      }
+      g.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+    // the playback overlay
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    g.fillRect(0, 0, W, 34);
+    g.fillRect(0, H - 34, W, 34);
+    g.fillStyle = "#ececef";
+    g.font = "600 21px Arial, Helvetica, sans-serif";
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.fillText("1/125   F5.6   ISO 100", 14, 17);
+    g.textAlign = "right";
+    g.fillText("\u25B6   1/1", W - 14, 17);
+    g.textAlign = "left";
+    g.fillText("IMG_0001.CR3", 14, H - 17);
+    g.textAlign = "right";
+    g.fillText("RAW   45.0M", W - 14, H - 17);
+    texture.needsUpdate = true;
+  };
+  draw(null);
+  return { texture, draw, dispose: () => texture.dispose() };
+}
+

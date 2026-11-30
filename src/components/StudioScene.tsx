@@ -85,6 +85,7 @@ import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
 import { Photographer, type MoveDir } from "@/studio/crew/director";
 import { probeRender, type LiveGl } from "@/studio/render/probe";
+import { PreviewRender } from "@/studio/workstation/PreviewRender";
 import { RENDER_LABEL, type Availability, type RenderInfo } from "@/studio/render/rules";
 import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
 
@@ -385,6 +386,8 @@ function Stage({
       {doc.set.props && <Props />}
       <Flags visible={doc.set.cards && !camMode} />
       {!camMode && <CameraModel pose={pose} />}
+      {/* the camera's own picture of the set, for the screens on the tether desk: drawn once after each settled change, in Studio view */}
+      <PreviewRender doc={doc} pose={pose} active={!camMode && !tracing} />
       {/* the photographer: out of shot in Camera view, and you are them when walking */}
       <PhotographerModel crew={crew} visible={!camMode && !walk} />
       {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}

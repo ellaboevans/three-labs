@@ -89,7 +89,7 @@ export const WATCH_MM = {
   dialZ: 9.6,
   crystalZ: 11,
   strapW: 20,
-  strapT: 2.4,
+  strapT: 3.2,
   /** The strap's loop: a closed oval in the Y-Z plane that passes behind the case, as a one-piece strap does. */
   loopA: 30, // half height
   loopB: 23, // half depth
@@ -111,9 +111,9 @@ export function strapPoint(t: number): [number, number] {
  */
 export function strapMesh(segments = 120): { positions: number[]; uvs: number[]; indices: number[]; ring: number } {
   const w = WATCH_MM.strapW / 2, t = WATCH_MM.strapT / 2, r = 0.7;
-  // section: [across, outward], counter-clockwise, corners eased
+  // section: [across, outward], counter-clockwise: a flat inside and a padded, domed outside that rolls off at the edges
   const section: [number, number][] = [
-    [-w + r, -t], [w - r, -t], [w, -t + r], [w, t - r], [w - r, t], [-w + r, t], [-w, t - r], [-w, -t + r],
+    [-w + r, -t], [w - r, -t], [w, -t + r], [w, t * 0.42], [w * 0.88, t * 0.78], [w * 0.62, t * 0.96], [w * 0.25, t], [-w * 0.25, t], [-w * 0.62, t * 0.96], [-w * 0.88, t * 0.78], [-w, t * 0.42], [-w, -t + r],
   ];
   const ring = section.length;
   const positions: number[] = [];
@@ -132,9 +132,10 @@ export function strapMesh(segments = 120): { positions: number[]; uvs: number[];
       ny = -ny;
       nz = -nz;
     }
-    section.forEach(([sx, sn], k) => {
+    section.forEach(([sx, sn]) => {
       positions.push(sx, y + ny * sn, z + nz * sn);
-      uvs.push(k / ring, u * 14);
+      // u across the strap (0 to 1), v along it (0 to 1): one leather picture covers the strap (products/leather.ts)
+      uvs.push((sx + w) / (2 * w), u);
     });
   }
   for (let i = 0; i < segments; i++) {

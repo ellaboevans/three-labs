@@ -34,9 +34,15 @@ export function Plastic({ kind, color }: { kind: PlasticKind; color?: string }) 
   );
 }
 
-export function Matte({ color }: { color: string }) {
+export function Matte({ color, print }: { color: string; /** A printed face (the watch's dial): the picture is the colour. */ print?: Texture }) {
   const { map, exposure } = useContext(EnvContext);
-  return <meshStandardMaterial color={color} roughness={MATTE.roughness} metalness={MATTE.metalness} envMap={map ?? undefined} envMapIntensity={MATTE.env * exposure} />;
+  return <meshStandardMaterial color={print ? "#ffffff" : color} map={print} roughness={MATTE.roughness} metalness={MATTE.metalness} envMap={map ?? undefined} envMapIntensity={MATTE.env * exposure} />;
+}
+
+/** A printed leather (the watch strap): the picture is the colour and also the bump, so the grain, pores and stitches catch the light. */
+export function Leather({ print }: { print: Texture }) {
+  const { map, exposure } = useContext(EnvContext);
+  return <meshStandardMaterial map={print} bumpMap={print} bumpScale={1.4} roughness={0.5} metalness={0.02} envMap={map ?? undefined} envMapIntensity={0.45 * exposure} />;
 }
 
 export function Paper({ map: image }: { map: Texture }) {

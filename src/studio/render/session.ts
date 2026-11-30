@@ -21,6 +21,7 @@
 import { ACESFilmicToneMapping, RectAreaLight, SRGBColorSpace, WebGLRenderer } from "three";
 import type { RenderPlan } from "./plan";
 import { isSoftwareGL, stopReason, TRACER_NAME, type RenderInfo, type SampleCounts, type TracerKind } from "./rules";
+import { loadArms } from "../products/arms";
 import { buildTracedSet, type SetReport, type TracedCamera, type TracedSet, type TracerParts } from "./tracedSet";
 
 export interface RenderProgress {
@@ -95,6 +96,7 @@ const makeCanvas = (plan: RenderPlan) => {
 };
 
 async function startWebGPU(plan: RenderPlan): Promise<{ tracer: Tracer; set: TracedSet }> {
+  await loadArms(); // the watch's dial carries the engraved arms: have them before the set is built
   const nav = navigator as Navigator & { gpu?: { requestAdapter: (o?: object) => Promise<{ info?: { vendor?: string; architecture?: string; device?: string; description?: string }; isFallbackAdapter?: boolean } | null> } };
   const adapter = await nav.gpu?.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) throw new Error("this browser offers no WebGPU graphics adapter");
@@ -183,6 +185,7 @@ async function startWebGPU(plan: RenderPlan): Promise<{ tracer: Tracer; set: Tra
 }
 
 async function startWebGL(plan: RenderPlan): Promise<{ tracer: Tracer; set: TracedSet }> {
+  await loadArms();
   const [{ WebGLPathTracer }, { PhysicalCamera }, { ShapedAreaLight }] = await Promise.all([
     import("three-gpu-pathtracer/src/core/WebGLPathTracer.js"),
     import("three-gpu-pathtracer/src/objects/PhysicalCamera.js"),

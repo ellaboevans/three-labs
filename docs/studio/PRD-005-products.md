@@ -52,7 +52,7 @@ We expect **Revolve and Import to carry most of the value**, with Card as the al
 
 **The watch is a fan tribute.** You are a fan of a Ghanaian heritage watch brand (Caveman Watches) and have no relationship with them. Search confirms it is a real, established brand. A portfolio piece is a reasonable place for a tribute, but a brand's name, logo and product designs are theirs. So:
 
-- Build a **generic parametric watch** with its own design. Do **not** copy their logo, dial artwork, case design or packaging.
+- Build a **parametric watch** with its own case, strap and hands. *Changed 2026-11-30 at the owner's request:* its dial now carries the maker's name and mark and the Ghana coat of arms, drawn by hand from product photographs, with a clear unofficial label and a note in the entry screen's "Privacy and credits" (RULES 6). Still do **not** copy their case design or packaging, and never use their files.
 - Label it plainly with this credit line (decided): **"Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand."** Small, factual, shown with the watch.
 - Keep it easy to remove: the brand reference lives in one place, so taking it down is a one-line change if the brand ever asks.
 - Optionally, send the brand a short, friendly note with the portfolio link. This is a courtesy, not a requirement. Permission would also unlock their real artwork later.
@@ -117,7 +117,7 @@ We expect **Revolve and Import to carry most of the value**, with Card as the al
 - **Gemstones and watch glass look fake** without dedicated materials. Mitigation: invest in two special materials; accept stylised results first.
 - **Background removal quality.** Simple tools struggle on busy photos. Mitigation: recommend transparent PNGs and plain backgrounds, show tips, and leave a learned model as a later option (ADR-006).
 - **Uploaded images are personal or confidential.** Mitigation: everything stays on the device; there is no upload path at all.
-- **Brand rights.** Mitigation: generic design, no logo, clear unofficial label, easy to remove (see the watch above).
+- **Brand rights.** Mitigation: a design of its own apart from the dial, a clear unofficial label, the name and mark in one file, easy to remove (see the watch above). The owner chose in 2026-11-30 to show the name and mark; whether that is acceptable beyond this personal learning project is not established.
 
 ## Open questions
 

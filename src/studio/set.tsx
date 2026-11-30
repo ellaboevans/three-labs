@@ -10,10 +10,10 @@ import {
 import { mulberry32 } from "@/dataviz/rng";
 import { EnvContext } from "./envmap";
 import { Rod } from "./softbox";
-import type { Vec3 } from "./lights";
 import { CYC, ROOM, poseToPos, type CamPose } from "./shots";
-import { boosterGeometry, cableGeometry, tapeGeometry, tetherCable } from "./workstation/cables";
+import { boosterGeometry, cableGeometry, tapeGeometry, tetherCable, tripod } from "./workstation/cables";
 import { tetherLabelTexture } from "./workstation/textures";
+import { CanonR5 } from "./camera/CanonR5";
 import { useBaked, withChart } from "./roomLight";
 import { CARDS, SET_PROPS } from "./layout";
 import { makeEndCap, makeSweep } from "./cycGeometry";
@@ -127,17 +127,14 @@ export function Flags({ visible }: { visible: boolean }) {
 
 /** The camera you're shooting with, on a tripod (or an overhead boom), tethered to the laptop. */
 export function CameraModel({ pose }: { pose: CamPose }) {
-  const { map, exposure } = useContext(EnvContext);
   const pos = poseToPos(pose);
   const [px, py, pz] = pos;
   const az = (pose.az * Math.PI) / 180;
   const pitch = -Math.atan2(py - pose.ty, Math.max(0.01, pose.dist));
   const overhead = py > 2.3;
-  const headY = py - 0.2;
-  const feet: Vec3[] = [0, 1, 2].map((k) => {
-    const a = (k * 2 * Math.PI) / 3 + Math.PI / 2;
-    return [px + Math.cos(a) * 0.6, 0.02, pz + Math.sin(a) * 0.6] as Vec3;
-  });
+  const trip = tripod([px, py, pz]);
+  const headY = trip.hub[1];
+  const feet = trip.feet;
   // The tether runs from the laptop's Thunderbolt port to the camera's side port (workstation/cables.ts):
   // its route is checked never to float or pass through anything, and it follows the camera.
   const { tether, tape, booster, boosterAt } = useMemo(() => {
@@ -171,9 +168,18 @@ export function CameraModel({ pose }: { pose: CamPose }) {
           {feet.map((f, i) => (
             <Rod key={i} a={[px, headY, pz]} b={f} r={0.02} color="#151518" />
           ))}
-          <mesh position={[px, headY + 0.05, pz]}>
-            <cylinderGeometry args={[0.05, 0.06, 0.1, 20]} />
+          {/* the head: a hub where the legs meet, a ball and its clamp plate, just under the body */}
+          <mesh position={[px, headY + 0.015, pz]}>
+            <cylinderGeometry args={[0.04, 0.045, 0.03, 24]} />
             <meshStandardMaterial color="#101013" roughness={0.5} metalness={0.5} />
+          </mesh>
+          <mesh position={[px, headY + 0.045, pz]}>
+            <sphereGeometry args={[0.027, 20, 16]} />
+            <meshStandardMaterial color="#17171a" roughness={0.35} metalness={0.8} />
+          </mesh>
+          <mesh position={[px, py - 0.063, pz]}>
+            <cylinderGeometry args={[0.024, 0.024, 0.012, 20]} />
+            <meshStandardMaterial color="#17171a" roughness={0.5} metalness={0.6} />
           </mesh>
         </>
       )}
@@ -198,32 +204,9 @@ export function CameraModel({ pose }: { pose: CamPose }) {
           </mesh>
         </group>
       )}
-      {/* body, aimed at the subject */}
+      {/* the camera, aimed at the subject (camera/CanonR5.tsx) */}
       <group position={pos} rotation={[pitch, az, 0, "YXZ"]}>
-        <mesh>
-          <boxGeometry args={[0.36, 0.23, 0.2]} />
-          <meshStandardMaterial color="#141417" roughness={0.65} metalness={0.2} />
-        </mesh>
-        <mesh position={[0.12, -0.01, 0.01]}>
-          <boxGeometry args={[0.1, 0.22, 0.22]} />
-          <meshStandardMaterial color="#0c0c0e" roughness={0.95} />
-        </mesh>
-        <mesh position={[0, 0.14, 0.01]}>
-          <boxGeometry args={[0.13, 0.07, 0.13]} />
-          <meshStandardMaterial color="#141417" roughness={0.65} />
-        </mesh>
-        <mesh position={[0, 0, -0.2]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.085, 0.09, 0.22, 40]} />
-          <meshStandardMaterial color="#101013" roughness={0.45} metalness={0.5} />
-        </mesh>
-        <mesh position={[0, 0, -0.24]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.092, 0.012, 10, 40]} />
-          <meshStandardMaterial color="#26262b" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 0, -0.312]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.01, 40]} />
-          <meshStandardMaterial color="#0a1226" roughness={0.04} metalness={0.4} envMap={map ?? undefined} envMapIntensity={1.5 * exposure} />
-        </mesh>
+        <CanonR5 />
       </group>
     </group>
   );

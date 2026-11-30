@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CHAIR_NOTE, EQUIPMENT, EQUIPMENT_DISCLAIMER } from "@/studio/workstation/brands";
 import { WATCH_TRIBUTE_CREDIT } from "@/studio/products/credit";
+import { ARMS_CREDIT } from "@/studio/products/arms";
 
 export function PrivacyNote() {
   const [open, setOpen] = useState(false);
@@ -66,7 +67,11 @@ export function PrivacyNote() {
             <p className="mt-3">{EQUIPMENT_DISCLAIMER}</p>
 
             <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">The watch</h3>
-            <p className="mt-2">{WATCH_TRIBUTE_CREDIT} It is a generic design: no logo, dial artwork or case copy.</p>
+            <p className="mt-2">
+              {WATCH_TRIBUTE_CREDIT} The dial carries the maker&apos;s name and mark and the Ghana coat of arms, as the real watch does, drawn by hand from product photographs. The coat of arms is the national emblem: it is shown whole, upright and in proportion, with its motto, only on the watch&apos;s dial, and with respect. The rest of the watch is a design of its own.
+            </p>
+
+            <p className="mt-2">{ARMS_CREDIT}</p>
 
             <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">Everything else</h3>
             <p className="mt-2">

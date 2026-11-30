@@ -54,3 +54,27 @@ Nothing is downloaded or added to the repository: every part is built in code, a
 | Exit sign | Secondary sources for NFPA 101 / OSHA letter size and ISO 7010 colour and luminance | The numbers in `workstation/exitSign.ts` | **Not checked against the standards themselves, nor against Ghana's rule** |
 
 Fonts: none loaded. The wordmark and keyboard legends use the browser's own system fonts when drawn.
+
+### Follow-up, 2026-11-30: the watch's dial and the screens
+
+| What | Reference looked at | Used for | Licence / status |
+| --- | --- | --- | --- |
+| The watch's dial | The product photographs on the maker's Patriot page (black, blue and red dials on gold cases, and a leather-strap version), fetched to look at and **not stored** | The dial's brush, the numerals' choice and size, the mark, name and place, the coat of arms' arrangement | Names and mark in `src/studio/products/credit.ts` only; hand-drawn; credit line in the UI and the entry note (RULES 6 as amended) |
+| The Ghana coat of arms | The arms as the watch shows them; the national emblem | A small hand-drawn, simplified version on the dial only (`products/coatOfArms.ts`) | A national emblem, shown with respect. **Ghana's rules on reproducing it were not researched** |
+| Screens | General knowledge of how a photo-editing program and a photo library with tethered capture are laid out | The two canvases in `workstation/screens.ts` | Lookalikes drawn by hand, not copies of the programs' interfaces; names and icon squares in `brands.ts` only |
+
+**The coat of arms drawing (Phase 9 follow-up, 2026-11-30).** `public/studio/watch/coat-of-arms-of-ghana.svg`, unmodified, 72,496 bytes, 720 × 600. Source: Wikimedia Commons, "File:Coat of arms of Ghana.svg", supplied by the owner. Author: Sodacan (own work, made with Inkscape). **Licence as the Commons page states it: Creative Commons Attribution-Share Alike 3.0 Unported (CC BY-SA 3.0). The same page also tags it public domain under Ghana's Copyright Act, 2005 (Act 690), as official state material; the two statements conflict on the page and that is not resolved here. It carries Commons' insignia notice: the use of such symbols is restricted in many countries, independent of copyright.** Used only on the watch's dial, converted to a gold engraving at run time (the file itself is not altered); credited in the entry screen's "Privacy and credits". Under CC BY-SA a changed copy of the drawing (the gold engraving) is meant to carry the same licence; the studio as a whole is not a derivative of it. Ghana's own rules on reproducing the arms were not researched.
+
+### Second follow-up, 2026-11-30: the camera and the preview
+
+| What | Reference looked at | Used for | Licence / status |
+| --- | --- | --- | --- |
+| Camera and lens | Canon's published EOS R5 specifications (138.5 × 97.5 × 88 mm; 650 g, 738 g with card and battery); a reseller's figures for the RF 24-105mm f/4L (83.5 × 107.3 mm, 700 g); general knowledge of how the body and lens look | `src/studio/camera/spec.ts` and the model in `CanonR5.tsx`, built in code | Facts, not assets. Names and lettering in `workstation/brands.ts` only. The port layout is assumed |
+| Studio research | B&H, Canon's product-photography guide, community answers | Choosing a full-frame mirrorless body and standard zoom for tethered product work | Not stored. Nothing tested tethering in a specific program |
+
+### Third follow-up, 2026-11-30: the strap's leather and the camera's back
+
+| What | Reference looked at | Used for | Licence / status |
+| --- | --- | --- | --- |
+| Strap leather | Two close-up photographs of the real strap, supplied by the owner (a brown leather strap with hand stitching, seen where it meets the case) | The leather picture in `products/leather.ts`: colour, patina, pebbled grain, burnished edges, stitch rows; the padded, domed section | Pictures not stored; the leather is drawn in code. The hide is described as horse hide on the owner's word |
+| Camera back | A product photograph of the back of a camera of the same maker on a tripod head, from Adorama's blog (an Unsplash photograph by Neil Mark Thomas), supplied by the owner | The layout of the back plate's buttons, dial and legends in `workstation/textures.ts` | Picture not stored; drawn by hand. The real body being modelled has a different button layout |

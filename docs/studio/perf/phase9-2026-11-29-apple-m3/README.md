@@ -8,3 +8,19 @@ Machine load (1-minute average) was 2.6 to 4.4 during the counters runs, so fram
 - `tools/`: the drivers. `views.mjs` takes screenshots from given camera positions; `walkcov.mjs` runs `__walk.coverage()`; `walklap.mjs` runs the lap; `memview.mjs` reads the GPU texture ledger with the station in view; `entry.mjs` opens the entry screen's dialog and tests Escape.
 - Texture memory with the station in view: 111.07 MB on HEAD, 123.39 MB now (+12.3 MB, 12 textures). Out of view, the textures are never uploaded.
 - The reference pictures the owner supplied are not stored here (their licences are not ours).
+
+## Follow-up, 2026-11-30: the watch's face and the screens
+- `shots/watch-front.png`, `shots/watch-macro.png`: the watch's new printed dial in Camera view (Noir). `render-watch/`: the same watch path-traced (WebGPU, 128 samples), which carries the dial's picture.
+- `shots/screen-monitor-daylight.png`, `shots/screen-laptop-daylight.png`: the two screens straight on.
+- Texture memory with the station in view: 135.9 MB (111.1 MB before Phase 9). The reference pictures of the watch and Caveman's product photographs are not stored here.
+
+## Second follow-up, 2026-11-30: the coat of arms, the dial's typography, the camera and the preview
+- `shots/watch-macro-final.png`: the dial with the real coat of arms, the squared numerals and the finer name and place.
+- `shots/preview-monitor-watch.png`, `preview-monitor-ring.png`, `preview-laptop-bottle.png`: the screens showing the camera's own picture of whichever product is on the turntable.
+- `shots/camera-side.png`, `camera-wide.png`: the Canon body and lens on the tripod with the tether plugged into its side, and the desk behind.
+- `live/*p9-camera*`: counters after the camera and the preview (Medium Walk 171 calls, 84,755 triangles).
+
+## Third follow-up, 2026-11-30: the strap and the camera's back
+- `shots/strap-leather-close.png`, `watch-hero-new-strap.png`: the padded strap with its grain, burnished edges and stitching.
+- `shots/camera-back-screen.png`: the camera's rear screen showing the same picture as the monitor and the laptop.
+- `live/*p9-strap-lcd*`: counters after these changes (Medium Walk 173 calls, 84,747 triangles).

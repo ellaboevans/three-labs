@@ -13,10 +13,11 @@ import { DISTRO } from "../layout";
 import { DEFAULT_LIGHTS, PRESETS, type LightCfg, type LightId } from "../lights";
 import { poseToPos, SHOTS } from "../shots";
 import {
-  checkCable, fixedCables, fixedEnds, headClearance, legClearance, lightCable, lightEnds, roomSolids, tetherCable, TETHER_MAX_M,
+  checkCable, fixedCables, fixedEnds, headClearance, legClearance, lightCable, lightEnds, roomSolids, tetherCable, TETHER_MAX_M, tripodClearance,
 } from "./cables";
 import { APPLE, APPLE_BOXES, CHAIR, CHAIR_AT, deskSolids, DESK, FLOOR_BOX, inDesk, INCH, LAPTOP, LAPTOP_AT, LAPTOP_PORTS, MONITOR, MONITOR_AT, MONITOR_PORTS, toWorld } from "./layout";
 import { EXIT_SIGN, exitLuminanceRatio } from "./exitSign";
+import { CAMERA, CAMERA_PORT_AT, LENS_REACH } from "../camera/spec";
 
 const setups = (): [string, Record<LightId, LightCfg>][] => {
   const asCfg = (d: ReturnType<typeof defaultDoc>) =>
@@ -119,6 +120,7 @@ describe("every cable has two real ends and goes through nothing", () => {
       assert.ok(Math.hypot(...(cable.pts[0].map((n, i) => n - tb2[i]) as [number, number, number])) < 0.0015, `${shot.key}: not at the laptop's port`);
       const v = checkCable(cable, solids, ends);
       assert.deepEqual(v.slice(0, 2), [], `${shot.key}: ${v[0]?.what} at ${v[0]?.at.map((n) => n.toFixed(3))}`);
+      assert.ok(tripodClearance(cable, pos) > -0.003, `${shot.key}: touches a tripod leg (${tripodClearance(cable, pos).toFixed(3)})`);
       assert.ok(cable.length <= TETHER_MAX_M, `${shot.key}: ${cable.length.toFixed(2)} m is longer than ${TETHER_MAX_M} m`);
       assert.ok(cable.length > 1, `${shot.key}: too short to reach`);
     }
@@ -147,7 +149,7 @@ describe("the exit sign", () => {
 
 describe("the real equipment's brands", () => {
   it("are named in exactly one source file, so they can be taken down in one edit", () => {
-    const named = /benq|macbook|magic keyboard|tetherpro|tether tools|matthews|photovue/i;
+    const named = /benq|macbook|magic keyboard|tetherpro|tether tools|matthews|photovue|\bcanon\b|eos r5|adobe|photoshop|lightroom/i;
     // "apple box" is a piece of film equipment, and "Apple M3" names the machine a measurement was made on: neither is the brand on the set
     const company = /\bApple\b(?! box| M\d|,)/;
     const hits: string[] = [];
@@ -177,6 +179,20 @@ describe("the real equipment's brands", () => {
     assert.match(EQUIPMENT_DISCLAIMER, /unofficial/i);
     assert.match(EQUIPMENT_DISCLAIMER, /not .*(approved|endorsed)|endorsed/i);
     // the marks are switches in the same file
-    assert.deepEqual(Object.keys(MARKS).sort(), ["boxes", "laptop", "monitor", "tether"]);
+    assert.deepEqual(Object.keys(MARKS).sort(), ["boxes", "camera", "laptop", "monitor", "screens", "tether"]);
+  });
+});
+
+describe("the camera", () => {
+  it("is a full-frame mirrorless body and standard zoom in their published sizes", () => {
+    assert.deepEqual([CAMERA.body.w, CAMERA.body.h, CAMERA.body.d].map((m) => Math.round(m * 10000) / 10), [138.5, 97.5, 88]);
+    assert.equal(Math.round(CAMERA.lens.diam * 10000) / 10, 83.5);
+    assert.equal(Math.round(CAMERA.lens.len * 10000) / 10, 107.3);
+    assert.ok(CAMERA.mass > 0.7 && CAMERA.mass < 0.8);
+  });
+  it("has its tether port on the left face, low and toward the back, and the lens reaches forward of the body", () => {
+    assert.ok(CAMERA_PORT_AT[0] < -CAMERA.body.w / 2 + 0.001 && CAMERA_PORT_AT[0] > -CAMERA.body.w / 2 - 0.003, "on the left face");
+    assert.ok(CAMERA_PORT_AT[1] < 0 && CAMERA_PORT_AT[2] > 0, "low and toward the back");
+    assert.ok(LENS_REACH > 0.15 && LENS_REACH < 0.25, `the lens and hood reach ${LENS_REACH.toFixed(3)} m forward`);
   });
 });

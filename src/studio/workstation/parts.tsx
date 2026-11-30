@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { CanvasTexture, CatmullRomCurve3, ExtrudeGeometry, Path, RepeatWrapping, Shape, SRGBColorSpace, TubeGeometry, Vector3 } from "three";
 import { mulberry32 } from "@/dataviz/rng";
 import { Rod } from "../softbox";
+import { slab } from "./geo";
 import { boxMakerTexture, chairMeshTexture, deckTexture, laptopMarkTexture, monitorWordmarkTexture, stencilTexture, wirelessKeyboardTexture } from "./textures";
 import {
   APPLE, APPLE_BOXES, BASKET, CHAIR, CHAIR_AT, DESK, FLOOR_BOX, FLOOR_BOX_SOCKETS, GROMMET, GROMMET_R, LAPTOP, LAPTOP_AT, LAPTOP_PORTS,
@@ -120,25 +121,6 @@ function Desk() {
 /* ------------------------------------------------------------------ */
 /* A box with rounded corners, standing on y = 0                        */
 /* ------------------------------------------------------------------ */
-
-/** A slab `w` (x) by `d` (z) by `h` (y) with rounded vertical corners of radius `r` and a small bevel. */
-function slab(w: number, d: number, h: number, r: number, bev = 0.0012): ExtrudeGeometry {
-  const hw = w / 2 - bev, hd = d / 2 - bev, rad = Math.max(0.0005, r - bev);
-  const s = new Shape();
-  s.moveTo(-hw + rad, -hd);
-  s.lineTo(hw - rad, -hd);
-  s.quadraticCurveTo(hw, -hd, hw, -hd + rad);
-  s.lineTo(hw, hd - rad);
-  s.quadraticCurveTo(hw, hd, hw - rad, hd);
-  s.lineTo(-hw + rad, hd);
-  s.quadraticCurveTo(-hw, hd, -hw, hd - rad);
-  s.lineTo(-hw, -hd + rad);
-  s.quadraticCurveTo(-hw, -hd, -hw + rad, -hd);
-  const g = new ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 6 });
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, bev, 0);
-  return g;
-}
 
 function Slab({ p, s, r, c, rough = 0.6, m = 0, bev, rot }: { p: V3; s: V3; r: number; c: string; rough?: number; m?: number; bev?: number; rot?: V3 }) {
   const geo = useMemo(() => slab(s[0], s[2], s[1], r, bev), [s, r, bev]);

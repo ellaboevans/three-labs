@@ -143,7 +143,7 @@ export interface PictureRef {
 /** The existing bottle: 1.828 set units tall. */
 export const BOTTLE_REF_CM = 11.425;
 export const DEFAULT_BOTTLE: BottleParams = { heightCm: BOTTLE_REF_CM, shoulder: 0.5, tint: "#cfe8e4", liquid: "#8a3b0c" };
-export const DEFAULT_WATCH: WatchParams = { metal: "steel", dial: "#16324a", strap: "#3b2a20" };
+export const DEFAULT_WATCH: WatchParams = { metal: "gold", dial: "#111214", strap: "#6d3418" };
 export const DEFAULT_RING: RingParams = { metal: "gold", gem: "diamond" };
 
 export const PRODUCT_LIMITS = {
@@ -170,14 +170,17 @@ export const BOTTLE_LIQUIDS = [
   { name: "Ink", color: "#23203a" },
 ];
 export const WATCH_DIALS = [
-  { name: "Navy", color: "#16324a" },
   { name: "Black", color: "#111214" },
+  { name: "Blue", color: "#1a3fb0" },
+  { name: "Red", color: "#8c1b1f" },
+  { name: "Navy", color: "#16324a" },
   { name: "Silver", color: "#c9ccd0" },
   { name: "Green", color: "#1f4a38" },
   { name: "Cream", color: "#e6dcc4" },
 ];
 export const WATCH_STRAPS = [
-  { name: "Brown", color: "#3b2a20" },
+  { name: "Brown", color: "#6d3418" },
+  { name: "Dark brown", color: "#3b2a20" },
   { name: "Black", color: "#141416" },
   { name: "Tan", color: "#9b6a3c" },
   { name: "Olive", color: "#4a5238" },

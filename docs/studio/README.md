@@ -17,7 +17,7 @@ A photography studio that runs in the browser (Next.js + react-three-fiber), sta
 | Assets | Users can bring Blender models, free libraries and commissioned work. **You are not making GLBs yet** | We build the presets procedurally and use free-licence props; import stays as a feature for users who can model (PRD-005, ADR-003) |
 | Game tone | **Our pick: relaxed sandbox, with optional briefs and soft progression, no failure states** | Rationale in PRD-003 |
 | Products | **Variable.** Presets: Bottle, Watch, Jewellery. Users upload a PNG and we make it 3D where possible, **on-device only** | PRD-005 and ADR-006. Honest fidelity ladder, no server-side generation |
-| Watch | A **fan tribute** to a Ghanaian heritage brand, with no relationship with the brand | Generic parametric watch, no logo or trademark, clear unofficial label (PRD-005) |
+| Watch | A **fan tribute** to a Ghanaian heritage brand, with no relationship with the brand | Parametric watch of its own design; since 2026-11-30 the dial carries the maker's name and mark and the Ghana coat of arms (owner's decision, RULES 6), with a clear unofficial label and a "Privacy and credits" note (PRD-005) |
 | Background removal | Start with transparent PNGs, a manual brush and simple tools; no learned model | No licence risk. Learned model only if we later confirm a safe licence (ADR-006) |
 | Mood | **Picked once on entry** (Noir or Daylight) | Only one lightmap set loads, no live switching cost (ADR-002) |
 | Modelling | **Everything procedural for now**; no Blender work | Props and presets built in code; baking needs a code-based route (ADR-002: script bake, accepted) |

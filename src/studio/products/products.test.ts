@@ -11,6 +11,7 @@ import {
   BOTTLE_REF_CM,
   cmToSet,
   DEFAULT_BOTTLE,
+  DEFAULT_WATCH,
   fitImport,
   frameOf,
   importMaxHeightCm,
@@ -79,7 +80,7 @@ describe("product abstraction", () => {
 
 describe("the watch's credit (RULES 6)", () => {
   it("is exactly the decided line", () => {
-    assert.equal(WATCH_TRIBUTE_CREDIT, "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand.");
+    assert.equal(WATCH_TRIBUTE_CREDIT, "Unofficial fan tribute to a watch from Caveman Watches, with the maker's name and the Ghana coat of arms on the dial. Not affiliated with or endorsed by the brand.");
     assert.equal(productOf(subjectOf("watch")).credit, WATCH_TRIBUTE_CREDIT);
   });
   it("only the watch carries it", () => {
@@ -183,7 +184,7 @@ describe("document: product commands", () => {
     assert.equal(d.subject.bottle.shoulder, 0);
     assert.equal(d.subject.bottle.tint, DEFAULT_BOTTLE.tint);
     assert.equal(d.subject.bottle.liquid, "#123456");
-    assert.deepEqual(d.subject.watch, { metal: "steel", dial: "#abcdef", strap: "#3b2a20" });
+    assert.deepEqual(d.subject.watch, { metal: DEFAULT_WATCH.metal, dial: "#abcdef", strap: DEFAULT_WATCH.strap });
     assert.deepEqual(d.subject.ring, { metal: "rose", gem: "diamond" });
     assert.equal(d.subject.id, "bottle");
     valid(d);

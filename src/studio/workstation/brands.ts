@@ -25,6 +25,8 @@ export interface Equipment {
 export const EQUIPMENT: Equipment[] = [
   { brand: "BenQ", what: "the PhotoVue photo-editing monitor, its shading hood and its wireless hotkey puck, on the tether desk" },
   { brand: "Apple", what: "the 14-inch MacBook Pro in Space Black and the Magic Keyboard on the tether desk" },
+  { brand: "Adobe", what: "the Photoshop-style editing window on the monitor and the Lightroom-style tethered-capture window on the laptop" },
+  { brand: "Canon", what: "the EOS R5 camera and the RF 24-105mm f/4L lens on the tripod" },
   { brand: "Tether Tools", what: "the high-visibility orange TetherPro tether cable and its in-line extender" },
   { brand: "Matthews", what: "the lettering on the apple boxes beside the desk" },
 ];
@@ -37,11 +39,31 @@ export const EQUIPMENT_DISCLAIMER =
 export const CHAIR_NOTE = "The task chair is modelled on a black mesh high-back office chair from a retail listing. It carries no maker's name here.";
 
 /** Switch the drawn marks off in one place (the shapes stay; only the lettering and logos go). */
-export const MARKS = { monitor: true, laptop: true, tether: true, boxes: true } as const;
+export const MARKS = { monitor: true, laptop: true, tether: true, boxes: true, screens: true, camera: true } as const;
+
+/** What is lettered on the camera: the maker on the front of the body, the model, and the lens's own line. */
+export const CAMERA_TEXT = { maker: "Canon", model: "EOS R5", lens: "RF24-105mm F4 L IS USM" } as const;
+
+/** What the two screens show: the names, and the small square icons, of the editing programs. Hand-drawn lookalikes, not their code or artwork. */
+export const PHOTO_APPS = {
+  monitor: { name: "Adobe Photoshop", tile: "Ps", tileBg: "#001e36", tileFg: "#31a8ff" },
+  laptop: { name: "Adobe Lightroom Classic", tile: "Lr", tileBg: "#001a2c", tileFg: "#add5ec" },
+} as const;
 
 /** The lettering stencilled on the apple boxes, and on the tether extender's label. */
 export const BOX_MAKER = "MATTHEWS";
 export const TETHER_LABEL = "TETHER TOOLS";
+
+/** The maker's name on the front of the camera body: bold italic, a little spaced. */
+export function drawCameraWordmark(g: CanvasRenderingContext2D, w: number, h: number, color: string): void {
+  if (!MARKS.camera) return;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = color;
+  g.font = `italic 700 ${h * 0.86}px Georgia, "Times New Roman", serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(CAMERA_TEXT.maker, w / 2, h * 0.52, w * 0.94);
+}
 
 /** The wordmark on the monitor: bold rounded capitals-and-lowercase, with the Q's tail. */
 export function drawMonitorWordmark(g: CanvasRenderingContext2D, w: number, h: number, color: string): void {

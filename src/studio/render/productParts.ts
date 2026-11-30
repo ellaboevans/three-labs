@@ -39,6 +39,9 @@ import { pictureEntry } from "../products/picture/pictureModel";
 import { buildGem, buildRingMetal, RING_FINISH, RING_PLACEMENT } from "../products/Ring";
 import { RING_MM } from "../products/shapes";
 import { buildWatch, WATCH_FINISH, watchPlacement } from "../products/Watch";
+import { watchDialTexture } from "../products/watchFace";
+import { armsIfReady } from "../products/arms";
+import { strapLeatherTexture } from "../products/leather";
 import { faceOutward, signedVolume } from "./winding";
 
 /** Things made for one Render, freed when it ends. */
@@ -104,11 +107,11 @@ export function buildProduct(subject: SubjectState, keep: Keep): Object3D {
       head.add(
         mesh(g.brushed, tracedMaterial(tracedMetal(f.brushed), keep), "watch:case"),
         mesh(g.polished, tracedMaterial(tracedMetal(f.polished), keep), "watch:bezel"),
-        mesh(g.dial, tracedMaterial(tracedMatte(p.dial), keep), "watch:dial"),
+        mesh(g.dial, tracedMaterial({ ...tracedMatte("#ffffff"), color: null }, keep, { map: keep(watchDialTexture(p.dial, armsIfReady())) }), "watch:dial"),
         mesh(g.hands, tracedMaterial(tracedMetal(f.hands), keep), "watch:hands"),
         mesh(g.crystal, tracedMaterial(tracedGlass("crystal"), keep), "watch:crystal"),
       );
-      body.add(mesh(g.strap, tracedMaterial(tracedFabric("leather", p.strap), keep), "watch:strap"), head);
+      body.add(mesh(g.strap, tracedMaterial({ ...tracedFabric("leather"), color: null }, keep, { map: keep(strapLeatherTexture(p.strap)) }), "watch:strap"), head);
       root.add(body);
       root.scale.setScalar(at.scale);
       break;

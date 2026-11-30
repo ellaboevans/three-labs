@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T13:42:56.890Z",
+ "generated": "2026-11-30T00:34:11.195Z",
  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
  "note": "Real studio renders, captured as the review captures. `expected` is a person's judgement of each picture. Thresholds were set on the calibration set only.",
  "refs": [
@@ -2304,6 +2304,7 @@
     },
     "subject": {
      "id": "watch",
+     "spin": false,
      "bottle": {
       "heightCm": 11.425,
       "shoulder": 0.5,
@@ -2320,8 +2321,7 @@
       "gem": "diamond"
      },
      "import": null,
-     "picture": null,
-     "spin": false
+     "picture": null
     },
     "lights": {
      "key": {
@@ -2429,6 +2429,7 @@
     },
     "subject": {
      "id": "watch",
+     "spin": false,
      "bottle": {
       "heightCm": 11.425,
       "shoulder": 0.5,
@@ -2445,8 +2446,7 @@
       "gem": "diamond"
      },
      "import": null,
-     "picture": null,
-     "spin": false
+     "picture": null
     },
     "lights": {
      "key": {
