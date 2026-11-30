@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
@@ -84,6 +84,13 @@ import { addToJournal, deleteFromJournal, exportName, listJournal, productKeys, 
 import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
 import { Dock, DOCK_ITEMS, DOCK_LABEL, type DockCat } from "./Dock";
+import { Checkbox } from "./ui/checkbox";
+import { Slider as UiSlider } from "./ui/slider";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
+import { Toggle } from "./ui/toggle";
+import { Button } from "./ui/button";
+import { cn } from "@/lib/utils";
 import { Photographer, type MoveDir } from "@/studio/crew/director";
 import { probeRender, type LiveGl } from "@/studio/render/probe";
 import { PreviewRender } from "@/studio/workstation/PreviewRender";
@@ -440,24 +447,61 @@ const pill = (active: boolean) =>
     active ? "bg-white text-black" : "text-white/65 hover:bg-white/10"
   }`;
 
+/** A labelled slider: the shadcn/ui slider, with the name and the reading announced by screen readers. */
 function Slider({
   label, value, min, max, step, onChange, fmt,
 }: {
   label: string; value: number; min: number; max: number; step: number;
   onChange: (v: number) => void; fmt?: (v: number) => string;
 }) {
+  const id = useId();
+  const reading = fmt ? fmt(value) : value.toFixed(1);
   return (
-    <label className="block text-[11px] text-white/60">
+    <div className="block text-[11px] text-white/60">
       <span className="flex justify-between">
-        {label}
-        <span className="font-mono tabular-nums text-white/80">{fmt ? fmt(value) : value.toFixed(1)}</span>
+        <span id={id}>{label}</span>
+        <span className="font-mono tabular-nums text-white/80" aria-hidden="true">{reading}</span>
       </span>
-      <input
-        type="range" min={min} max={max} step={step} value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1 w-full accent-white"
+      <UiSlider
+        className="mt-2"
+        min={min} max={max} step={step} value={[value]}
+        onValueChange={(v) => onChange(v[0])}
+        aria-labelledby={id}
+        aria-valuetext={reading}
       />
-    </label>
+    </div>
+  );
+}
+
+/** One of a few named options, as a segmented row: the shadcn/ui toggle group (a choice that is not a tab). */
+function Segment<T extends string>({
+  label, options, value, onPick, wrap = false, className,
+}: {
+  label?: string;
+  options: readonly { key: T; label: ReactNode; title?: string }[];
+  value: T | null;
+  onPick: (v: T) => void;
+  /** Loose, outlined buttons that wrap, instead of one filled track. */
+  wrap?: boolean;
+  className?: string;
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      size="sm"
+      variant={wrap ? "outline" : "default"}
+      spacing={1}
+      aria-label={label}
+      value={value ?? ""}
+      onValueChange={(v) => { if (v) onPick(v as T); }}
+      className={cn(wrap ? "w-full flex-wrap" : "w-full rounded-xl bg-muted p-1 ring-1 ring-inset ring-white/30", className)}
+    >
+      {options.map((o) => (
+        <ToggleGroupItem key={o.key} value={o.key} title={o.title} className={wrap ? "" : "flex-1"}>
+          {o.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
 
@@ -489,13 +533,7 @@ function Choice<T extends string>({ label, options, value, onPick }: { label: st
   return (
     <div className="text-[11px] text-white/60">
       {label}
-      <div className="mt-1 flex gap-1 rounded-xl bg-white/5 p-1">
-        {options.map((o) => (
-          <button key={o} type="button" aria-pressed={value === o} onClick={() => onPick(o)} className={`${pill(value === o)} flex-1 capitalize`}>
-            {o}
-          </button>
-        ))}
-      </div>
+      <Segment className="mt-1 [&_[data-slot=toggle-group-item]]:capitalize" label={label} options={options.map((o) => ({ key: o, label: o }))} value={value} onPick={onPick} />
     </div>
   );
 }
@@ -876,7 +914,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   // Choosing a tool shuts the card; adjusting does not (sliders, switches, and the groups marked data-keep-open stay).
   const onFlyoutClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     const b = (e.target as HTMLElement).closest("button");
-    if (!b || b.disabled || b.closest("[data-keep-open]")) return;
+    if (!b || b.disabled || b.closest("[data-keep-open]") || b.getAttribute("role") === "checkbox") return;
     window.setTimeout(() => setCat(null), 140);
   };
 
@@ -1446,32 +1484,26 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <>
         <section className="space-y-2" aria-label="Product">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Product</h2>
+          <Tabs value={subject.id} onValueChange={(id) => act({ type: "setProduct", id: id as typeof subject.id })}>
+            <TabsList aria-label="Product" className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1">
+              {PRESET_IDS.map((id) => (
+                <TabsTrigger key={id} value={id} className="h-7 flex-none px-2.5">
+                  {PRESET_NAMES[id]}
+                </TabsTrigger>
+              ))}
+              {subject.import && (
+                <TabsTrigger value="import" title={subject.import.name} className="h-7 max-w-[9rem] flex-none px-2.5">
+                  <span className="truncate">{subject.import.name}</span>
+                </TabsTrigger>
+              )}
+              {subject.picture && (
+                <TabsTrigger value="picture" title={subject.picture.name} className="h-7 max-w-[9rem] flex-none px-2.5">
+                  <span className="truncate">{subject.picture.name}</span>
+                </TabsTrigger>
+              )}
+            </TabsList>
+          </Tabs>
           <div className="flex flex-wrap gap-1">
-            {PRESET_IDS.map((id) => (
-              <button key={id} onClick={() => act({ type: "setProduct", id })} aria-pressed={subject.id === id} className={`${pill(subject.id === id)} border border-white/10`}>
-                {PRESET_NAMES[id]}
-              </button>
-            ))}
-            {subject.import && (
-              <button
-                onClick={() => act({ type: "setProduct", id: "import" })}
-                aria-pressed={subject.id === "import"}
-                title={subject.import.name}
-                className={`${pill(subject.id === "import")} max-w-[9rem] truncate border border-white/10`}
-              >
-                {subject.import.name}
-              </button>
-            )}
-            {subject.picture && (
-              <button
-                onClick={() => act({ type: "setProduct", id: "picture" })}
-                aria-pressed={subject.id === "picture"}
-                title={subject.picture.name}
-                className={`${pill(subject.id === "picture")} max-w-[9rem] truncate border border-white/10`}
-              >
-                {subject.picture.name}
-              </button>
-            )}
             <button type="button" onClick={() => pictureInput.current?.click()} disabled={pictureMsg.busy} className={`${pill(false)} border border-dashed border-white/25 disabled:opacity-40`}>
               {pictureMsg.busy ? "Opening…" : "From a picture…"}
             </button>
@@ -1540,7 +1572,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               )}
               <label className="flex items-center justify-between text-[11px] text-white/70">
                 Picture on the back too (mirrored)
-                <input type="checkbox" checked={subject.picture.wrap} onChange={(e) => act({ type: "setPictureOptions", patch: { wrap: e.target.checked } })} className="accent-white" />
+                <Checkbox checked={subject.picture.wrap} onCheckedChange={(c) => act({ type: "setPictureOptions", patch: { wrap: c === true } })} />
               </label>
               <div className="flex gap-1">
                 <button type="button" onClick={() => void editCutout()} className={`${pill(false)} border border-white/10`}>Edit cut-out…</button>
@@ -1611,41 +1643,38 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <>
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Lighting setup</h2>
-          <div className="flex flex-wrap gap-1">
-            {Object.entries(PRESETS).map(([k, p]) => (
-              <button key={k} onClick={() => act({ type: "applyPreset", key: k })} className={`${pill(preset === k)} border border-white/10`}>
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <Segment
+            wrap
+            label="Lighting setup"
+            options={Object.entries(PRESETS).map(([k, p]) => ({ key: k, label: p.label }))}
+            value={preset}
+            onPick={(k) => act({ type: "applyPreset", key: k })}
+          />
           <p className="text-[11px] leading-snug text-white/40">
             {preset ? PRESETS[preset].blurb : "Custom setup."}
           </p>
         </section>
         <section data-keep-open className="space-y-3">
-          <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-            {LIGHT_IDS.map((id) => (
-              <button
-                key={id}
-                onClick={() => setSel(id)}
-                className={`${pill(sel === id)} flex flex-1 items-center justify-center gap-1.5`}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ background: lights[id].accent }} />
-                {lights[id].label}
-              </button>
-            ))}
-          </div>
+          <Tabs value={sel} onValueChange={(id) => setSel(id as LightId)}>
+            <TabsList aria-label="Light" className="h-9 w-full rounded-xl">
+              {LIGHT_IDS.map((id) => (
+                <TabsTrigger key={id} value={id} className="gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: lights[id].accent }} />
+                  {lights[id].label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <label className="flex items-center justify-between text-[11px] text-white/70">
             {L.label} light on
-            <input type="checkbox" checked={L.on} onChange={(e) => act({ type: "setLight", id: sel, patch: { on: e.target.checked } })} className="accent-white" />
+            <Checkbox checked={L.on} onCheckedChange={(c) => act({ type: "setLight", id: sel, patch: { on: c === true } })} />
           </label>
-          <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-            {SHAPES.map((s) => (
-              <button key={s.key} onClick={() => act({ type: "setLight", id: sel, patch: { shape: s.key } })} className={`${pill(L.shape === s.key)} flex-1`}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <Segment
+            label="Softbox shape"
+            options={SHAPES}
+            value={L.shape}
+            onPick={(shape) => act({ type: "setLight", id: sel, patch: { shape } })}
+          />
           <Slider label="Power" value={L.intensity} min={0} max={40} step={0.5} onChange={(v) => act({ type: "setLight", id: sel, patch: { intensity: v } })} />
           <Slider label="Colour temperature" value={L.temp} min={2500} max={9000} step={100} onChange={(v) => act({ type: "setLight", id: sel, patch: { temp: v } })} fmt={(v) => `${v} K`} />
           <Slider label="Softbox size" value={L.size} min={0.6} max={3.2} step={0.1} onChange={(v) => act({ type: "setLight", id: sel, patch: { size: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
@@ -1678,7 +1707,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           ) : null}
           <label className="flex items-center justify-between text-[11px] text-white/70">
             Reduce motion (they appear instead of walking)
-            <input type="checkbox" checked={reduceMotion} onChange={(e) => chooseReduceMotion(e.target.checked)} className="accent-white" />
+            <Checkbox checked={reduceMotion} onCheckedChange={(c) => chooseReduceMotion(c === true)} />
           </label>
         </section>
             </>
@@ -1701,13 +1730,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] text-white/70">
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={doc.set.props} onChange={(e) => act({ type: "setSet", patch: { props: e.target.checked } })} className="accent-white" /> Props
+              <Checkbox checked={doc.set.props} onCheckedChange={(c) => act({ type: "setSet", patch: { props: c === true } })} /> Props
             </label>
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={doc.subject.spin} onChange={(e) => act({ type: "setSpin", spin: e.target.checked })} className="accent-white" /> Turntable
+              <Checkbox checked={doc.subject.spin} onCheckedChange={(c) => act({ type: "setSpin", spin: c === true })} /> Turntable
             </label>
             <label className="flex items-center gap-1.5" title="Black cards beside the bottle give dark glass with bright edge lines">
-              <input type="checkbox" checked={doc.set.cards} onChange={(e) => act({ type: "setSet", patch: { cards: e.target.checked } })} className="accent-white" /> Black cards
+              <Checkbox checked={doc.set.cards} onCheckedChange={(c) => act({ type: "setSet", patch: { cards: c === true } })} /> Black cards
             </label>
           </div>
         </section>
@@ -1718,13 +1747,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               {camMode && (
           <section className="space-y-3">
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Shots</h2>
-            <div className="flex flex-wrap gap-1">
-              {SHOTS.map((s) => (
-                <button key={s.key} onClick={() => act({ type: "goShot", shot: s.key })} className={`${pill(shot === s.key)} border border-white/10`}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            <Segment
+              wrap
+              label="Shots"
+              options={SHOTS.map((x) => ({ key: x.key, label: x.label }))}
+              value={shot}
+              onPick={(k) => act({ type: "goShot", shot: k })}
+            />
             <p className="text-[11px] leading-snug text-white/40">
               {shot ? SHOTS.find((s) => s.key === shot)!.blurb : "Custom camera position."}
             </p>
@@ -1733,7 +1762,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <Slider label="Distance" value={pose.dist} min={0.1} max={9} step={0.1} onChange={(v) => act({ type: "setPose", patch: { dist: v } })} fmt={(v) => `${v.toFixed(1)} m`} />
             <label className="flex items-center justify-between text-[11px] text-white/70">
               Slow sweep
-              <input type="checkbox" checked={sweep} onChange={(e) => toggleSweep(e.target.checked)} className="accent-white" />
+              <Checkbox checked={sweep} onCheckedChange={(c) => toggleSweep(c === true)} />
             </label>
           </section>
               )}
@@ -1742,25 +1771,20 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           <Slider label="Exposure" value={ev} min={-2} max={2} step={0.1} onChange={(v) => act({ type: "setExposure", ev: v })} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)} EV`} />
           <Slider label="Focal length" value={focal} min={24} max={135} step={1} onChange={(v) => act({ type: "setPose", patch: { focal: v } })} fmt={(v) => `${Math.round(v)} mm`} />
           <Slider label="Aperture" value={aperture} min={1.4} max={16} step={0.1} onChange={(v) => act({ type: "setPose", patch: { aperture: v } })} fmt={(v) => `f/${v.toFixed(1)}`} />
-          <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-            {(Object.keys(ASPECTS) as Aspect[]).map((a) => (
-              <button key={a} onClick={() => act({ type: "setAspect", aspect: a })} className={`${pill(aspect === a)} flex-1`}>{a}</button>
-            ))}
-          </div>
+          <Segment
+            label="Picture shape"
+            options={(Object.keys(ASPECTS) as Aspect[]).map((x) => ({ key: x, label: x }))}
+            value={aspect}
+            onPick={(x) => act({ type: "setAspect", aspect: x })}
+          />
           <div>
             <div className="mb-1 text-[11px] text-white/60">Quality</div>
-            <div className="flex gap-0.5 rounded-xl bg-white/5 p-1">
-              {QUALITY_SETTINGS.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => act({ type: "setQuality", quality: q })}
-                  aria-pressed={doc.quality === q}
-                  className={`${pill(doc.quality === q)} flex-1 px-1.5`}
-                >
-                  {QUALITY_LABEL[q]}
-                </button>
-              ))}
-            </div>
+            <Segment
+              label="Quality"
+              options={QUALITY_SETTINGS.map((q) => ({ key: q, label: QUALITY_LABEL[q] }))}
+              value={doc.quality}
+              onPick={(q) => act({ type: "setQuality", quality: q })}
+            />
             <p className="mt-1 text-[11px] leading-snug text-white/40" aria-live="polite">
               {tierNote} Glass, the mirror turntable, depth of field and bloom are drawn in Camera view only; High and
               Cinema add the mirror and bloom.
@@ -1777,15 +1801,18 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           {cardCat === "walk" && !camMode && (
           <section className="space-y-2">
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Walk the studio</h2>
-            <div className="flex flex-wrap gap-1">
-              {VIEWS.map((v) => (
-                <button key={v.key} onClick={() => act({ type: "setView", view: v.key })} className={`${pill(!tour && doc.camera.view === v.key)} border border-white/10`}>
-                  {v.label}
-                </button>
-              ))}
-              <button onClick={() => setTour((t) => !t)} className={`${pill(tour)} border border-white/10`}>
+            <div className="flex flex-wrap items-start gap-1">
+              <Segment
+                wrap
+                label="Views"
+                className="w-auto"
+                options={VIEWS.map((v) => ({ key: v.key, label: v.label }))}
+                value={tour ? null : doc.camera.view}
+                onPick={(view) => act({ type: "setView", view })}
+              />
+              <Toggle size="sm" variant="outline" pressed={tour} onPressedChange={(on) => setTour(on)}>
                 {tour ? "Stop tour" : "Auto tour"}
-              </button>
+              </Toggle>
             </div>
             <button type="button" onClick={startWalk} className={`${pill(false)} w-full border border-white/20 bg-white/[0.06]`}>
               Walk in first person
@@ -1908,62 +1935,56 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
 
       {/* the dock: the categories, the view switch, and in Camera view the capture buttons */}
       {walking === null && (
-        <div className={`absolute bottom-5 flex w-max flex-col items-center gap-2 ${camMode ? "left-[4.5rem] max-w-[calc(100vw-4.5rem-15.5rem)]" : "left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2"}`}>
+        <div className={`absolute bottom-5 flex w-max flex-col items-center gap-2 transition-[left,translate,max-width] duration-[650ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none ${camMode ? "left-[4.5rem] max-w-[calc(100vw-4.5rem-15.5rem)] translate-x-0" : "left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2"}`}>
           {camMode && renderAvail && !renderAvail.ok ? (
             <p id="render-unavailable" role="note" className="max-w-[34rem] rounded-xl bg-black/65 px-3 py-1.5 text-center text-[11px] leading-snug text-amber-100/90 backdrop-blur">
               {renderAvail.reason}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center">
             <div ref={dockRef}>
               <Dock cat={openCat} camMode={camMode} onToggle={toggleCat} itemRef={(id, el) => { dockButtons.current[id] = el; }} playActive={!!(brief || tutorial)}>
-                <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-                  <button onClick={() => act({ type: "setMode", mode: "studio" })} className={`${pill(!camMode)} px-3`}>Studio</button>
-                  <button onClick={() => act({ type: "setMode", mode: "camera" })} className={`${pill(camMode)} px-3`}>Camera</button>
-                </div>
+                <Tabs value={camMode ? "camera" : "studio"} onValueChange={(mode) => act({ type: "setMode", mode: mode as "studio" | "camera" })}>
+                  <TabsList aria-label="View" className="h-10 rounded-xl p-1">
+                    <TabsTrigger value="studio" className="px-3">Studio</TabsTrigger>
+                    <TabsTrigger value="camera" className="px-3">Camera</TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </Dock>
             </div>
-          {camMode && (<>
+          {/* the capture buttons stay mounted and grow out of the dock when Camera view opens, so the dock slides over smoothly instead of jumping */}
+          <div className="capture-wrap" data-open={camMode} aria-hidden={!camMode} inert={!camMode}>
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap pl-2">
           {brief ? (
             // a brief: the capture is reviewed (the review can download it or keep it in the Journal)
-            <button
-              type="button"
-              onClick={() => void captureForReview()}
-              className="rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
-            >
+            <Button type="button" variant="light" onClick={() => void captureForReview()} className="h-11 rounded-full px-6 text-sm">
               Capture for review
-            </button>
+            </Button>
           ) : (
             // the sandbox: nothing is scored
             <>
-              <button
-                type="button"
-                onClick={() => void capture()}
-                className="rounded-full border border-white/30 bg-white px-6 py-3 text-sm font-medium text-black shadow-xl transition hover:scale-105 active:scale-95"
-              >
+              <Button type="button" variant="light" onClick={() => void capture()} className="h-11 rounded-full px-6 text-sm">
                 Capture PNG
-              </button>
-              <button
-                type="button"
-                onClick={() => void saveSandboxShot()}
-                className="rounded-full border border-white/30 bg-black/60 px-4 py-3 text-sm text-white shadow-xl backdrop-blur transition hover:bg-black/80"
-              >
+              </Button>
+              <Button type="button" variant="glass" onClick={() => void saveSandboxShot()} className="h-11 rounded-full px-4 text-sm">
                 Save to Journal
-              </button>
+              </Button>
             </>
           )}
           {/* an optional, slower, path-traced still of the set. Never scored, in a brief or out of one. */}
-          <button
+          <Button
             type="button"
+            variant="glass"
             onClick={openRender}
             disabled={!renderAvail?.ok}
             aria-describedby={renderAvail && !renderAvail.ok ? "render-unavailable" : undefined}
             title={renderAvail?.ok ? `${RENDER_LABEL}. Slower than a capture; it is not scored.` : renderAvail ? renderAvail.reason : "Checking whether this browser can make a Render…"}
-            className="rounded-full border border-white/30 bg-black/60 px-4 py-3 text-sm text-white shadow-xl backdrop-blur transition hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-45"
+            className="h-11 rounded-full px-4 text-sm disabled:cursor-not-allowed disabled:opacity-55"
           >
             Render…
-          </button>
-          </>)}
+          </Button>
+          </div>
+          </div>
           </div>
         </div>
       )}

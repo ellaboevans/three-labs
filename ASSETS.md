@@ -78,3 +78,18 @@ Fonts: none loaded. The wordmark and keyboard legends use the browser's own syst
 | --- | --- | --- | --- |
 | Strap leather | Two close-up photographs of the real strap, supplied by the owner (a brown leather strap with hand stitching, seen where it meets the case) | The leather picture in `products/leather.ts`: colour, patina, pebbled grain, burnished edges, stitch rows; the padded, domed section | Pictures not stored; the leather is drawn in code. The hide is described as horse hide on the owner's word |
 | Camera back | A product photograph of the back of a camera of the same maker on a tripod head, from Adorama's blog (an Unsplash photograph by Neil Mark Thomas), supplied by the owner | The layout of the back plate's buttons, dial and legends in `workstation/textures.ts` | Picture not stored; drawn by hand. The real body being modelled has a different button layout |
+
+### Fourth follow-up, 2026-11-30: the control components (shadcn/ui)
+
+At the owner's request the dock's sliders, checkboxes, tabs and choice rows are the shadcn/ui components (Radix base, "nova" preset, added with the shadcn CLI). Their source is copied into `src/components/ui/` and edited for the studio (white-on-glass colours, a label on the slider's thumb, no `aria-controls` on tabs that have no panel inside the list). Licences read from each package's `package.json` on this date, not assumed.
+
+| Package | Version | Licence | Used for |
+| --- | --- | --- | --- |
+| `radix-ui` | 1.8.1 | MIT | The behaviour and keyboard handling of slider, checkbox, tabs, toggle group |
+| `class-variance-authority` | 0.7.1 | Apache-2.0 | Component variants |
+| `clsx`, `tailwind-merge` | 2.1.1, 3.7.1 | MIT | `src/lib/utils.ts` (`cn`) |
+| `lucide-react` | 1.84.0 | ISC | The checkbox's tick |
+| `tw-animate-css` | 1.4.0 | MIT | Imported by `globals.css` (the shadcn setup) |
+| `shadcn` (dev only) | 4.23.1 | MIT | The CLI, and `shadcn/tailwind.css` |
+
+The shadcn CLI's own template pulled in a small package named `cn`; it was removed in favour of `clsx` and `tailwind-merge`. The 3D-lab pages (Data viz, Shader) keep their native controls for now; only the studio was changed.
