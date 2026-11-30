@@ -466,41 +466,24 @@ export function cameraBackTexture(): CanvasTexture {
   return tex(c);
 }
 
-/** The camera's rear screen (3:2): the latest picture, with the shooting details over it. */
-export function createCameraLcd() {
+/** The overlay for the camera's rear screen (3:2): the shooting details over the top and bottom of the picture, and nothing in the middle. */
+export function cameraLcdOverlayTexture(): CanvasTexture {
   const W = 660, H = 440;
   const { c, g } = make(W, H);
-  const texture = tex(c);
-  const draw = (photo: HTMLCanvasElement | null) => {
-    g.fillStyle = "#050507";
-    g.fillRect(0, 0, W, H);
-    if (photo) {
-      const ar = photo.width / photo.height;
-      let dh = H - 12, dw = dh * ar;
-      if (dw > W - 12) {
-        dw = W - 12;
-        dh = dw / ar;
-      }
-      g.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    }
-    // the playback overlay
-    g.fillStyle = "rgba(0,0,0,0.55)";
-    g.fillRect(0, 0, W, 34);
-    g.fillRect(0, H - 34, W, 34);
-    g.fillStyle = "#ececef";
-    g.font = "600 21px Arial, Helvetica, sans-serif";
-    g.textBaseline = "middle";
-    g.textAlign = "left";
-    g.fillText("1/125   F5.6   ISO 100", 14, 17);
-    g.textAlign = "right";
-    g.fillText("\u25B6   1/1", W - 14, 17);
-    g.textAlign = "left";
-    g.fillText("IMG_0001.CR3", 14, H - 17);
-    g.textAlign = "right";
-    g.fillText("RAW   45.0M", W - 14, H - 17);
-    texture.needsUpdate = true;
-  };
-  draw(null);
-  return { texture, draw, dispose: () => texture.dispose() };
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = "rgba(0,0,0,0.55)";
+  g.fillRect(0, 0, W, 34);
+  g.fillRect(0, H - 34, W, 34);
+  g.fillStyle = "#ececef";
+  g.font = "600 21px Arial, Helvetica, sans-serif";
+  g.textBaseline = "middle";
+  g.textAlign = "left";
+  g.fillText("1/125   F5.6   ISO 100", 14, 17);
+  g.textAlign = "right";
+  g.fillText("\u25B6   1/1", W - 14, 17);
+  g.textAlign = "left";
+  g.fillText("IMG_0001.CR3", 14, H - 17);
+  g.textAlign = "right";
+  g.fillText("RAW   45.0M", W - 14, H - 17);
+  return tex(c);
 }
-

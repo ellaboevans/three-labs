@@ -18,6 +18,10 @@ import {
 import { APPLE, APPLE_BOXES, CHAIR, CHAIR_AT, deskSolids, DESK, FLOOR_BOX, inDesk, INCH, LAPTOP, LAPTOP_AT, LAPTOP_PORTS, MONITOR, MONITOR_AT, MONITOR_PORTS, toWorld } from "./layout";
 import { EXIT_SIGN, exitLuminanceRatio } from "./exitSign";
 import { CAMERA, CAMERA_PORT_AT, LENS_REACH } from "../camera/spec";
+import { hideWhilePassingThrough, INSPECT_TARGET_M, PASS_THROUGH_M } from "../camera/passing";
+import { frameShare, previewFov } from "./previewMath";
+import { fitBox, photoGeometry } from "./photoGeometry";
+import { LAPTOP_PHOTOS, MONITOR_PHOTOS } from "./screenLayout";
 
 const setups = (): [string, Record<LightId, LightCfg>][] => {
   const asCfg = (d: ReturnType<typeof defaultDoc>) =>
@@ -194,5 +198,74 @@ describe("the camera", () => {
     assert.ok(CAMERA_PORT_AT[0] < -CAMERA.body.w / 2 + 0.001 && CAMERA_PORT_AT[0] > -CAMERA.body.w / 2 - 0.003, "on the left face");
     assert.ok(CAMERA_PORT_AT[1] < 0 && CAMERA_PORT_AT[2] > 0, "low and toward the back");
     assert.ok(LENS_REACH > 0.15 && LENS_REACH < 0.25, `the lens and hood reach ${LENS_REACH.toFixed(3)} m forward`);
+  });
+});
+
+describe("the camera's picture on the screens frames the set as the viewfinder does", () => {
+  it("shows 78% of the field of view's height in the default frame, and less when a wide frame is held in by a narrow window", () => {
+    assert.ok(Math.abs(frameShare(1600, 1000, 0.8) - 0.78) < 1e-9, "4:5 on a wide window");
+    assert.ok(Math.abs(frameShare(1600, 1000, 1) - 0.78) < 1e-9, "1:1");
+    // 16:9 on a 1280 x 800 window: 0.78 of the height would be 624 px tall and 1109 px wide, wider than 86% of the width (1101)
+    const wide = frameShare(1280, 800, 16 / 9);
+    assert.ok(wide < 0.78 && Math.abs(wide - 1100.8 / (16 / 9) / 800) < 1e-9, `16:9 narrows to ${wide.toFixed(4)}`);
+  });
+  it("narrows the field of view with the focal length: twice the focal length, about half the angle", () => {
+    const a = previewFov(50, 0.78), b = previewFov(100, 0.78);
+    assert.ok(b < a && Math.abs(b / a - 0.5) < 0.03, `${a.toFixed(3)} then ${b.toFixed(3)}`);
+    // a full-height frame at 50 mm on a 24 mm sensor height: 2 atan(12/50)
+    assert.ok(Math.abs(previewFov(50, 1) - 2 * Math.atan(12 / 50)) < 1e-12);
+  });
+});
+
+describe("the camera steps out of the way when the studio camera passes through it", () => {
+  const model: [number, number, number] = [2.36, 1.2, 5.3];
+  const far: [number, number, number] = [0, 0.85, 0];
+  it("hides while the viewpoint is inside it and looking at something else", () => {
+    assert.ok(hideWhilePassingThrough([2.3, 1.2, 5.1], far, model));
+    assert.ok(hideWhilePassingThrough([2.36, 1.2, 5.3], far, model), "right at it");
+  });
+  it("stays while the viewpoint is farther than the passing distance", () => {
+    assert.ok(!hideWhilePassingThrough([2.36 + PASS_THROUGH_M + 0.05, 1.2, 5.3], far, model));
+    assert.ok(!hideWhilePassingThrough([2.5, 1.4, 7.5], far, model));
+  });
+  it("stays when the orbit's target is the camera itself: it is being looked at", () => {
+    const near: [number, number, number] = [model[0] + INSPECT_TARGET_M - 0.05, model[1], model[2]];
+    assert.ok(!hideWhilePassingThrough([2.5, 1.3, 5.6], near, model));
+    assert.ok(!hideWhilePassingThrough([2.5, 1.3, 5.6], model, model));
+  });
+});
+
+describe("the camera's picture on a screen is laid whole into its box", () => {
+  it("fits a picture of any shape inside its box without stretching it", () => {
+    for (const aspect of [0.8, 1, 1.5, 16 / 9]) {
+      const f = fitBox(700, 668, aspect);
+      assert.ok(f.w <= 700 + 1e-9 && f.h <= 668 + 1e-9, `${aspect} stays in the box`);
+      assert.ok(Math.abs(f.w / f.h - aspect) < 1e-9, `${aspect} keeps its proportion`);
+      assert.ok(Math.abs(f.w - 700) < 1e-9 || Math.abs(f.h - 668) < 1e-9, `${aspect} fills one side`);
+    }
+  });
+  it("puts each quad inside the screen's plane, centred in its box, one quad of four vertices per box", () => {
+    const planeW = 0.304, planeH = 0.1975;
+    const g = photoGeometry(LAPTOP_PHOTOS, 1536, 998, planeW, planeH, 0.109, 0.8);
+    const pos = g.getAttribute("position"), col = g.getAttribute("color");
+    assert.equal(pos.count, LAPTOP_PHOTOS.length * 4);
+    assert.equal(g.index!.count, LAPTOP_PHOTOS.length * 6);
+    for (let i = 0; i < pos.count; i++) {
+      assert.ok(Math.abs(pos.getX(i)) <= planeW / 2 + 1e-9, "inside the plane across");
+      assert.ok(pos.getY(i) <= 0.109 + planeH / 2 + 1e-9 && pos.getY(i) >= 0.109 - planeH / 2 - 1e-9, "inside the plane up and down");
+    }
+    // the selected frame of the grid is as the picture is; the earlier takes are shaded under or over
+    const shades = Array.from({ length: LAPTOP_PHOTOS.length }, (_, i) => col.getX(i * 4));
+    assert.equal(shades[1 + 5], 1, "the selected grid frame");
+    assert.ok(shades.some((s) => s < 1) && shades.some((s) => s > 1), "earlier takes are a little under and over");
+  });
+  it("lays the monitor's picture in its tab and the thumbnail of the bottom layer", () => {
+    assert.equal(MONITOR_PHOTOS.length, 2);
+    const g = photoGeometry(MONITOR_PHOTOS, 1600, 900, 0.598, 0.336, 0.0, 0.8);
+    const pos = g.getAttribute("position");
+    // the main picture is centred in its box on the drawing (292..992), 4:5 fitted to 668 tall
+    const xs = [0, 1, 2, 3].map((i) => pos.getX(i));
+    assert.ok(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - ((292 + 350) / 1600 - 0.5) * 0.598) < 1e-6, "centred in its box (positions are 32-bit floats)");
+    assert.ok(Math.abs((Math.max(...xs) - Math.min(...xs)) / 0.598 * 1600 - 668 * 0.8) < 1e-3, "4:5 fitted to the box's height");
   });
 });

@@ -15,6 +15,7 @@ import {
 import { KEEP_OUT, kelvinToColor, panelDims, type LightCfg, type Vec3 } from "./lights";
 import { useAblations } from "./perf/bridge";
 import { standGeo } from "./standGeo";
+import { STUDIO_ONLY } from "./studioOnly";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const _plane = new Plane(new Vector3(0, 1, 0), 0);
@@ -133,7 +134,7 @@ export function SoftBox({
   return (
     <group>
       {/* ---------------- tripod stand (world space) ---------------- */}
-      <group visible={gizmo}>
+      <group visible={gizmo} userData={STUDIO_ONLY}>
         {stand.legs.map((f, i) => (
           <Rod key={i} a={stand.hub} b={f} r={0.022} color="#18181b" />
         ))}
@@ -166,7 +167,7 @@ export function SoftBox({
 
       {/* ---------------- the softbox (faces the subject) ---------------- */}
       <group position={[x, y, z]} quaternion={quaternion}>
-        <group visible={gizmo}>
+        <group visible={gizmo} userData={STUDIO_ONLY}>
           {/* black nylon outer */}
           <mesh geometry={geo.body} {...handlers}>
             <meshStandardMaterial color="#0d0d10" roughness={0.88} metalness={0} side={DoubleSide} />

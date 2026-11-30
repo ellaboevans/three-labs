@@ -30,7 +30,7 @@ import {
 } from "./catalog";
 import { WATCH_TRIBUTE_CREDIT } from "./credit";
 import { brilliantCut, CUT } from "./gemGeometry";
-import { bottleShape, CAP_H, handAngles, RING_MM, strapMesh, strapPoint, WATCH_MM, WATCH_TIME } from "./shapes";
+import { bottleShape, CAP_H, handAngles, HEAD_Z, LUG_Z, RING_MM, STRAP_ATTACH_Y, strapMesh, strapPoint, WATCH_MM, WATCH_TIME } from "./shapes";
 
 const run = (cmds: Command[], doc = defaultDoc()) => cmds.reduce(reduce, doc);
 const subjectOf = (id: (typeof PRESET_IDS)[number]) => run([{ type: "setProduct", id }]).subject;
@@ -314,20 +314,32 @@ describe("watch", () => {
     assert.deepEqual(handAngles({ h: 12, m: 30, s: 0 }), { hour: 15, minute: 180, second: 0 });
     assert.deepEqual(handAngles({ h: 6, m: 15, s: 30 }), { hour: 187.75, minute: 93, second: 180 });
   });
-  it("the strap is a closed loop of constant section that the case fits on", () => {
-    const [y0, z0] = strapPoint(0), [y1, z1] = strapPoint(1);
-    assert.ok(Math.hypot(y0 - y1, z0 - z1) < 1e-9, "closed");
-    let maxY = 0, maxZ = 0;
-    for (let i = 0; i < 400; i++) {
+  it("the strap is held between the lugs: an open arc whose two ends are pinned at the lugs and which runs round behind", () => {
+    const [yLow, zLow] = strapPoint(0), [yHigh, zHigh] = strapPoint(1);
+    // one end at each lug, the same distance from the case's middle, at the same depth
+    assert.ok(Math.abs(yLow + STRAP_ATTACH_Y) < 1e-9 && Math.abs(yHigh - STRAP_ATTACH_Y) < 1e-9, "the ends are STRAP_ATTACH_Y either side of the middle");
+    assert.ok(Math.abs(zLow - zHigh) < 1e-9);
+    // in the case's own frame the ends are at the lugs' middle height, where the spring bars are
+    assert.ok(Math.abs(zHigh - HEAD_Z - LUG_Z) < 1e-9, "the strap's ends meet the lugs");
+    // the strap fits between the lugs: the lugs' inner faces are 10.2 mm from the middle (a 3 mm lug centred 11.7 mm out)
+    assert.ok(WATCH_MM.strapW / 2 <= 11.7 - 1.5, `a ${WATCH_MM.strapW} mm strap fits between the lugs`);
+    // the lugs reach past the strap's end: they run from 16.45 to 25.95 mm along, so the end at STRAP_ATTACH_Y is inside them
+    assert.ok(STRAP_ATTACH_Y > 16.45 && STRAP_ATTACH_Y < 25.95);
+    // and the ends are clear of the case itself
+    assert.ok(STRAP_ATTACH_Y > WATCH_MM.caseR, "the ends sit beyond the case's edge");
+    let maxY = 0, minZ = Infinity;
+    for (let i = 0; i <= 400; i++) {
       const [y, z] = strapPoint(i / 400);
       maxY = Math.max(maxY, Math.abs(y));
-      maxZ = Math.max(maxZ, Math.abs(z));
+      minZ = Math.min(minZ, z);
+      // the front of the loop is left open: nothing of the strap crosses in front of the case's back, over the case
+      if (Math.abs(y) < WATCH_MM.caseR) assert.ok(z < HEAD_Z - 1, `the strap crosses behind the case at y ${y.toFixed(1)}`);
     }
-    assert.ok(Math.abs(maxY - WATCH_MM.loopA) < 1e-6 && Math.abs(maxZ - WATCH_MM.loopB) < 1e-6);
+    assert.ok(Math.abs(maxY - WATCH_MM.loopA) < 0.05 && Math.abs(minZ + WATCH_MM.loopB) < 0.05, "round the back it is the full loop");
     assert.ok(WATCH_MM.loopA * 2 > WATCH_MM.caseR * 2 + 10, "the loop is taller than the case and its lugs");
     const m = strapMesh(60);
-    assert.equal(m.positions.length / 3, 61 * m.ring);
-    assert.equal(m.indices.length, 60 * m.ring * 6);
+    assert.equal(m.positions.length / 3, 61 * m.ring + 2, "the sides, and a middle point for each end");
+    assert.equal(m.indices.length, 60 * m.ring * 6 + 2 * m.ring * 3, "the sides and the two end fans");
     assert.ok(Math.max(...m.indices) < m.positions.length / 3);
     assert.ok(m.positions.every(Number.isFinite));
     const xs = m.positions.filter((_, i) => i % 3 === 0);

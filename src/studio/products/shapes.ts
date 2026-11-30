@@ -90,28 +90,46 @@ export const WATCH_MM = {
   crystalZ: 11,
   strapW: 20,
   strapT: 3.2,
-  /** The strap's loop: a closed oval in the Y-Z plane that passes behind the case, as a one-piece strap does. */
+  /** The strap's loop, a rounded oval in the Y-Z plane; the strap is the back of it, held at the lugs (below). */
   loopA: 30, // half height
   loopB: 23, // half depth
   loopN: 2.8, // superellipse exponent: flatter front and back than an ellipse
   tilt: 0.16, // the watch leans back by this many radians
 } as const;
 
-/** A point on the strap's centre line, t in 0..1 around the loop. y up, z toward the dial. */
-export function strapPoint(t: number): [number, number] {
-  const a = t * Math.PI * 2;
+/**
+ * Where the strap is held. The strap is one piece, an open arc: its two ends are pinned between the case's
+ * lugs (the spring bars, at the lugs' middle height `LUG_Z` and `STRAP_ATTACH_Y` from the case's centre
+ * toward each end), and it runs round behind to where the wrist would be. The front of the loop, which a
+ * one-piece loop would pass across behind the case, is left open, as on a real watch.
+ */
+export const STRAP_ATTACH_Y = 22.5;
+export const LUG_Z = 3.3;
+/** The loop's angle where its height is STRAP_ATTACH_Y. */
+const A0 = Math.acos(Math.pow(STRAP_ATTACH_Y / WATCH_MM.loopA, WATCH_MM.loopN / 2));
+const loopAt = (a: number): [number, number] => {
   const e = 2 / WATCH_MM.loopN;
   const sg = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
   return [WATCH_MM.loopA * sg(Math.cos(a)), WATCH_MM.loopB * sg(Math.sin(a))];
+};
+
+/** A point on the strap's centre line, t in 0..1 from the lower lug, round the back, to the upper lug. y up, z toward the dial (the loop's own frame). */
+export function strapPoint(t: number): [number, number] {
+  const from = -Math.PI - A0, to = A0;
+  return loopAt(from + t * (to - from));
 }
 
+/** Where the case's back sits in the loop's frame, so that its lugs meet the strap's ends. */
+export const HEAD_Z = strapPoint(1)[1] - LUG_Z;
+
 /**
- * The strap as an indexed mesh: a rounded-rectangle section swept round the loop.
- * Returns positions (x across the strap, y up, z depth), uvs (u across, v along) and indices.
+ * The strap as an indexed mesh, closed with an end at each lug and wound so its faces point outward: a padded,
+ * domed section swept along the arc. Returns positions (x across the strap, y up, z depth), uvs (u across,
+ * v along) and indices.
  */
 export function strapMesh(segments = 120): { positions: number[]; uvs: number[]; indices: number[]; ring: number } {
   const w = WATCH_MM.strapW / 2, t = WATCH_MM.strapT / 2, r = 0.7;
-  // section: [across, outward], counter-clockwise: a flat inside and a padded, domed outside that rolls off at the edges
+  // section: [across, outward]: a flat inside and a padded, domed outside that rolls off at the edges
   const section: [number, number][] = [
     [-w + r, -t], [w - r, -t], [w, -t + r], [w, t * 0.42], [w * 0.88, t * 0.78], [w * 0.62, t * 0.96], [w * 0.25, t], [-w * 0.25, t], [-w * 0.62, t * 0.96], [-w * 0.88, t * 0.78], [-w, t * 0.42], [-w, -t + r],
   ];
@@ -119,29 +137,58 @@ export function strapMesh(segments = 120): { positions: number[]; uvs: number[];
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const centre: [number, number, number][] = [];
   for (let i = 0; i <= segments; i++) {
     const u = i / segments;
     const [y, z] = strapPoint(u);
-    const [y1, z1] = strapPoint(u + 1e-4);
-    const [y0, z0] = strapPoint(u - 1e-4);
+    const [y1, z1] = strapPoint(Math.min(1, u + 1e-4));
+    const [y0, z0] = strapPoint(Math.max(0, u - 1e-4));
     const ty = y1 - y0, tz = z1 - z0;
     const tl = Math.hypot(ty, tz) || 1;
-    // outward normal in the Y-Z plane (the loop runs counter-clockwise seen from +X... either way, away from the centre)
+    // the normal in the Y-Z plane that points away from the inside of the strap's curve
     let ny = tz / tl, nz = -ty / tl;
+    // outward = away from the loop's middle, the same side at every point of the arc
     if (ny * y + nz * z < 0) {
       ny = -ny;
       nz = -nz;
     }
+    centre.push([0, y, z]);
     section.forEach(([sx, sn]) => {
       positions.push(sx, y + ny * sn, z + nz * sn);
       // u across the strap (0 to 1), v along it (0 to 1): one leather picture covers the strap (products/leather.ts)
       uvs.push((sx + w) / (2 * w), u);
     });
   }
+  // the sides: each quad as two triangles
   for (let i = 0; i < segments; i++) {
     for (let k = 0; k < ring; k++) {
       const a = i * ring + k, b = i * ring + ((k + 1) % ring), c = a + ring, d = b + ring;
       indices.push(a, c, b, b, c, d);
+    }
+  }
+  const P = (n: number): [number, number, number] => [positions[n * 3], positions[n * 3 + 1], positions[n * 3 + 2]];
+  const sub = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const cross = (p: number[], q: number[]) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const dot = (p: number[], q: number[]) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  // wind the sides so that they face away from the strap's inside: test one triangle against the direction out of the section's middle
+  {
+    const a = 6, b = 7, c = a + ring; // a triangle on the domed top (a, c, b as pushed above)
+    const n = cross(sub(P(c), P(a)), sub(P(b), P(a)));
+    if (dot(n, sub(P(a), centre[0])) < 0) for (let q = 0; q < indices.length; q += 3) [indices[q + 1], indices[q + 2]] = [indices[q + 2], indices[q + 1]];
+  }
+  // the two ends: a fan from the middle of each end's section, facing back along the strap at the start and forward at the end
+  for (const end of [0, 1] as const) {
+    const i = end === 0 ? 0 : segments;
+    const cNew = positions.length / 3;
+    positions.push(...centre[i]);
+    uvs.push(0.5, end === 0 ? 0 : 1);
+    const along = sub(centre[end === 0 ? 1 : segments - 1], centre[i]); // pointing into the strap
+    const outward = end === 0 ? [-along[0], -along[1], -along[2]] : [-along[0], -along[1], -along[2]]; // away from the strap, at either end
+    for (let k = 0; k < ring; k++) {
+      const a = i * ring + k, b = i * ring + ((k + 1) % ring);
+      const n = cross(sub(P(a), centre[i]), sub(P(b), centre[i]));
+      if (dot(n, outward) >= 0) indices.push(cNew, a, b);
+      else indices.push(cNew, b, a);
     }
   }
   return { positions, uvs, indices, ring };

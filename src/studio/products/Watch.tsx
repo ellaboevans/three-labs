@@ -26,7 +26,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { Glass, Leather, Matte, Metal } from "../materialsLib";
 import type { MetalFinish } from "../materials";
 import { SET_SCALE, type WatchMetal, type WatchParams } from "./catalog";
-import { handAngles, strapMesh, strapPoint, WATCH_MM as W, WATCH_TIME } from "./shapes";
+import { handAngles, HEAD_Z, LUG_Z, STRAP_ATTACH_Y, strapMesh, strapPoint, WATCH_MM as W, WATCH_TIME } from "./shapes";
 import { armsIfReady, loadArms } from "./arms";
 import { watchDialTexture } from "./watchFace";
 import { strapLeatherTexture } from "./leather";
@@ -62,7 +62,7 @@ export function buildWatch() {
   const crown = new CylinderGeometry(3.1, 3.1, 4.4, 20).rotateZ(Math.PI / 2).translate(22.6, 0, 5.2);
   const stem = new CylinderGeometry(1.6, 1.6, 2.4, 12).rotateZ(Math.PI / 2).translate(20.4, 0, 5.2);
   // the buckle sits on the back of the loop, at the case's height; in the head's frame that is behind it
-  const backZ = -(2 * W.loopB + W.strapT) - 1.2;
+  const backZ = -W.loopB - HEAD_Z - W.strapT / 2 - 1.2;
   const buckle = [
     new BoxGeometry(1.8, 15, 2).translate(-11.6, 0, backZ),
     new BoxGeometry(1.8, 15, 2).translate(11.6, 0, backZ),
@@ -70,7 +70,9 @@ export function buildWatch() {
     new BoxGeometry(25, 1.8, 2).translate(0, -7.5, backZ),
     new BoxGeometry(1.3, 14, 1.3).translate(0, 0.5, backZ - 0.6),
   ];
-  const polished = merge([bezel, crown, stem, ...buckle]);
+  // the spring bars that hold the strap's ends between the lugs
+  const bars = [-1, 1].map((sy) => new CylinderGeometry(0.75, 0.75, 22.2, 16).rotateZ(Math.PI / 2).translate(0, sy * STRAP_ATTACH_Y, LUG_Z));
+  const polished = merge([bezel, crown, stem, ...buckle, ...bars]);
 
   // hands at 10:10: thin sticks, the second hand long with a short tail. The dial's numerals are printed
   // (watchFace.ts), so there are no applied markers and no minute track.
@@ -116,8 +118,8 @@ export function watchPlacement(lift: number) {
   return {
     scale: MM,
     // set back so the whole watch, strap and head together, is centred on the turntable
-    body: { position: [0, lift, -(W.caseT + 0.3) / 2] as [number, number, number], rotationX: -W.tilt },
-    headZ: W.loopB + W.strapT / 2,
+    body: { position: [0, lift, -(HEAD_Z + W.caseT - (W.loopB + W.strapT / 2)) / 2] as [number, number, number], rotationX: -W.tilt },
+    headZ: HEAD_Z,
   };
 }
 

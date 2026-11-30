@@ -8,6 +8,7 @@
  *
  * Not under StaticBatch (RULES 23b): it moves. Not baked (RULES 25): the room's fill lights it.
  */
+import { STUDIO_ONLY_PHOTOGRAPHER } from "../studioOnly";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Bone, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
@@ -156,5 +157,5 @@ export default function PhotographerModel({ crew, visible }: { crew: Photographe
     if (DEV) devTrack(model, crew, performance.now() - t0);
     invalidate();
   });
-  return <primitive object={model.group} visible={visible} />;
+  return <primitive object={model.group} visible={visible} userData={STUDIO_ONLY_PHOTOGRAPHER} />;
 }

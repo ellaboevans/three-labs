@@ -14,6 +14,8 @@ import { CanvasTexture, CatmullRomCurve3, ExtrudeGeometry, Path, RepeatWrapping,
 import { mulberry32 } from "@/dataviz/rng";
 import { Rod } from "../softbox";
 import { slab } from "./geo";
+import { PhotoQuads } from "./PhotoQuads";
+import { LAPTOP_CANVAS, LAPTOP_PHOTOS, MONITOR_CANVAS, MONITOR_PHOTOS } from "./screens";
 import { boxMakerTexture, chairMeshTexture, deckTexture, laptopMarkTexture, monitorWordmarkTexture, stencilTexture, wirelessKeyboardTexture } from "./textures";
 import {
   APPLE, APPLE_BOXES, BASKET, CHAIR, CHAIR_AT, DESK, FLOOR_BOX, FLOOR_BOX_SOCKETS, GROMMET, GROMMET_R, LAPTOP, LAPTOP_AT, LAPTOP_PORTS,
@@ -205,6 +207,8 @@ function Monitor({ screen }: { screen: CanvasTexture }) {
         <planeGeometry args={[MONITOR.screenW, MONITOR.screenH]} />
         <meshBasicMaterial map={screen} />
       </mesh>
+      {/* the camera's own picture of the set, live, over the places the drawing leaves for photographs */}
+      <PhotoQuads boxes={MONITOR_PHOTOS} canvasW={MONITOR_CANVAS.w} canvasH={MONITOR_CANVAS.h} planeW={MONITOR.screenW} planeH={MONITOR.screenH} centerY={screenY} z={MONITOR.thick / 2 + 0.0009} />
       {/* on the chin: the maker's mark in the middle, and a row of six small buttons toward the right */}
       {wordChin && (
         <mesh position={[0, chinY, MONITOR.thick / 2 + 0.0012]}>
@@ -285,6 +289,8 @@ function Laptop({ screen }: { screen: CanvasTexture }) {
           <planeGeometry args={[sw, sh]} />
           <meshBasicMaterial map={screen} />
         </mesh>
+        {/* the camera's own picture of the set, live, in the navigator, the grid and the strip */}
+        <PhotoQuads boxes={LAPTOP_PHOTOS} canvasW={LAPTOP_CANVAS.w} canvasH={LAPTOP_CANVAS.h} planeW={sw} planeH={sh} centerY={lidH / 2} z={lidT / 2 + 0.0009} />
         {/* the camera notch at the top of the picture */}
         <B p={[0, lidH / 2 + sh / 2 - 0.0042, lidT / 2 + 0.0008]} s={[0.0565, 0.0085, 0.0004]} c="#030304" r={0.2} />
         <mesh position={[0, lidH / 2 + sh / 2 - 0.0042, lidT / 2 + 0.0012]}>

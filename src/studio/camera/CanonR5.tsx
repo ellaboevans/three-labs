@@ -10,12 +10,11 @@
  * Parts are merged by material, so the camera is a handful of draw calls, not forty.
  */
 import { useContext, useEffect, useMemo } from "react";
-import { useThree } from "@react-three/fiber";
 import { CylinderGeometry, DoubleSide } from "three";
 import { EnvContext } from "../envmap";
 import { Parts, type Mat } from "../workstation/geo";
-import { cameraBackTexture, cameraMakerTexture, cameraModelTexture, createCameraLcd, lensTextTexture } from "../workstation/textures";
-import { getPreview, subscribePreview } from "../workstation/preview";
+import { cameraBackTexture, cameraLcdOverlayTexture, cameraMakerTexture, cameraModelTexture, lensTextTexture } from "../workstation/textures";
+import { PhotoQuads } from "../workstation/PhotoQuads";
 import { CAMERA, CAMERA_LCD, CAMERA_PORT_AT } from "./spec";
 
 const BODY: Mat = { color: "#1c1d20", rough: 0.55, metal: 0.3 };
@@ -28,6 +27,8 @@ const SCREEN: Mat = { color: "#040406", rough: 0.15, metal: 0.2 };
 const HOOD: Mat = { color: "#0b0b0d", rough: 0.85, metal: 0.05, double: true };
 
 const { body, core, grip, lens } = CAMERA;
+/** The picture's box inside the rear screen's 660 × 440 drawing, between the two overlay bars. */
+const LCD_BOX = [{ x: 6, y: 6, w: 648, h: 428 }];
 const hw = body.w / 2;
 const cy = core.bottom; // the bottom of the main block
 const topY = cy + core.h; // the top of the main block, under the hump
@@ -84,23 +85,16 @@ export function CanonR5() {
   const model = useMemo(() => cameraModelTexture(), []);
   const lensText = useMemo(() => lensTextTexture(), []);
   const built = useMemo(() => buildCamera(), []);
-  // the back: rubber with the buttons and dial, and the rear screen showing the camera's own latest picture
+  // the back: rubber with the buttons and dial, and the rear screen showing the camera's own picture, live
   const backTex = useMemo(() => cameraBackTexture(), []);
-  const lcd = useMemo(() => createCameraLcd(), []);
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    const show = () => {
-      lcd.draw(getPreview()?.canvas ?? null);
-      invalidate();
-    };
-    if (getPreview()) show();
-    const off = subscribePreview(show);
-    return () => {
-      off();
-      lcd.dispose();
+  const lcdOverlay = useMemo(() => cameraLcdOverlayTexture(), []);
+  useEffect(
+    () => () => {
+      lcdOverlay.dispose();
       backTex.dispose();
-    };
-  }, [lcd, backTex, invalidate]);
+    },
+    [lcdOverlay, backTex],
+  );
   const band = useMemo(() => {
     const h = Math.abs(lensZ(0.72) - lensZ(0.55)) * 0.62;
     return new CylinderGeometry(0.04135, 0.04135, h, 40, 1, true, Math.PI - 0.8, 1.6).rotateX(-Math.PI / 2).translate(0, 0, (lensZ(0.55) + lensZ(0.72)) / 2);
@@ -134,10 +128,18 @@ export function CanonR5() {
         <planeGeometry args={[body.w, core.h]} />
         <meshStandardMaterial map={backTex} roughness={0.85} metalness={0} />
       </mesh>
-      <mesh position={[CAMERA_LCD.x, cy + core.h / 2 + CAMERA_LCD.y, core.front + core.d + 0.0005]}>
-        <planeGeometry args={[CAMERA_LCD.w, CAMERA_LCD.h]} />
-        <meshBasicMaterial map={lcd.texture} />
-      </mesh>
+      <group position={[CAMERA_LCD.x, cy + core.h / 2 + CAMERA_LCD.y, core.front + core.d]}>
+        <mesh position={[0, 0, 0.0005]}>
+          <planeGeometry args={[CAMERA_LCD.w, CAMERA_LCD.h]} />
+          <meshBasicMaterial color="#050507" />
+        </mesh>
+        {/* the picture, fitted whole into the 3:2 screen with a little margin */}
+        <PhotoQuads boxes={LCD_BOX} canvasW={660} canvasH={440} planeW={CAMERA_LCD.w} planeH={CAMERA_LCD.h} z={0.0007} />
+        <mesh position={[0, 0, 0.0009]}>
+          <planeGeometry args={[CAMERA_LCD.w, CAMERA_LCD.h]} />
+          <meshBasicMaterial map={lcdOverlay} transparent />
+        </mesh>
+      </group>
       {/* the maker's name on the front of the body, and the model on the grip */}
       {maker && (
         <mesh position={[-0.043, topY - 0.01, core.front - 0.0006]} rotation={[0, Math.PI, 0]}>

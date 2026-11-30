@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import {
   CanvasTexture,
@@ -21,7 +21,6 @@ import { useBaked, useRoom, withChart } from "./roomLight";
 import { StaticBatch } from "./batch";
 import { SideDoor } from "./workstation/door";
 import { createScreens } from "./workstation/screens";
-import { getPreview, subscribePreview } from "./workstation/preview";
 import { FloorOutlet, Workstation } from "./workstation/parts";
 import { cableGeometry, distroFloorBox, DISTRO_SOCKET_DX, fixedCables, lightCable, type Cable } from "./workstation/cables";
 import { STUDIO_SIGN } from "./identity";
@@ -476,21 +475,9 @@ function PaperRolls() {
 
 function TetherStation() {
   // an editing program on the monitor and a library with tethered capture on the laptop (workstation/screens.ts),
-  // both showing the camera's own picture of the set whenever there is one (workstation/PreviewRender.tsx)
-  const invalidate = useThree((s) => s.invalidate);
+  // both showing the camera's own picture of the set, live, from the GPU (workstation/PhotoQuads.tsx)
   const screens = useMemo(() => createScreens(), []);
-  useEffect(() => {
-    const show = () => {
-      screens.draw(getPreview()?.canvas ?? null);
-      invalidate();
-    };
-    if (getPreview()) show();
-    const off = subscribePreview(show);
-    return () => {
-      off();
-      screens.dispose();
-    };
-  }, [screens, invalidate]);
+  useEffect(() => () => screens.dispose(), [screens]);
   const monitor = screens.monitor, lap = screens.laptop;
   return (
     <group position={[TETHER[0], 0, TETHER[2]]} rotation={[0, TETHER_YAW, 0]}>

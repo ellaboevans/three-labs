@@ -24,3 +24,11 @@ Machine load (1-minute average) was 2.6 to 4.4 during the counters runs, so fram
 - `shots/strap-leather-close.png`, `watch-hero-new-strap.png`: the padded strap with its grain, burnished edges and stitching.
 - `shots/camera-back-screen.png`: the camera's rear screen showing the same picture as the monitor and the laptop.
 - `live/*p9-strap-lcd*`: counters after these changes (Medium Walk 173 calls, 84,747 triangles).
+
+## Fourth follow-up, 2026-11-30: real time, the strap, the camera passing, the dialog
+- `shots/monitor-spin0.png`, `monitor-spin2.png`: the monitor while the watch spins (the picture has turned). `camera-screen-live.png`: three frames of the camera's rear screen, zoomed, as the watch spins. `preview-vs-viewfinder.jpg`: the real viewfinder (top) and the screens' picture (bottom) at four settings.
+- `shots/strap-held-between-lugs.png`, `strap-held-side.png`: the strap pinned between the lugs; `render-watch2/`: the same watch path-traced.
+- `shots/camera-close-complete.png`, `camera-passed-through.png`: the camera whole at 0.8 m, and stepped aside when the studio camera is 0.3 m behind it.
+- `shots/dialog-1280x800.png`, `dialog-700x360.png`: the privacy dialog, in shape at two sizes.
+- `tools/spin.mjs`, `framing2.mjs`, `dialogtest.mjs`, `spin4.mjs`: the drivers (spin and frame rate; viewfinder against preview; the dialog at five sizes; the rear screen with the photographer hidden).
+- `live/*p9-realtime*`: counters (Medium Walk 175 calls, 84,751 triangles; Set 158, 76,131; Shoot 104, 93,914).

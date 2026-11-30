@@ -1,30 +1,36 @@
 "use client";
 
 /**
- * The camera's picture of the set, for the screens on the tether desk (PHASES "Phase 9", ADR-012).
+ * The camera's picture of the set, for the screens on the tether desk and the camera's own rear
+ * screen (PHASES "Phase 9", ADR-012).
  *
- * Whenever the setup has settled in Studio view (about half a second after the last change), the
- * scene is drawn once from where the shot camera stands, with its lens, into a small offscreen
- * target; the result is tone-mapped the way the studio's canvas is and handed to the screens, so
- * what the photographer's monitor and laptop show is what the camera sees, whichever product is on
- * the turntable and however the lights are set. It is a plain picture: no depth of field, no bloom.
+ * The scene is drawn from where the shot camera stands, with its lens and the viewfinder's own
+ * framing, into a small offscreen render target that the screens show directly as a texture (no
+ * readback, nothing through the CPU). It is drawn:
+ *  - while anything is moving (a spinning turntable, a dragged light, the photographer carrying a
+ *    light), once for every few main frames, at most 15 times a second, so the screens follow in real
+ *    time; and
+ *  - once more a moment after things stop, and after every change of the setup.
  * In Camera view the canvas itself is the picture and nobody can see the desk, so nothing is drawn;
- * the render dialog's tracer has the GPU, so nothing is drawn then either. One extra draw after each
- * settled change, never per frame: the canvas still rests at 0 frames a second.
+ * while the render dialog's tracer has the GPU, nothing is drawn either. When nothing moves nothing
+ * is drawn, so the canvas still rests at 0 frames a second. It is a plain picture: no depth of
+ * field and no bloom, and in Studio view the glass is the cheap kind.
  */
 import { useEffect, useRef } from "react";
-import { useThree } from "@react-three/fiber";
-import { FloatType, LinearSRGBColorSpace, PerspectiveCamera, RGBAFormat, WebGLRenderTarget } from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { HalfFloatType, LinearFilter, LinearSRGBColorSpace, PerspectiveCamera, RGBAFormat, WebGLRenderTarget, type Object3D } from "three";
 import { ASPECTS, type StudioDoc } from "../doc";
 import { poseToPos, type CamPose } from "../shots";
-import { setPreview } from "./preview";
+import { clearPreview, setPreview } from "./preview";
+import { frameShare, previewFov } from "./previewMath";
 
-/** The viewfinder is this share of the canvas's height (StudioScene), so the picture's field of view is that share of the full one. */
-const FRAME_SHARE = 0.78;
-const SETTLE_MS = 450;
-const HEIGHT_PX = 420;
+export const PREVIEW_HEIGHT_PX = 480;
+/** The least time between two pictures while things move, milliseconds (about 15 a second). */
+export const PREVIEW_MIN_GAP_MS = 66;
+/** How long after the last main frame the final picture is drawn, milliseconds. */
+const TRAILING_MS = 140;
 
-/** The studio's tone curve (three's ACES filmic), for one linear colour, `exposure` as the renderer has it. Returns 0..1 sRGB. */
+/** The studio's tone curve (three's ACES filmic), for one linear colour, `exposure` as the renderer has it. Returns 0..1 sRGB. Used only by the development read-back below. */
 export function toneMapAces(r: number, g: number, b: number, exposure: number): [number, number, number] {
   const k = exposure / 0.6;
   r *= k;
@@ -47,72 +53,146 @@ export function toneMapAces(r: number, g: number, b: number, exposure: number): 
 export function PreviewRender({ doc, pose, active }: { doc: StudioDoc; pose: CamPose; active: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
+  const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const held = useRef<{ rt: WebGLRenderTarget | null; w: number; h: number }>({ rt: null, w: 0, h: 0 });
-
+  const held = useRef<{ rt: WebGLRenderTarget | null; aspect: number; last: number; trailing: number | null; cam: PerspectiveCamera | null }>({ rt: null, aspect: 0, last: -1e9, trailing: null, cam: null });
+  const latest = useRef({ doc, pose, size, active });
   useEffect(() => {
-    if (!active) return;
-    const id = window.setTimeout(() => {
-      try {
-        const aspect = ASPECTS[doc.camera.aspect];
-        const h = HEIGHT_PX, w = Math.round(h * aspect);
-        const gl2 = gl.getContext();
-        const floats = typeof WebGL2RenderingContext !== "undefined" && gl2 instanceof WebGL2RenderingContext && !!gl2.getExtension("EXT_color_buffer_float");
-        if (!floats) return; // no float targets here: the screens keep their drawn picture
-        const hd = held.current;
-        if (!hd.rt || hd.w !== w || hd.h !== h) {
-          hd.rt?.dispose();
-          hd.rt = new WebGLRenderTarget(w, h, { type: FloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, depthBuffer: true, samples: 0 });
-          hd.w = w;
-          hd.h = h;
+    latest.current = { doc, pose, size, active };
+  });
+
+  /** Draw one picture now. Returns false if this browser cannot (no float targets). */
+  const draw = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    draw.current = () => {
+      const { doc: d, pose: p, size: sz, active: on } = latest.current;
+      if (!on) return false;
+      const gl2 = gl.getContext();
+      const floats = typeof WebGL2RenderingContext !== "undefined" && gl2 instanceof WebGL2RenderingContext && !!gl2.getExtension("EXT_color_buffer_float");
+      if (!floats) return false;
+      const aspect = ASPECTS[d.camera.aspect];
+      const hd = held.current;
+      if (!hd.rt || Math.abs(hd.aspect - aspect) > 1e-6) {
+        hd.rt?.dispose();
+        const h = PREVIEW_HEIGHT_PX, w = Math.round(h * aspect);
+        hd.rt = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, colorSpace: LinearSRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: true, samples: 0 });
+        hd.aspect = aspect;
+        setPreview(hd.rt.texture, aspect);
+      }
+      if (!hd.cam) hd.cam = new PerspectiveCamera(30, aspect, 0.4, 80);
+      const cam = hd.cam;
+      cam.fov = (previewFov(p.focal, frameShare(sz.width, sz.height, aspect)) * 180) / Math.PI;
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+      const [px, py, pz] = poseToPos(p);
+      cam.position.set(px, py, pz);
+      cam.lookAt(0, p.ty, 0);
+      cam.updateMatrixWorld();
+      // leave out what the real camera view leaves out: the stands and softboxes, the cards, the camera and its tripod, the photographer
+      const hidden: Object3D[] = [];
+      scene.traverse((o) => {
+        if (o.userData.studioOnly && o.visible) {
+          o.visible = false;
+          hidden.push(o);
         }
-        const vfull = 2 * Math.atan(12 / pose.focal); // a 24 mm sensor height, as the studio's camera has
-        const vfov = 2 * Math.atan(Math.tan(vfull / 2) * FRAME_SHARE);
-        const cam = new PerspectiveCamera((vfov * 180) / Math.PI, aspect, 0.4, 80);
-        const [px, py, pz] = poseToPos(pose);
-        cam.position.set(px, py, pz);
-        cam.lookAt(0, pose.ty, 0);
-        cam.updateMatrixWorld();
-        const prev = gl.getRenderTarget();
+      });
+      const prevTarget = gl.getRenderTarget();
+      const prevAuto = gl.shadowMap.autoUpdate;
+      try {
+        gl.shadowMap.autoUpdate = false; // the lights have not moved since the main picture's shadow maps: reuse them
         gl.setRenderTarget(hd.rt);
         gl.clear();
         gl.render(scene, cam);
-        gl.setRenderTarget(prev);
-        const buf = new Float32Array(w * h * 4);
-        gl.readRenderTargetPixels(hd.rt, 0, 0, w, h, buf);
-        const out = document.createElement("canvas");
-        out.width = w;
-        out.height = h;
-        const g = out.getContext("2d")!;
-        const img = g.createImageData(w, h);
-        const ex = gl.toneMappingExposure;
-        for (let y = 0; y < h; y++) {
-          // the target's first row is the bottom of the picture
-          const src = (h - 1 - y) * w * 4, dst = y * w * 4;
-          for (let x = 0; x < w; x++) {
-            const [r, gr, b] = toneMapAces(buf[src + x * 4], buf[src + x * 4 + 1], buf[src + x * 4 + 2], ex);
-            img.data[dst + x * 4] = r * 255;
-            img.data[dst + x * 4 + 1] = gr * 255;
-            img.data[dst + x * 4 + 2] = b * 255;
-            img.data[dst + x * 4 + 3] = 255;
-          }
-        }
-        g.putImageData(img, 0, 0);
-        setPreview(out);
-        invalidate(); // one more frame, to show the screens' new picture
-      } catch {
-        /* a picture that cannot be drawn leaves the screens as they were */
+      } finally {
+        gl.setRenderTarget(prevTarget);
+        gl.shadowMap.autoUpdate = prevAuto;
+        for (const o of hidden) o.visible = true;
       }
-    }, SETTLE_MS);
-    return () => window.clearTimeout(id);
-  }, [doc, pose, active, gl, scene, invalidate]);
+      return true;
+    };
+  }, [gl, scene]);
 
-  useEffect(
-    () => () => {
-      held.current.rt?.dispose();
-      held.current.rt = null;
-    },
-    [],
-  );
+  // Development only: lets a browser check read the preview back as a PNG, to compare it with the viewfinder. Not in a production build.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const w = window as unknown as { __preview?: { png: () => string | null; draw: () => boolean; hidePhotographer: (on: boolean) => void } };
+    w.__preview = {
+      draw: () => draw.current(),
+      hidePhotographer: (on: boolean) => {
+        scene.traverse((o) => {
+          if (o.userData.studioKind === "photographer") o.visible = !on;
+        });
+        invalidate();
+      },
+      png: () => {
+        const rt = held.current.rt;
+        if (!rt) return null;
+        const wpx = rt.width, hpx = rt.height;
+        const buf = new Uint16Array(wpx * hpx * 4);
+        gl.readRenderTargetPixels(rt, 0, 0, wpx, hpx, buf);
+        const half = (h: number) => {
+          const e = (h >> 10) & 31, m = h & 1023, sgn = h & 0x8000 ? -1 : 1;
+          return e === 0 ? sgn * 2 ** -14 * (m / 1024) : sgn * 2 ** (e - 15) * (1 + m / 1024);
+        };
+        const ex = gl.toneMappingExposure;
+        const c = document.createElement("canvas");
+        c.width = wpx;
+        c.height = hpx;
+        const g = c.getContext("2d")!;
+        const img = g.createImageData(wpx, hpx);
+        for (let y = 0; y < hpx; y++)
+          for (let x = 0; x < wpx; x++) {
+            const s = ((hpx - 1 - y) * wpx + x) * 4, d = (y * wpx + x) * 4;
+            const [r, gr, b] = toneMapAces(half(buf[s]), half(buf[s + 1]), half(buf[s + 2]), ex);
+            img.data[d] = r * 255;
+            img.data[d + 1] = gr * 255;
+            img.data[d + 2] = b * 255;
+            img.data[d + 3] = 255;
+          }
+        g.putImageData(img, 0, 0);
+        return c.toDataURL("image/png");
+      },
+    };
+    return () => {
+      delete w.__preview;
+    };
+  }, [gl, scene, invalidate]);
+
+  // while main frames are coming (something is moving): a picture at most every PREVIEW_MIN_GAP_MS, and a last one after they stop
+  useFrame(() => {
+    if (!latest.current.active) return;
+    const hd = held.current;
+    const now = performance.now();
+    if (now - hd.last >= PREVIEW_MIN_GAP_MS) {
+      hd.last = now;
+      draw.current();
+    }
+    if (hd.trailing !== null) window.clearTimeout(hd.trailing);
+    hd.trailing = window.setTimeout(() => {
+      hd.trailing = null;
+      hd.last = performance.now();
+      if (draw.current()) invalidate();
+    }, TRAILING_MS);
+  });
+
+  // after a change of the setup (and when Studio view is entered): one picture, a moment later
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setTimeout(() => {
+      if (draw.current()) invalidate();
+    }, 160);
+    return () => window.clearTimeout(id);
+  }, [doc, pose, active, invalidate]);
+
+  useEffect(() => {
+    const hd = held.current;
+    return () => {
+      if (hd.trailing !== null) window.clearTimeout(hd.trailing);
+      hd.rt?.dispose();
+      hd.rt = null;
+      hd.aspect = 0;
+      clearPreview();
+    };
+  }, []);
   return null;
 }

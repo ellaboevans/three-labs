@@ -363,13 +363,13 @@ describe("traced surfaces face outward", () => {
     assert.ok(near(signedVolume(new BoxGeometry(2, 3, 4)), 24, 1e-9));
   });
 
-  it("the watch strap is turned round for the Render, every triangle", () => {
+  it("the watch strap is closed and faces outward in the live view and the Render alike", () => {
     const g = strap();
     const before = signedVolume(g);
-    assert.ok(before < 0, "the live strap is wound inside out; if this changes, productParts no longer needs to turn it");
+    assert.ok(before > 0, "the strap, with its two ends, encloses a positive volume");
+    // turning every triangle round negates the volume, and a second turn puts it back: nothing is lost
     faceOutward(g);
     assert.ok(near(signedVolume(g), -before, 1e-6 * Math.abs(before)));
-    // a second turn puts it back: nothing is lost
     faceOutward(g);
     assert.ok(near(signedVolume(g), before, 1e-6 * Math.abs(before)));
   });

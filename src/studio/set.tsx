@@ -1,9 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
 import {
   CanvasTexture,
   DoubleSide,
+  Group,
+  type Object3D,
   RepeatWrapping,
   type Texture,
 } from "three";
@@ -14,6 +17,8 @@ import { CYC, ROOM, poseToPos, type CamPose } from "./shots";
 import { boosterGeometry, cableGeometry, tapeGeometry, tetherCable, tripod } from "./workstation/cables";
 import { tetherLabelTexture } from "./workstation/textures";
 import { CanonR5 } from "./camera/CanonR5";
+import { STUDIO_ONLY } from "./studioOnly";
+import { hideWhilePassingThrough } from "./camera/passing";
 import { useBaked, withChart } from "./roomLight";
 import { CARDS, SET_PROPS } from "./layout";
 import { makeEndCap, makeSweep } from "./cycGeometry";
@@ -107,7 +112,7 @@ export function Props() {
  */
 export function Flags({ visible }: { visible: boolean }) {
   return (
-    <group visible={visible}>
+    <group visible={visible} userData={STUDIO_ONLY}>
       {[-1, 1].map((s) => (
         <group key={s} position={[s * CARDS.x, 0, CARDS.z]} rotation={[0, s * -CARDS.yaw, 0]}>
           <mesh position={[0, CARDS.y, 0]}>
@@ -126,7 +131,7 @@ export function Flags({ visible }: { visible: boolean }) {
 }
 
 /** The camera you're shooting with, on a tripod (or an overhead boom), tethered to the laptop. */
-export function CameraModel({ pose }: { pose: CamPose }) {
+export function CameraModel({ pose, viewer }: { pose: CamPose; /** The studio's own camera (the one you orbit or walk with), whichever camera is the default right now. */ viewer: RefObject<Object3D | null> }) {
   const pos = poseToPos(pose);
   const [px, py, pz] = pos;
   const az = (pose.az * Math.PI) / 180;
@@ -151,8 +156,20 @@ export function CameraModel({ pose }: { pose: CamPose }) {
     [tether, tape, booster],
   );
 
+  // step out of the way when the studio camera passes through (camera/passing.ts), so a slice of the lens never fills the view
+  const root = useRef<Group>(null);
+  useFrame((state) => {
+    const g = root.current;
+    if (!g) return;
+    const c = viewer.current?.position ?? state.camera.position;
+    const ctl = state.controls as { target?: { x: number; y: number; z: number } } | null;
+    const t = ctl?.target ?? { x: 0, y: 0.85, z: 0 };
+    const hide = hideWhilePassingThrough([c.x, c.y, c.z], [t.x, t.y, t.z], [px, py, pz]);
+    if (g.visible === hide) g.visible = !hide;
+    if (process.env.NODE_ENV === "development") (window as unknown as { __cameraModel?: object }).__cameraModel = { hidden: hide, viewer: [c.x, c.y, c.z], target: [t.x, t.y, t.z], model: [px, py, pz] };
+  });
   return (
-    <group>
+    <group ref={root} userData={STUDIO_ONLY}>
       {overhead ? (
         <>
           {/* a boom stand beside the camera with a horizontal arm */}

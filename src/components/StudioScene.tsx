@@ -347,7 +347,7 @@ function Stage({
       <color attach="background" args={[mood.background]} />
 
       {/* walking widens the view to a natural eye; the same camera either way (RULES 23a) */}
-      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={walk ? 70 : STUDIO_FOV} near={0.15} far={80} position={start.pos} />
+      <PerspectiveCamera ref={studioCam} makeDefault={!camMode} fov={walk ? 70 : STUDIO_FOV} near={0.05} far={80} position={start.pos} />
       <PerspectiveCamera makeDefault={camMode} fov={vfov} near={0.1} far={80} position={poseToPos(pose)} />
       {camMode ? <CameraLook ty={pose.ty} /> : null}
       <OrbitControls
@@ -355,7 +355,7 @@ function Stage({
         makeDefault
         enabled={!camMode && !dragging && !walk}
         target={start.target}
-        minDistance={1.5}
+        minDistance={0.5}
         maxDistance={32}
         maxPolarAngle={Math.PI / 2 - 0.02}
       />
@@ -385,7 +385,7 @@ function Stage({
       <MissingProduct subject={subject} importStatus={imported?.status ?? null} pictureStatus={pictured?.status ?? null} />
       {doc.set.props && <Props />}
       <Flags visible={doc.set.cards && !camMode} />
-      {!camMode && <CameraModel pose={pose} />}
+      {!camMode && <CameraModel pose={pose} viewer={studioCam} />}
       {/* the camera's own picture of the set, for the screens on the tether desk: drawn once after each settled change, in Studio view */}
       <PreviewRender doc={doc} pose={pose} active={!camMode && !tracing} />
       {/* the photographer: out of shot in Camera view, and you are them when walking */}
@@ -1419,7 +1419,6 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <span className="mr-1.5 rounded border border-white/25 px-1 py-px text-[10px] uppercase tracking-wider text-white/75">{RUNG_INFO[product.rung].label}</span>
             {RUNG_INFO[product.rung].limits} Real height: {product.heightCm.toFixed(1)} cm.
           </p>
-          {product.credit && <p className="rounded-lg border border-white/10 bg-white/5 p-2 text-[11px] leading-snug text-white/75">{product.credit}</p>}
 
           {subject.id === "bottle" && (
             <div className="space-y-2">
@@ -1877,12 +1876,6 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </p>
       )}
 
-      {/* the product's credit stays on screen with it, whether or not the panel is open */}
-      {product.credit && (
-        <p className="pointer-events-none absolute left-1/2 top-3 max-w-[60vw] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-center text-[11px] text-white/75 backdrop-blur">
-          {product.credit}
-        </p>
-      )}
       {dropping && (
         <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-white/50 bg-black/50 text-sm text-white/90">
           Drop a picture to make a product from it, or a .glb or .gltf to put it on the turntable. It stays on this device.
