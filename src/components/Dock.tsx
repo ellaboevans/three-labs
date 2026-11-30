@@ -64,7 +64,7 @@ export function Dock({
     buttons[(at + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length].focus();
   };
   return (
-    <div role="toolbar" aria-label="Studio tools" onKeyDown={onKey} className="flex items-center gap-1 rounded-2xl border border-white/10 bg-black/55 p-1.5 shadow-2xl backdrop-blur-xl">
+    <div role="toolbar" aria-label="Studio tools" onKeyDown={onKey} className="glass dock-in flex items-center gap-1 rounded-2xl p-1.5">
       {items.map((i) => {
         const on = cat === i.id;
         return (
@@ -78,8 +78,8 @@ export function Dock({
             aria-haspopup="true"
             aria-controls="studio-flyout"
             title={`${i.label}: ${i.hint}`}
-            className={`group relative flex w-[3.6rem] flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] leading-none transition duration-150 hover:-translate-y-0.5 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-              on ? "bg-white/15 text-white" : "text-white/65 hover:text-white"
+            className={`dock-item-in group relative flex w-[3.6rem] flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] leading-none transition-[transform,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:bg-white/12 active:translate-y-0 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              on ? "bg-white/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]" : "text-white/90 hover:text-white"
             }`}
           >
             {i.icon}
@@ -88,7 +88,7 @@ export function Dock({
           </button>
         );
       })}
-      {children ? <div className="mx-1 h-8 w-px bg-white/10" aria-hidden="true" /> : null}
+      {children ? <div className="mx-1 h-8 w-px bg-white/20" aria-hidden="true" /> : null}
       {children}
     </div>
   );

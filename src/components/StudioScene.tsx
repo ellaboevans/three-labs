@@ -837,6 +837,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   // The dock: which category's card is open (none when shut), and where the card stands. Ephemeral UI state, not saved.
   const [cat, setCat] = useState<DockCat | null>(null);
   const [flyoutLeft, setFlyoutLeft] = useState(16);
+  const [flyoutOrigin, setFlyoutOrigin] = useState(FLYOUT_W / 2);
   const dockButtons = useRef<Partial<Record<DockCat, HTMLButtonElement | null>>>({});
   const flyoutRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -847,7 +848,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     }
     // the card stands over the icon that opened it, kept inside the window
     const r = button.getBoundingClientRect();
-    setFlyoutLeft(Math.max(16, Math.min(window.innerWidth - FLYOUT_W - 16, r.left + r.width / 2 - FLYOUT_W / 2)));
+    const left = Math.max(16, Math.min(window.innerWidth - FLYOUT_W - 16, r.left + r.width / 2 - FLYOUT_W / 2));
+    setFlyoutLeft(left);
+    setFlyoutOrigin(r.left + r.width / 2 - left); // the card grows out of, and folds back into, its icon
     setCat(id);
   };
   // Escape or a click anywhere outside the card and the dock shuts the card (and Escape puts focus back on its icon)
@@ -964,6 +967,35 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const camMode = doc.camera.mode === "camera";
   // Walk is for Studio view: in Camera view a card that was open on it is simply not there
   const openCat: DockCat | null = cat && DOCK_ITEMS.some((i) => i.id === cat && (!i.only || (i.only === "camera") === camMode)) ? cat : null;
+  // the card stays drawn for a moment after it is shut, so it can fold back into its icon
+  const [lastCat, setLastCat] = useState<DockCat | null>(null);
+  const [folded, setFolded] = useState(true);
+  if (openCat && openCat !== lastCat) setLastCat(openCat);
+  if (openCat && folded) setFolded(false);
+  useEffect(() => {
+    if (openCat) return;
+    const t = window.setTimeout(() => setFolded(true), 200);
+    return () => window.clearTimeout(t);
+  }, [openCat]);
+  const cardCat: DockCat | null = openCat ?? (folded ? null : lastCat);
+  const cardOpen = openCat !== null;
+  // the title chip: its hint line is shown once per view, then folds away (remembered on this device)
+  const [hintSeen, setHintSeen] = useState<Record<"studio" | "camera", boolean>>(() => {
+    const read = (k: string) => { try { return window.localStorage.getItem(`studio.hint.${k}`) === "1"; } catch { return false; } };
+    return { studio: read("studio"), camera: read("camera") };
+  });
+  const hintView = camMode ? "camera" : "studio";
+  const hintOn = !hintSeen[hintView];
+  useEffect(() => {
+    if (hintSeen[hintView]) return;
+    const done = () => {
+      setHintSeen((h) => ({ ...h, [hintView]: true }));
+      try { window.localStorage.setItem(`studio.hint.${hintView}`, "1"); } catch { /* storage may be blocked */ }
+    };
+    const t = window.setTimeout(done, 9000);
+    window.addEventListener("pointerdown", done, { once: true });
+    return () => { window.clearTimeout(t); window.removeEventListener("pointerdown", done); };
+  }, [hintView, hintSeen]);
   const preset = doc.preset;
 
   // viewfinder frame, in CSS px
@@ -1343,19 +1375,23 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         className="pointer-events-none absolute inset-0 bg-white transition-opacity duration-150"
         style={{ opacity: flash ? 0.85 : 0 }}
       />
-      {/* the title: a line of text, not a panel, so the studio stays open and clear */}
-      <div className="pointer-events-none absolute left-5 top-4 max-w-[28rem]">
-        <h1 className="text-base font-medium">Photo Studio</h1>
-        <p className="mt-0.5 text-xs text-white/50">
-          {camMode
-            ? "Looking through the camera. Set the shot, then capture."
-            : `Walk the studio. Drag a softbox on the floor to light the ${product.rung === "import" ? "model" : product.name.toLowerCase()}.`}
-        </p>
+      {/* the title: a small glass chip, readable over any room; its hint shows once per view, then folds away */}
+      <div className="pointer-events-none absolute left-5 top-4 max-w-[26rem]">
+        <div className="glass inline-block max-w-full rounded-2xl px-3.5 py-2">
+          <h1 className="text-sm font-medium text-white">Photo Studio</h1>
+          <div className="hint-fold" data-folded={!hintOn}>
+            <p className="min-h-0 overflow-hidden pt-0.5 text-xs leading-snug text-white/85">
+              {camMode
+                ? "Looking through the camera. Set the shot, then capture."
+                : `Walk the studio. Drag a softbox on the floor to light the ${product.rung === "import" ? "model" : product.name.toLowerCase()}.`}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* a running brief or the tutorial stays in view while the Play card is shut */}
       {walking === null && (brief || tutorial) && openCat !== "play" && (
-        <div className="absolute left-4 top-16 w-[19.5rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-xl">
+        <div className="absolute left-4 top-16 w-[19.5rem] max-w-[calc(100vw-2rem)] glass-card rounded-2xl p-4">
           <PlayCard
             brief={brief}
             tutorial={tutorial}
@@ -1392,17 +1428,21 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           />
 
       {/* the card of the open category: only its tools, shut again when one is chosen (adjusting keeps it open) */}
-      {openCat !== null && walking === null && (
+      {cardCat !== null && walking === null && (
         <div
-          id="studio-flyout"
+          key={cardCat}
+          id={cardOpen ? "studio-flyout" : undefined}
           ref={flyoutRef}
           role="region"
-          aria-label={DOCK_LABEL[openCat]}
+          aria-label={DOCK_LABEL[cardCat]}
+          aria-hidden={cardOpen ? undefined : true}
+          inert={!cardOpen}
+          data-state={cardOpen ? "open" : "closed"}
           onClick={onFlyoutClick}
-          style={{ left: flyoutLeft, width: FLYOUT_W }}
-          className="flyout-in absolute bottom-[5.5rem] z-10 flex max-h-[min(72vh,38rem)] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-black/60 p-4 shadow-2xl backdrop-blur-xl"
+          style={{ left: flyoutLeft, width: FLYOUT_W, transformOrigin: `${flyoutOrigin}px 100%` }}
+          className="flyout glass-card absolute bottom-[5.5rem] z-10 flex max-h-[min(72vh,38rem)] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl p-4"
         >
-          {openCat === "product" && (
+          {cardCat === "product" && (
             <>
         <section className="space-y-2" aria-label="Product">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Product</h2>
@@ -1567,7 +1607,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </section>
             </>
           )}
-          {openCat === "lighting" && (
+          {cardCat === "lighting" && (
             <>
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Lighting setup</h2>
@@ -1643,7 +1683,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </section>
             </>
           )}
-          {openCat === "set" && (
+          {cardCat === "set" && (
             <>
         <section className="space-y-2">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Set</h2>
@@ -1673,7 +1713,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </section>
             </>
           )}
-          {openCat === "camera" && (
+          {cardCat === "camera" && (
             <>
               {camMode && (
           <section className="space-y-3">
@@ -1734,7 +1774,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </section>
             </>
           )}
-          {openCat === "walk" && !camMode && (
+          {cardCat === "walk" && !camMode && (
           <section className="space-y-2">
             <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Walk the studio</h2>
             <div className="flex flex-wrap gap-1">
@@ -1756,7 +1796,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </p>
           </section>
           )}
-          {openCat === "play" && (
+          {cardCat === "play" && (
             <PlayCard
               brief={brief}
               tutorial={tutorial}
@@ -1766,7 +1806,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               onLeave={leaveBrief}
             />
           )}
-          {openCat === "share" && (
+          {cardCat === "share" && (
             <>
         <section data-keep-open className="space-y-2" aria-label="Share">
           <div className="flex items-center justify-between gap-2">

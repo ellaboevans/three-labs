@@ -25,22 +25,78 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* the dock's cards (components/Dock.tsx, StudioScene): a short rise as they open; none for those who ask for less motion */
+/* the dock and its cards (components/Dock.tsx, StudioScene): dark-tinted glass, so white text keeps its contrast over a bright room */
+.glass,
+.glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)), rgba(10, 12, 18, 0.66);
+}
+.glass-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01)), rgba(10, 12, 18, 0.76);
+}
+/* small grey text inside the card is lifted to a readable level over the glass */
+.glass-card [class*="text-white/3"],
+.glass-card [class*="text-white/4"],
+.glass-card [class*="text-white/5"],
+.glass-card [class*="text-white/6"],
+.glass-card [class*="text-white/7"] {
+  color: rgba(255, 255, 255, 0.82);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(14, 16, 22, 0.94); }
+  .glass-card { background: rgba(14, 16, 22, 0.96); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: rgba(14, 16, 22, 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass-card { background: rgba(14, 16, 22, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* a card grows out of its icon and folds back into it; what is inside rises in one after another */
 @keyframes flyout-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(14px) scale(0.92); }
+  to { opacity: 1; transform: none; }
 }
-.flyout-in {
-  animation: flyout-in 0.14s ease-out;
+@keyframes flyout-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(10px) scale(0.95); }
 }
+@keyframes flyout-item {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.flyout[data-state="open"] { animation: flyout-in 0.26s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.flyout[data-state="closed"] { animation: flyout-out 0.16s cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
+.flyout[data-state="open"] > * { animation: flyout-item 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.flyout[data-state="open"] > *:nth-child(1) { animation-delay: 0.04s; }
+.flyout[data-state="open"] > *:nth-child(2) { animation-delay: 0.08s; }
+.flyout[data-state="open"] > *:nth-child(3) { animation-delay: 0.12s; }
+.flyout[data-state="open"] > *:nth-child(4) { animation-delay: 0.16s; }
+.flyout[data-state="open"] > *:nth-child(n + 5) { animation-delay: 0.2s; }
+/* the dock itself settles in when the studio opens; an icon that appears (Walk) fades in */
+@keyframes dock-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dock-item-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+.dock-in { animation: dock-in 0.5s 0.15s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.dock-item-in { animation: dock-item-in 0.25s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+/* the title chip: its hint folds away once it has been read */
+.hint-fold { display: grid; grid-template-rows: 1fr; max-width: 26rem; opacity: 1; transition: grid-template-rows 0.4s ease, max-width 0.4s ease, opacity 0.3s ease; }
+.hint-fold[data-folded="true"] { grid-template-rows: 0fr; max-width: 0; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .flyout-in {
-    animation: none;
-  }
+  .flyout[data-state="open"], .flyout[data-state="open"] > *, .dock-in, .dock-item-in { animation: none; }
+  .flyout[data-state="closed"] { animation: none; opacity: 0; }
+  .hint-fold { transition: none; }
 }
