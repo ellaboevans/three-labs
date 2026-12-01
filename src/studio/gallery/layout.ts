@@ -31,6 +31,12 @@ export const MOULD = { face: 0.032, depth: 0.035 } as const;
 export const FACE_D = 0.02;
 /** The engraved plate under each frame: size, how far below the lowest frame edge its top is, and its stand-off. */
 export const PLAQUE = { w: 0.32, h: 0.08, drop: 0.06, d: 0.004 } as const;
+/**
+ * The gallery's title plate, its name (`GALLERY_NAME`): a larger brass plate at the left end of
+ * the line, where a visitor starts, on the pictures' centre line. Same 4:1 proportion as the
+ * plaques, so it shares their texture's rows; `gap` is the brick between it and the first frame.
+ */
+export const TITLE_PLATE = { w: 0.48, h: 0.12, gap: 0.42, d: 0.004 } as const;
 
 export interface FramePlace {
   id: string;
@@ -51,27 +57,42 @@ const outerOf = (w: GalleryWork) => {
   return { pic: { w: pw, h: w.heightM }, outer: { w: pw + pad, h: w.heightM + pad } };
 };
 
-/** The frames, left to right as a viewer facing the wall sees them, in the order of `works`. */
-export function framePlaces(works: GalleryWork[] = GALLERY): FramePlace[] {
-  if (!works.length) return [];
+/**
+ * The whole hang: the title plate, then the frames, left to right as a viewer facing the wall sees
+ * them, in the order of `works`, the line as a whole centred on the wall. Nothing is hung when there
+ * are no works (the title plate goes with them).
+ */
+export function hang(works: GalleryWork[] = GALLERY): { title: { u: number; y: number } | null; frames: FramePlace[] } {
+  if (!works.length) return { title: null, frames: [] };
   const sizes = works.map(outerOf);
-  const total = sizes.reduce((s, z) => s + z.outer.w, 0) + FRAME_GAP * (works.length - 1);
+  const frames = sizes.reduce((s, z) => s + z.outer.w, 0) + FRAME_GAP * (works.length - 1);
+  const total = TITLE_PLATE.w + TITLE_PLATE.gap + frames;
   const lowest = GALLERY_AT.y - Math.max(...sizes.map((z) => z.outer.h)) / 2;
   const plaqueY = lowest - PLAQUE.drop - PLAQUE.h / 2;
-  let left = -total / 2;
-  return works.map((w, i) => {
-    const z = sizes[i];
-    const u = left + z.outer.w / 2;
-    left += z.outer.w + FRAME_GAP;
-    return { id: w.id, u, y: GALLERY_AT.y, pic: z.pic, outer: z.outer, plaque: { u, y: plaqueY } };
-  });
+  const title = { u: -total / 2 + TITLE_PLATE.w / 2, y: GALLERY_AT.y };
+  let left = -total / 2 + TITLE_PLATE.w + TITLE_PLATE.gap;
+  return {
+    title,
+    frames: works.map((w, i) => {
+      const z = sizes[i];
+      const u = left + z.outer.w / 2;
+      left += z.outer.w + FRAME_GAP;
+      return { id: w.id, u, y: GALLERY_AT.y, pic: z.pic, outer: z.outer, plaque: { u, y: plaqueY } };
+    }),
+  };
 }
 
-/** The whole gallery's extent on the wall: frames and plaques. */
-export function galleryExtent(places: FramePlace[] = framePlaces()) {
+/** The frames alone (see `hang`). */
+export const framePlaces = (works: GalleryWork[] = GALLERY): FramePlace[] => hang(works).frames;
+/** The title plate's centre, or null when nothing is hung. */
+export const titlePlace = (works: GalleryWork[] = GALLERY) => hang(works).title;
+
+/** The whole gallery's extent on the wall: the title plate, the frames and their plaques. */
+export function galleryExtent(places: FramePlace[] = framePlaces(), title = places.length ? titlePlace() : null) {
   if (!places.length) return null;
+  const t = title ? [title.u - TITLE_PLATE.w / 2] : [];
   return {
-    u0: Math.min(...places.map((p) => p.u - Math.max(p.outer.w, PLAQUE.w) / 2)),
+    u0: Math.min(...t, ...places.map((p) => p.u - Math.max(p.outer.w, PLAQUE.w) / 2)),
     u1: Math.max(...places.map((p) => p.u + Math.max(p.outer.w, PLAQUE.w) / 2)),
     y0: Math.min(...places.map((p) => p.plaque.y - PLAQUE.h / 2)),
     y1: Math.max(...places.map((p) => p.y + p.outer.h / 2)),

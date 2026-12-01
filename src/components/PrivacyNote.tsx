@@ -17,7 +17,7 @@ import { Presence } from "@/components/ui/presence";
 import { CHAIR_NOTE, EQUIPMENT, EQUIPMENT_DISCLAIMER } from "@/studio/workstation/brands";
 import { WATCH_TRIBUTE_CREDIT } from "@/studio/products/credit";
 import { ARMS_CREDIT } from "@/studio/products/arms";
-import { creditOf, GALLERY_DISCLAIMER, GALLERY_RESPECT, HISTORICAL, MAKER, makerDeclaration } from "@/studio/gallery/works";
+import { creditOf, GALLERY_DISCLAIMER, GALLERY_NAME, GALLERY_RESPECT, HISTORICAL, MAKER, makerDeclaration } from "@/studio/gallery/works";
 
 export function PrivacyNote() {
   const [open, setOpen] = useState(false);
@@ -87,7 +87,8 @@ export function PrivacyNote() {
 
               {(HISTORICAL.length > 0 || MAKER) && (
                 <section aria-labelledby="privacy-gallery">
-                  <h3 id="privacy-gallery" className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">The photographs on the wall</h3>
+                  <h3 id="privacy-gallery" className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">{GALLERY_NAME.name}: the pictures on the wall</h3>
+                  <p className="mt-2">{GALLERY_NAME.meaning}</p>
                   {HISTORICAL.length > 0 && (
                   <>
                   <p className="mt-2">Framed on the studio&apos;s front wall are {HISTORICAL.length} historical photographs:</p>

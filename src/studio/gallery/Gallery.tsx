@@ -26,15 +26,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { chartUv } from "../bake/atlas";
 import { StaticBatch } from "../batch";
 import { useBaked } from "../roomLight";
-import { FACE_D, framePlaces, GALLERY_GROUP, lightUv, MAT, MOULD, PLAQUE, type FramePlace } from "./layout";
-import { GALLERY, galleryUrl, plaqueLines, type GalleryWork } from "./works";
+import { FACE_D, GALLERY_GROUP, hang, lightUv, MAT, MOULD, PLAQUE, TITLE_PLATE, type FramePlace } from "./layout";
+import { GALLERY, GALLERY_NAME, galleryUrl, plaqueLines, type GalleryWork } from "./works";
 
 /** Read by the room bake (`BakeProbe`): a material with this is lit by the wall behind it, not baked. */
 const BORROWS = { borrowsLight: true };
 
 const PAPER = "#ece7dc";
 const WOOD = "#3a2a1d";
-/** One row of the plates' shared texture per work. */
+/** One row of the plates' shared texture: the title plate first, then one per work. */
 const PLATE_TEX = { w: 768, rowH: 192 } as const; // 4:1, the plate's own proportion
 
 /** Give a part its light: the front wall's lightmap coordinate under each of its points. Positions are wall coordinates. */
@@ -69,11 +69,21 @@ function box(w: number, h: number, d: number, u: number, y: number, z: number) {
 }
 const plane = (w: number, h: number, u: number, y: number, z: number) => new PlaneGeometry(w, h).translate(u, y, z);
 
-function buildGallery(places: FramePlace[]) {
+/** Point a plate's uv at row `row` of `rows` in the shared texture (row 0 is at the top). */
+function toRow(plate: BufferGeometry, row: number, rows: number) {
+  const uv = plate.getAttribute("uv");
+  for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - (row + 1 - uv.getY(k)) / rows);
+  return plate;
+}
+
+function buildGallery({ title, frames: places }: { title: { u: number; y: number } | null; frames: FramePlace[] }) {
+  const rows = places.length + 1;
   const wood: BufferGeometry[] = [];
   const mat: BufferGeometry[] = [];
   const plates: BufferGeometry[] = [];
   const pictures: { id: string; geo: BufferGeometry }[] = [];
+  // the gallery's name, at the left end of the line
+  if (title) plates.push(toRow(plane(TITLE_PLATE.w, TITLE_PLATE.h, title.u, title.y, TITLE_PLATE.d), 0, rows));
   places.forEach((p, i) => {
     const { w: W, h: H } = p.outer;
     const f = MOULD.face, D = MOULD.depth;
@@ -93,12 +103,8 @@ function buildGallery(places: FramePlace[]) {
       plane(MAT, ih - 2 * MAT, p.u + iw / 2 - MAT / 2, p.y, FACE_D),
     );
     pictures.push({ id: p.id, geo: lit(plane(p.pic.w, p.pic.h, p.u, p.y, FACE_D)) });
-    // the plate: its uv picks this work's row of the shared texture (row 0 is at the top)
-    const plate = plane(PLAQUE.w, PLAQUE.h, p.plaque.u, p.plaque.y, PLAQUE.d);
-    const uv = plate.getAttribute("uv");
-    const n = places.length;
-    for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - (i + 1 - uv.getY(k)) / n);
-    plates.push(plate);
+    // the work's plaque: row i + 1 of the shared texture
+    plates.push(toRow(plane(PLAQUE.w, PLAQUE.h, p.plaque.u, p.plaque.y, PLAQUE.d), i + 1, rows));
   });
   const merged = (parts: BufferGeometry[]) => {
     if (!parts.length) return new BufferGeometry(); // an emptied gallery draws nothing
@@ -120,17 +126,22 @@ function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) =
 }
 
 /**
- * All the plates in one texture: satin brass with the photographer's name over the picture's title
- * and year, engraved dark, a soft bevel and two screws. Drawn with the browser's own serif face
+ * All the plates in one texture: satin brass, engraved dark, a soft bevel and two screws. The first
+ * row is the title plate (the gallery's name over its line, larger); then one row per work, the
+ * photographer's name over the picture's title and year. Drawn with the browser's own serif face
  * (no font file is loaded), so the letterforms differ a little between systems.
  */
 function plateTexture(works: GalleryWork[]) {
   const { w, rowH } = PLATE_TEX;
+  const rows: { lines: [string, string]; title: boolean }[] = [
+    { lines: [GALLERY_NAME.name.toUpperCase(), GALLERY_NAME.line], title: true },
+    ...works.map((work) => ({ lines: plaqueLines(work), title: false })),
+  ];
   const c = document.createElement("canvas");
   c.width = w;
-  c.height = rowH * works.length;
+  c.height = rowH * rows.length;
   const g = c.getContext("2d")!;
-  works.forEach((work, i) => {
+  rows.forEach((row, i) => {
     const y0 = i * rowH;
     const brass = g.createLinearGradient(0, y0, 0, y0 + rowH);
     brass.addColorStop(0, "#c9a965");
@@ -162,17 +173,17 @@ function plateTexture(works: GalleryWork[]) {
       g.lineTo(x + 6, y0 + rowH / 2 + 3);
       g.stroke();
     }
-    const [name, caption] = plaqueLines(work);
+    const [name, caption] = row.lines;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#231a0c";
     const maxW = w - 130;
-    // capitals with a hair space between the letters, as engravers set them
-    const spaced = name.split("").join("\u200a");
-    fitText(g, spaced, (px) => `600 ${px}px Georgia, "Times New Roman", serif`, 56, maxW);
-    g.fillText(spaced, w / 2, y0 + rowH * 0.37);
-    fitText(g, caption, (px) => `italic ${px}px Georgia, "Times New Roman", serif`, 40, maxW);
-    g.fillText(caption, w / 2, y0 + rowH * 0.7);
+    // capitals spaced as engravers set them: a hair space on a plaque, a thin space on the title
+    const spaced = name.split("").join(row.title ? "\u2009" : "\u200a");
+    fitText(g, spaced, (px) => `600 ${px}px Georgia, "Times New Roman", serif`, row.title ? 70 : 56, maxW);
+    g.fillText(spaced, w / 2, y0 + rowH * (row.title ? 0.4 : 0.37));
+    fitText(g, caption, (px) => `italic ${px}px Georgia, "Times New Roman", serif`, row.title ? 36 : 40, maxW);
+    g.fillText(caption, w / 2, y0 + rowH * (row.title ? 0.74 : 0.7));
   });
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -183,7 +194,7 @@ function plateTexture(works: GalleryWork[]) {
 export function Gallery({ onOpen }: { onOpen?: (id: string) => void }) {
   const baked = useBaked();
   const invalidate = useThree((s) => s.invalidate);
-  const built = useMemo(() => ({ ...buildGallery(framePlaces()), plateMap: GALLERY.length ? plateTexture(GALLERY) : null }), []);
+  const built = useMemo(() => ({ ...buildGallery(hang()), plateMap: GALLERY.length ? plateTexture(GALLERY) : null }), []);
   useEffect(
     () => () => {
       built.wood.dispose();

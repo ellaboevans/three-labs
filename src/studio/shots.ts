@@ -1,4 +1,5 @@
 import type { Vec3 } from "./lights";
+import { GALLERY_NAME } from "./gallery/works";
 
 /** The room: a converted warehouse studio. Units are metres. */
 export const ROOM = { x0: -12, x1: 12, z0: -3, z1: 13, h: 7 } as const;
@@ -102,10 +103,11 @@ export const VIEWS: RoomView[] = [
   { key: "set", label: "Set", pos: [4.4, 5.6, 7.8], target: [0, 0.85, 0] },
   { key: "tether", label: "Tether", pos: [2.4, 1.8, 7.2], target: [6.9, 0.9, 3.8] },
   { key: "plan", label: "Plan", pos: [0.01, 15.5, 5.2], target: [0, 0, 4.6] },
-  // Gallery: standing with your back to the set, facing the framed photographs on the front wall
-  // (PRD-006, ADR-013; gallery.test.ts checks that all of them are in the picture). The view stays
-  // if the gallery is ever emptied, so a saved setup that names it still opens.
-  { key: "gallery", label: "Gallery", pos: [0, 1.8, 7.0], target: [0, 1.5, 13] },
+  // The gallery (its name is GALLERY_NAME): standing with your back to the set, facing the framed pictures and the
+  // title plate on the front wall (PRD-006, ADR-013; gallery.test.ts checks that all of them are in
+  // the picture). Its key stays "gallery" (saved setups name it); its label is the gallery's name.
+  // The view stays if the gallery is ever emptied, so a saved setup that names it still opens.
+  { key: "gallery", label: GALLERY_NAME.name, pos: [0, 1.8, 5.8], target: [0, 1.5, 13] },
 ];
 
 /**

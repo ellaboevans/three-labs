@@ -16,8 +16,8 @@ import { CHARTS, chartAt, chartUv } from "../bake/atlas";
 import { FLAG_CENTRE, US_FLAG_CENTRE } from "../flagGeometry";
 import { ROOM, VIEWS, viewPoint } from "../shots";
 import { BAND, WALL_BAND } from "../walk/proxies";
-import { FACE_D, FRAME_GAP, framePlaces, GALLERY_AT, GALLERY_GROUP, galleryExtent, lightUv, MAT, MOULD, PLAQUE, toWorld } from "./layout";
-import { creditOf, GALLERY, GALLERY_DISCLAIMER, GALLERY_LIMITS, GALLERY_RESPECT, galleryUrl, HISTORICAL, MAKER, makerDeclaration, plaqueLines } from "./works";
+import { FACE_D, FRAME_GAP, framePlaces, GALLERY_AT, GALLERY_GROUP, galleryExtent, hang, lightUv, MAT, MOULD, PLAQUE, TITLE_PLATE, titlePlace, toWorld } from "./layout";
+import { creditOf, GALLERY, GALLERY_DISCLAIMER, GALLERY_LIMITS, GALLERY_NAME, GALLERY_RESPECT, galleryUrl, HISTORICAL, MAKER, makerDeclaration, plaqueLines } from "./works";
 
 const root = process.cwd();
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
@@ -211,8 +211,26 @@ describe("the gallery's place on the wall", () => {
     }
   });
 
+  it("starts with the title plate: at the left end, on the centre line, clear of the first frame and of both flags", () => {
+    const t = titlePlace()!;
+    assert.ok(t);
+    assert.equal(t.y, GALLERY_AT.y);
+    const first = places[0];
+    const gap = first.u - first.outer.w / 2 - (t.u + TITLE_PLATE.w / 2);
+    assert.ok(Math.abs(gap - TITLE_PLATE.gap) < 1e-9, `gap ${gap}`);
+    assert.ok(gap > FRAME_GAP, "set a little apart from the pictures, as a title");
+    assert.ok(Math.abs(TITLE_PLATE.w / TITLE_PLATE.h - PLAQUE.w / PLAQUE.h) < 1e-9, "the plaques' proportion, so it shares their texture's rows");
+    assert.ok(TITLE_PLATE.w > PLAQUE.w);
+    // a viewer facing the wall reads it first: it is the furthest toward room +x
+    for (const p of places) assert.ok(toWorld(t.u, t.y)[0] > toWorld(p.u, p.y)[0]);
+    const [x, , z] = toWorld(t.u - TITLE_PLATE.w / 2, t.y);
+    assert.ok(x < ROOM.x1 - 2);
+    assert.ok(Math.hypot(x - FLAG_CENTRE[0], z - FLAG_CENTRE[2]) > 10 && Math.hypot(x - US_FLAG_CENTRE[0], z - US_FLAG_CENTRE[2]) > 10);
+    assert.equal(ext.u0, t.u - TITLE_PLATE.w / 2, "the gallery's extent starts at the title plate");
+  });
+
   it("stands out from the wall less than a step, so it needs no collision proxy (RULES 25c)", () => {
-    for (const d of [MOULD.depth, FACE_D, PLAQUE.d]) {
+    for (const d of [MOULD.depth, FACE_D, PLAQUE.d, TITLE_PLATE.d]) {
       assert.ok(d > 0 && d < BAND.low, `${d} m`);
       assert.ok(d < WALL_BAND);
     }
@@ -221,6 +239,7 @@ describe("the gallery's place on the wall", () => {
 
   it("an emptied gallery hangs nothing", () => {
     assert.deepEqual(framePlaces([]), []);
+    assert.deepEqual(hang([]), { title: null, frames: [] }, "the title plate goes with the works");
     assert.equal(galleryExtent([]), null);
   });
 });
@@ -252,12 +271,13 @@ describe("the gallery's light", () => {
 
 describe("the Gallery view", () => {
   const view = VIEWS.find((v) => v.key === "gallery")!;
-  it("exists, and stands in the room facing the front wall", () => {
+  it("exists, carries the gallery's name, and stands in the room facing the front wall", () => {
     assert.ok(view);
+    assert.equal(view.label, GALLERY_NAME.name);
     assert.equal(view.target[2], ROOM.z1);
     assert.ok(view.pos[2] < ROOM.z1 - 2 && view.pos[2] > 0);
   });
-  it("shows every frame and plaque whole, in a wide window and in a 5:4 one", () => {
+  it("shows the title plate and every frame and plaque whole, in a wide window and in a 5:4 one", () => {
     const ext = galleryExtent()!;
     for (const aspect of [1.6, 1.25]) {
       for (const [u, y] of [[ext.u0, ext.y0], [ext.u1, ext.y0], [ext.u0, ext.y1], [ext.u1, ext.y1]] as const) {
@@ -289,6 +309,20 @@ describe("the gallery in the code", () => {
     const hits = [...read(path.join(root, "src"), (t) => named.test(t)), ...read(path.join(root, "scripts"), (t) => named.test(t))];
     // works.ts is the list; the script that makes the served files reads the originals by their file names
     assert.deepEqual([...hits].sort(), [path.join("src", "studio", "gallery", "works.ts"), path.join("scripts", "gallery-images.mjs")].sort());
+  });
+
+  it("is named in one place: the name and its meaning are written only in works.ts", () => {
+    assert.equal(GALLERY_NAME.name, "Sankofa");
+    assert.ok(GALLERY_NAME.line.length > 10 && GALLERY_NAME.short.includes(GALLERY_NAME.name));
+    for (const k of ["Akan", "go back and get it", "Se wo were fi na wosankofa a yenkyi", "Adinkra"]) assert.ok(GALLERY_NAME.meaning.includes(k), k);
+    assert.deepEqual(read(path.join(root, "src"), (t) => /sankofa/i.test(t)), [path.join("src", "studio", "gallery", "works.ts")]);
+  });
+
+  it("shows its name in the Walk card and in Privacy and credits", () => {
+    const scene = readFileSync(path.join(root, "src", "components", "StudioScene.tsx"), "utf8");
+    for (const k of ["{GALLERY_NAME.name} · on the front wall", "{GALLERY_NAME.line}", "{GALLERY_NAME.short}"]) assert.ok(scene.includes(k), k);
+    const note = readFileSync(path.join(root, "src", "components", "PrivacyNote.tsx"), "utf8");
+    for (const k of ["{GALLERY_NAME.name}: the pictures on the wall", "{GALLERY_NAME.meaning}"]) assert.ok(note.includes(k), k);
   });
 
   it("is never part of a Render: nothing in render/ reaches the gallery (RULES 28g)", () => {

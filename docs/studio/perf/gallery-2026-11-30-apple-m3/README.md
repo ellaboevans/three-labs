@@ -36,3 +36,12 @@ Screenshots are 1280 × 800 at pixel ratio 1, saved as JPEG.
 | `dialog-motion-frames.json` | Every dialog (Privacy and credits twice, Briefs, Journal, the gallery card, the picture editor, Render, Review), sampled every frame from the click to settled and from closing to gone; and Briefs with the studio's "Reduce motion" on, Privacy and credits with the system's reduced motion |
 | `shots/dialog-motion-render-open-settled-closing.jpg` | The Render dialog 90 ms into opening, settled, and 90 ms into closing |
 | `shots/five-daylight-maker-plaque-2020.jpg` | The portrait's plaque with "2020–present" |
+
+## Added 2026-12-01: the name, Sankofa
+
+| File | What it is |
+| --- | --- |
+| `perf-sankofa.json` | The four scenes with the title plate hung and the view at 7.2 m |
+| `shots/sankofa-noir-view.jpg`, `sankofa-daylight-view.jpg` | The Sankofa view in both moods: the title plate, then the five frames |
+| `shots/sankofa-daylight-title-plate.jpg`, `sankofa-noir-title-and-first-frame.jpg` | The title plate close up; the plate beside the Cameron |
+| `shots/sankofa-walk-card.jpg`, `sankofa-privacy-section.jpg` | The Walk card's list under the name; the section in "Privacy and credits" |

@@ -54,7 +54,7 @@ import { fullMask, maskFromAlpha } from "@/studio/products/picture/raster";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
 import { Ceiling, Room, SetDressing } from "@/studio/room";
 import { Gallery } from "@/studio/gallery/Gallery";
-import { GALLERY, MAKER } from "@/studio/gallery/works";
+import { GALLERY, GALLERY_NAME, MAKER } from "@/studio/gallery/works";
 import { GalleryCard } from "./GalleryCard";
 import { Presence } from "./ui/presence";
 import {
@@ -1863,7 +1863,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </p>
             {GALLERY.length > 0 && (
               <div className="space-y-1.5 border-t border-white/10 pt-3">
-                <h3 className="text-[10px] uppercase tracking-[0.18em] text-white/40">On the front wall</h3>
+                <h3 className="text-[10px] uppercase tracking-[0.18em] text-white/40">{GALLERY_NAME.name} · on the front wall</h3>
+                <p className="text-[11px] italic leading-snug text-white/60">{GALLERY_NAME.line}</p>
                 <ul className="space-y-1" aria-label="Photographs on the front wall">
                   {GALLERY.map((w) => (
                     <li key={w.id}>
@@ -1884,7 +1885,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
                     </li>
                   ))}
                 </ul>
-                <p className="text-[11px] leading-snug text-white/40">Historical photographs, hung to honour their makers{MAKER ? ", and last in the line the person who built this studio" : ""}. Choose one, or click it on the wall, to read about it.</p>
+                <p className="text-[11px] leading-snug text-white/40">{GALLERY_NAME.short} Historical photographs, hung to honour their makers{MAKER ? ", and last in the line the person who built this studio" : ""}. Choose one, or click it on the wall, to read about it.</p>
               </div>
             )}
           </section>

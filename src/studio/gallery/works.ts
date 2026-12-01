@@ -89,6 +89,21 @@ export type GalleryWork = HistoricalWork | MakerPortrait;
 /** No served picture is larger than this (a test enforces it): the gallery must stay small next to the room. */
 export const GALLERY_LIMITS = { maxBytes: 200_000, maxSidePx: 1536, maxWorks: 5 } as const;
 
+/**
+ * The gallery's name (the owner's choice, 2026-12-01). Shown on the brass title plate at the left
+ * end of the wall, as the Studio view's name, over the list in the Walk card and in "Privacy and
+ * credits". Its meaning is from secondary sources, cited in ADR-013 ("The name").
+ */
+export const GALLERY_NAME = {
+  name: "Sankofa",
+  line: "Looking back to see forward.",
+  /** One sentence, for the Walk card. */
+  short: "Sankofa is an Akan word from Ghana: “go back and get it”.",
+  /** The whole of it, for "Privacy and credits". */
+  meaning:
+    "The wall is called Sankofa, an Akan (Twi) word from Ghana that means “go back and get it”. It comes from the proverb “Se wo were fi na wosankofa a yenkyi”, “it is not wrong to go back for that which you have forgotten”, and its Adinkra symbol is a bird that looks back while it walks forward. Here it names a wall that goes back to photography’s early makers and ends with the person who built this studio, still becoming.",
+} as const;
+
 export const GALLERY_DIR = "/studio/gallery/";
 export const galleryUrl = (w: GalleryWork) => `${GALLERY_DIR}${w.file.name}`;
 

@@ -114,3 +114,7 @@ The owner asked for a fifth frame: themselves. They supplied a link to their own
 **Answered by the owner, 2026-12-01.** (4) The portrait was commissioned and paid for by the owner; the studio's name is not remembered; "it's mine". The card says so, without a photographer's credit. (6) The plaque reads 2020–present, from when the owner began exploring code. (Also: `gallery-originals/` is not to be committed, for its size.)
 
 (5) The selection from the biography is the one wanted, and every line of it is correct (the owner, 2026-12-01).
+
+## The name: Sankofa (2026-12-01, the owner's choice)
+
+The gallery is called **Sankofa**, with the line **"Looking back to see forward."** Sankofa is an Akan (Twi) word from Ghana, "go back and get it", from the proverb "it is not wrong to go back for that which you have forgotten". It names a wall that goes back to photography's early makers and ends with the person who built the studio. It shows on a brass title plate at the left end of the wall, as the Studio view's name, over the Walk card's list, and in "Privacy and credits". Sources (secondary) and the decision: ADR-013 "Named 2026-12-01".
