@@ -1,6 +1,6 @@
 # ADR-013 — The gallery: framed historical photographs on the front wall
 
-Status: **Proposed** (built 2026-11-30 at the owner's request; awaiting the owner's acceptance)
+Status: **Accepted** (built 2026-11-30 and 2026-12-01 at the owner's request; accepted by the owner on 2026-12-01, when they asked for "the accepted work" to be merged into `main`)
 
 ## Context
 
@@ -68,7 +68,7 @@ High and Cinema tiers; a production build; a screen smaller than 1280 × 800; th
 ## Open questions for the owner
 
 1. ~~Is *Five Men* accepted as the fourth frame?~~ **Yes** (the owner, 2026-12-01).
-2. Plaques carry the photographer, title and year. The title of the Cameron print names its sitter. Is that the wording wanted? (PRD-006 open question 2.)
+2. Plaques carry the photographer, title and year. The title of the Cameron print names its sitter. *Not answered separately; accepted as built with the rest of the work on 2026-12-01.*
 
 ## Changed 2026-12-01: the maker's portrait (the owner's request)
 
