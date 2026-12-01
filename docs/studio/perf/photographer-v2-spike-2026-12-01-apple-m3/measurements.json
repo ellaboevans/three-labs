@@ -1,0 +1,12 @@
+{
+ "what": "Photographer v2 spike, measured in Chrome on the real GPU (ANGLE Metal, Apple M3), development build, 2026-12-01. Counters and memory are in perf-crew-v1.json and perf-crew-v2.json.",
+ "one_job_daylight": { "request": "move key light closer", "steps": 38, "request_to_change_s": 10.14, "posed_frames": 1133, "pose_ms": { "p50": 0.1, "p95": 0.2, "p99": 0.3, "max": 1.9 }, "planted_ball_slip_mm": { "max": 0.00051, "mean": 0.00014, "samples": 1255 } },
+ "three_jobs_noir": { "requests": ["key left", "fill closer", "rim right"], "posed_frames": 2400, "pose_ms": { "p50": 0.1, "p95": 0.2, "p99": 0.2, "max": 2.4 }, "planted_ball_slip_mm": { "max": 0.00041, "mean": 0.00012, "samples": 3881 },
+  "wrist_to_grip_error_mm_while_holding": { "v2": { "max": 250.4, "mean": 127.9 }, "v1_body_at_the_same_moments": { "max": 226.5, "mean": 101.9 }, "samples": 221 } },
+ "at_rest_6s": { "posed_frames": 0 },
+ "at_rest_6s_with_idle_aid_12hz": { "posed_frames": 73, "pose_ms": { "p50": 0.1, "p95": 0.2, "max": 0.3 } },
+ "served_file": { "bytes": 1984052, "requests": 1, "outside_requests": 0 },
+ "without_the_switch": { "crew_v2_requests": 0, "window.__crewV2": "undefined" },
+ "console": { "errors": 0, "warnings": "THREE.Clock deprecation only (predates this)" },
+ "video": { "file": "photographer-v2-walk.mp4", "captured_fps": 6.44, "note": "screenshots taken as fast as the tool allows; not the studio's frame rate" }
+}

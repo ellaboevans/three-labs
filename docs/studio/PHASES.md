@@ -512,23 +512,22 @@ Follow `briefs/photographer-v2-blender.md`:
 - Run `scripts/blender/photographer-v2-report.py`, which exports `photographer-v2.glb` and writes `photographer-v2-report.json`.
 - Send back the `.glb`, the report, four screenshots and `assets-used.txt`, into `crew-incoming/` (git-ignored).
 
-### Step 2: the spike (this machine). Definition of Done
+### Step 1: done by the owner, 2026-12-01
 
-- [ ] **Recorded before use.** Every file from step 1, and the Quaternius UAL 1 download (its licence file read), is in `ASSETS.md` with source, author, licence as read, date and SHA-256 (RULES 28f, 39).
-- [ ] **Checked.** Triangles, bones, face shapes and textures against the proposed budget (ADR-005 §8); textured, not grey; metres, facing +Z, about 1.77 m.
-- [ ] **Moves.** The UAL idle and walk are retargeted onto his skeleton by a build-time script, never at run time. If that fails, a second Blender brief.
-- [ ] **In the studio behind a development switch only.**
-  - The feet still come from the v1 planner and leg IK: 0 mm slip on planted feet, measured as in Phase 7.
-  - Hidden wherever v1 is hidden.
-  - The normal path is unchanged.
-- [ ] **Measured on the real GPU (M3, Medium):**
-  - draw calls, triangles and GPU memory (ledger) in Walk, Set and Sankofa;
-  - the photographer's CPU per frame (p50, p95, p99);
-  - download size;
-  - frames per second while he idles in view, off screen and with reduce motion.
-- [ ] **Looked at:** both moods, at 1, 5 and 12 m, beside v1; walking, turning and at rest. Screenshots and a short video in `perf/photographer-v2-spike-…/`.
-- [ ] **Report:** a go or no-go with the pictures and numbers, and what V2 (the face, breathing, light probe and contact shadow) and V3 (motions captured from the owner) would take.
-- [ ] **Gates G1–G8.**
+Sent back in `crew-incoming/`: the `.glb` (18,004 triangles, 53 bones, 52 face shapes), the report, seven screenshots and `assets-used.txt`. Checked here by parsing the file: it agrees with the report. Two changes from the brief, both recorded in `ASSETS.md`: the system brows and lashes (the brief's were 30,834 triangles), and a workaround for an MPFB "Export copy" failure.
+
+### Step 2: the spike (this machine). Definition of Done (results 2026-12-01; evidence in `perf/photographer-v2-spike-2026-12-01-apple-m3/`)
+
+- [x] **Recorded before use.** Every asset in the character and the Quaternius download (its `License.txt` read: CC0 1.0) is in `ASSETS.md` with source, author, licence as read, date and SHA-256. **Done and verified** (a test fails if the served file, its build list and the register disagree). The per-asset licence fields inside the pack zips were reported by the owner's machine, not read here; the pack pages were.
+- [x] **Checked.** 18,004 triangles and 53 bones (inside the proposed 35,000 and 90); textured; metres; faces +z; 1.79 m from the soles to the top of the hair. **8 draw calls, over the proposed 5.** Textures scaled down by the build to fit memory.
+- [x] **Moves.** `Idle_Loop` and `Walk_Loop` retargeted at build time by `scripts/crew-build.mjs`; the two rigs share bone names, so no second Blender brief was needed. **Done and verified by looking** (he stands in the idle pose and walks with the clip's arms and trunk).
+- [x] **In the studio behind a development switch only** (`?crew=v2`). The feet come from the v1 planner: **0.0005 mm** worst slip of a planted ball as drawn, over four jobs; under 0.1 mm in the Node tests on his real skeleton. Without the switch nothing of v2 is loaded or requested (checked in the browser; a test holds the gate). **Not looked at:** that he is hidden in Camera view and in first person (the same `visible` switch as v1).
+- [x] **Measured on the real GPU (M3, Medium, Noir):** Walk 178 → 185 draw calls, 85,043 → 100,821 triangles; Set 158 → 165, 76,131 → 91,909; Shoot and Sankofa unchanged; **+27.5 MB** GPU memory (proposed ≤ 30); posing him **0.1 ms p50, 0.2 ms p95, 0.2–0.3 ms p99** (worst frame 2.4 ms); download **1.98 MB**; at rest **0 frames** asked for in 6 s; with the 12 Hz measuring aid 73 frames in 6 s at 0.1 ms. **Not measured:** off screen and "Reduce motion" for the idle (that policy is stage V2 and is not built); Low, High, Cinema.
+- [x] **Looked at:** both moods at 1.25 m, 5 m and 12 m at rest, beside v1; the walk and the carry from fixed cameras, beside v1; a video of the walk. **From 5 m and 12 m, and walking, he reads as a person. At 1.25 m he does not yet look good:** an angular, dark face; skin through the shirt at the armpits and lower back; a cap of hair; nothing moving at rest. **Not looked at:** turning on the spot and a curve by eye; Low tier.
+- [x] **Report:** ADR-005 "Photographer v2 spike: results". My recommendation was to go after a second Blender pass (head, clothes, hair, merged materials). **The owner's decision, 2026-12-01: no-go.** v1 stays the photographer; no second brief; stages V2 to V4 do not start. The spike is committed as a record at the owner's word, behind its development switch; its 1.98 MB file under `public/` is deployed with the site until removed (how: ADR-005).
+- [x] **Gates.** G1: `tsc`, lint clean; 425 tests (11 new). G2: 0 console errors in every run in both moods; the one warning (`THREE.Clock`) predates this. G3: above. G4: inside the Medium budget; the proposed per-character draw-call cap is exceeded and said so. G5: one file, from this site; CC0 only; development only. G6: ADR-005, PRD-004, PRD-002, SPEC, README, `ASSETS.md`, this section. G7: "Not checked" in ADR-005. G8: no production build; committed at the owner's request after the decision.
+
+**Found on the way.** The hand does not reach the light stand, and did not in v1 (up to 226 mm short for v1, 250 mm for v2): the director stands him too far from it. For stage V3.
 
 **Not in the spike:** the face's life (blinks, eyes), the light probe and contact shadow, the camera-to-eye and grip motions, replacing v1, any change to RULES 23 for the idle. Those are PRD-004 stages V2 to V4, each after the owner's acceptance.
 

@@ -1,0 +1,843 @@
+{
+ "what": "Photographer v2 spike: the MPFB character as exported (ADR-005 'Photographer v2')",
+ "blend_file": "photographer-v2.blend",
+ "blender": "5.3.0",
+ "mpfb": {
+  "module": "bl_ext.local.mpfb",
+  "version": "2.0.18"
+ },
+ "collection": "export copy",
+ "glb": {
+  "file": "photographer-v2.glb",
+  "bytes": 4151672,
+  "sha256": "8f23ad6a0c5ace0430f33dfbd4a3fe37251f562a719cc98a5df71c371b2749a8"
+ },
+ "export_options_used": {
+  "export_format": "GLB",
+  "use_selection": true,
+  "export_yup": true,
+  "export_apply": true,
+  "export_texcoords": true,
+  "export_normals": true,
+  "export_tangents": false,
+  "export_materials": "EXPORT",
+  "export_image_format": "WEBP",
+  "export_skins": true,
+  "export_def_bones": true,
+  "export_morph": true,
+  "export_morph_normal": true,
+  "export_morph_tangent": false,
+  "export_animations": false,
+  "export_cameras": false,
+  "export_lights": false,
+  "export_extras": false,
+  "export_draco_mesh_compression_enable": false
+ },
+ "export_options_skipped": [],
+ "totals": {
+  "triangles": 18004,
+  "bones": 53,
+  "deform_bones": 53,
+  "draw_calls_estimate": 8,
+  "largest_texture_px": 2048,
+  "height_m": 1.791,
+  "face_shape_keys": [
+   "browDownLeft",
+   "browDownRight",
+   "browInnerUp",
+   "browOuterUpLeft",
+   "browOuterUpRight",
+   "cheekPuff",
+   "cheekSquintLeft",
+   "cheekSquintRight",
+   "eyeBlinkLeft",
+   "eyeBlinkRight",
+   "eyeLookDownLeft",
+   "eyeLookDownRight",
+   "eyeLookInLeft",
+   "eyeLookInRight",
+   "eyeLookOutLeft",
+   "eyeLookOutRight",
+   "eyeLookUpLeft",
+   "eyeLookUpRight",
+   "eyeSquintLeft",
+   "eyeSquintRight",
+   "eyeWideLeft",
+   "eyeWideRight",
+   "jawForward",
+   "jawLeft",
+   "jawOpen",
+   "jawRight",
+   "mouthClose",
+   "mouthDimpleLeft",
+   "mouthDimpleRight",
+   "mouthFrownLeft",
+   "mouthFrownRight",
+   "mouthFunnel",
+   "mouthLeft",
+   "mouthLowerDownLeft",
+   "mouthLowerDownRight",
+   "mouthPressLeft",
+   "mouthPressRight",
+   "mouthPucker",
+   "mouthRight",
+   "mouthRollLower",
+   "mouthRollUpper",
+   "mouthShrugLower",
+   "mouthShrugUpper",
+   "mouthSmileLeft",
+   "mouthSmileRight",
+   "mouthStretchLeft",
+   "mouthStretchRight",
+   "mouthUpperUpLeft",
+   "mouthUpperUpRight",
+   "noseSneerLeft",
+   "noseSneerRight",
+   "tongueOut"
+  ]
+ },
+ "over_proposed_budget": {
+  "triangles": false,
+  "deform_bones": false,
+  "draw_calls": true,
+  "textures": false
+ },
+ "meshes": [
+  {
+   "name": "Human.culturalibre_hair_02_export_copy",
+   "triangles": 3460,
+   "vertices": 2314,
+   "materials": [
+    "Human.culturalibre_hair_02"
+   ],
+   "shape_keys": [
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUp",
+    "browOuterUpLeft",
+    "browOuterUpRight",
+    "cheekPuff",
+    "cheekSquintLeft",
+    "cheekSquintRight",
+    "jawForward",
+    "jawLeft",
+    "jawOpen",
+    "jawRight",
+    "mouthClose",
+    "mouthDimpleLeft",
+    "mouthDimpleRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "mouthFunnel",
+    "mouthLeft",
+    "mouthPressLeft",
+    "mouthPressRight",
+    "mouthPucker",
+    "mouthRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthStretchLeft",
+    "mouthStretchRight",
+    "noseSneerLeft",
+    "noseSneerRight"
+   ],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.eyebrow001_export_copy",
+   "triangles": 192,
+   "vertices": 124,
+   "materials": [
+    "Human.eyebrow001"
+   ],
+   "shape_keys": [
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUp",
+    "browOuterUpLeft",
+    "browOuterUpRight",
+    "cheekPuff",
+    "cheekSquintLeft",
+    "cheekSquintRight",
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "eyeLookDownLeft",
+    "eyeLookDownRight",
+    "eyeLookInLeft",
+    "eyeLookInRight",
+    "eyeLookOutLeft",
+    "eyeLookOutRight",
+    "eyeLookUpLeft",
+    "eyeLookUpRight",
+    "eyeSquintLeft",
+    "eyeSquintRight",
+    "eyeWideLeft",
+    "eyeWideRight",
+    "jawForward",
+    "jawOpen",
+    "mouthClose",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "mouthLeft",
+    "mouthPucker",
+    "mouthRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthStretchLeft",
+    "mouthStretchRight",
+    "noseSneerLeft",
+    "noseSneerRight"
+   ],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.eyelashes01_export_copy",
+   "triangles": 368,
+   "vertices": 250,
+   "materials": [
+    "Human.eyelashes01"
+   ],
+   "shape_keys": [
+    "browDownLeft",
+    "browDownRight",
+    "cheekPuff",
+    "cheekSquintLeft",
+    "cheekSquintRight",
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "eyeLookDownLeft",
+    "eyeLookDownRight",
+    "eyeLookInLeft",
+    "eyeLookInRight",
+    "eyeLookOutLeft",
+    "eyeLookOutRight",
+    "eyeLookUpLeft",
+    "eyeLookUpRight",
+    "eyeSquintLeft",
+    "eyeSquintRight",
+    "eyeWideLeft",
+    "eyeWideRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthStretchLeft",
+    "mouthStretchRight",
+    "noseSneerLeft",
+    "noseSneerRight"
+   ],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.low-poly_export_copy",
+   "triangles": 172,
+   "vertices": 96,
+   "materials": [
+    "makeskinmaterial"
+   ],
+   "shape_keys": [
+    "eyeLookDownLeft",
+    "eyeLookDownRight",
+    "eyeLookInLeft",
+    "eyeLookInRight",
+    "eyeLookOutLeft",
+    "eyeLookOutRight",
+    "eyeLookUpLeft",
+    "eyeLookUpRight"
+   ],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.namuhekam_male_polo_shirt_export_copy",
+   "triangles": 4106,
+   "vertices": 2189,
+   "materials": [
+    "Human.namuhekam_male_polo_shirt"
+   ],
+   "shape_keys": [],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.toigo_ankle_boots_male_export_copy",
+   "triangles": 4120,
+   "vertices": 2084,
+   "materials": [
+    "Human.toigo_ankle_boots_male"
+   ],
+   "shape_keys": [],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "Human.toigo_wool_pants_export_copy",
+   "triangles": 2674,
+   "vertices": 1372,
+   "materials": [
+    "Human.toigo_wool_pants"
+   ],
+   "shape_keys": [],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  },
+  {
+   "name": "male1591_export_copy",
+   "triangles": 2912,
+   "vertices": 1483,
+   "materials": [
+    "Human.body"
+   ],
+   "shape_keys": [
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUp",
+    "browOuterUpLeft",
+    "browOuterUpRight",
+    "cheekPuff",
+    "cheekSquintLeft",
+    "cheekSquintRight",
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "eyeLookDownLeft",
+    "eyeLookDownRight",
+    "eyeLookInLeft",
+    "eyeLookInRight",
+    "eyeLookOutLeft",
+    "eyeLookOutRight",
+    "eyeLookUpLeft",
+    "eyeLookUpRight",
+    "eyeSquintLeft",
+    "eyeSquintRight",
+    "eyeWideLeft",
+    "eyeWideRight",
+    "jawForward",
+    "jawLeft",
+    "jawOpen",
+    "jawRight",
+    "mouthClose",
+    "mouthDimpleLeft",
+    "mouthDimpleRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "mouthFunnel",
+    "mouthLeft",
+    "mouthLowerDownLeft",
+    "mouthLowerDownRight",
+    "mouthPressLeft",
+    "mouthPressRight",
+    "mouthPucker",
+    "mouthRight",
+    "mouthRollLower",
+    "mouthRollUpper",
+    "mouthShrugLower",
+    "mouthShrugUpper",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthStretchLeft",
+    "mouthStretchRight",
+    "mouthUpperUpLeft",
+    "mouthUpperUpRight",
+    "noseSneerLeft",
+    "noseSneerRight",
+    "tongueOut"
+   ],
+   "armature": "Human.rig_export_copy",
+   "modifiers": [
+    "ARMATURE:Armature"
+   ],
+   "uv_layers": [
+    "UVMap"
+   ]
+  }
+ ],
+ "armatures": [
+  {
+   "name": "Human.rig_export_copy",
+   "bones": 53,
+   "deform_bones": 53,
+   "bone_tree": [
+    [
+     "Root",
+     null,
+     true
+    ],
+    [
+     "pelvis",
+     "Root",
+     true
+    ],
+    [
+     "spine_01",
+     "pelvis",
+     true
+    ],
+    [
+     "spine_02",
+     "spine_01",
+     true
+    ],
+    [
+     "spine_03",
+     "spine_02",
+     true
+    ],
+    [
+     "clavicle_l",
+     "spine_03",
+     true
+    ],
+    [
+     "upperarm_l",
+     "clavicle_l",
+     true
+    ],
+    [
+     "lowerarm_l",
+     "upperarm_l",
+     true
+    ],
+    [
+     "hand_l",
+     "lowerarm_l",
+     true
+    ],
+    [
+     "index_01_l",
+     "hand_l",
+     true
+    ],
+    [
+     "index_02_l",
+     "index_01_l",
+     true
+    ],
+    [
+     "index_03_l",
+     "index_02_l",
+     true
+    ],
+    [
+     "middle_01_l",
+     "hand_l",
+     true
+    ],
+    [
+     "middle_02_l",
+     "middle_01_l",
+     true
+    ],
+    [
+     "middle_03_l",
+     "middle_02_l",
+     true
+    ],
+    [
+     "pinky_01_l",
+     "hand_l",
+     true
+    ],
+    [
+     "pinky_02_l",
+     "pinky_01_l",
+     true
+    ],
+    [
+     "pinky_03_l",
+     "pinky_02_l",
+     true
+    ],
+    [
+     "ring_01_l",
+     "hand_l",
+     true
+    ],
+    [
+     "ring_02_l",
+     "ring_01_l",
+     true
+    ],
+    [
+     "ring_03_l",
+     "ring_02_l",
+     true
+    ],
+    [
+     "thumb_01_l",
+     "hand_l",
+     true
+    ],
+    [
+     "thumb_02_l",
+     "thumb_01_l",
+     true
+    ],
+    [
+     "thumb_03_l",
+     "thumb_02_l",
+     true
+    ],
+    [
+     "clavicle_r",
+     "spine_03",
+     true
+    ],
+    [
+     "upperarm_r",
+     "clavicle_r",
+     true
+    ],
+    [
+     "lowerarm_r",
+     "upperarm_r",
+     true
+    ],
+    [
+     "hand_r",
+     "lowerarm_r",
+     true
+    ],
+    [
+     "index_01_r",
+     "hand_r",
+     true
+    ],
+    [
+     "index_02_r",
+     "index_01_r",
+     true
+    ],
+    [
+     "index_03_r",
+     "index_02_r",
+     true
+    ],
+    [
+     "middle_01_r",
+     "hand_r",
+     true
+    ],
+    [
+     "middle_02_r",
+     "middle_01_r",
+     true
+    ],
+    [
+     "middle_03_r",
+     "middle_02_r",
+     true
+    ],
+    [
+     "pinky_01_r",
+     "hand_r",
+     true
+    ],
+    [
+     "pinky_02_r",
+     "pinky_01_r",
+     true
+    ],
+    [
+     "pinky_03_r",
+     "pinky_02_r",
+     true
+    ],
+    [
+     "ring_01_r",
+     "hand_r",
+     true
+    ],
+    [
+     "ring_02_r",
+     "ring_01_r",
+     true
+    ],
+    [
+     "ring_03_r",
+     "ring_02_r",
+     true
+    ],
+    [
+     "thumb_01_r",
+     "hand_r",
+     true
+    ],
+    [
+     "thumb_02_r",
+     "thumb_01_r",
+     true
+    ],
+    [
+     "thumb_03_r",
+     "thumb_02_r",
+     true
+    ],
+    [
+     "neck_01",
+     "spine_03",
+     true
+    ],
+    [
+     "head",
+     "neck_01",
+     true
+    ],
+    [
+     "thigh_l",
+     "pelvis",
+     true
+    ],
+    [
+     "calf_l",
+     "thigh_l",
+     true
+    ],
+    [
+     "foot_l",
+     "calf_l",
+     true
+    ],
+    [
+     "ball_l",
+     "foot_l",
+     true
+    ],
+    [
+     "thigh_r",
+     "pelvis",
+     true
+    ],
+    [
+     "calf_r",
+     "thigh_r",
+     true
+    ],
+    [
+     "foot_r",
+     "calf_r",
+     true
+    ],
+    [
+     "ball_r",
+     "foot_r",
+     true
+    ]
+   ],
+   "rest_head_height_m": 1.6186201572418213
+  }
+ ],
+ "materials": [
+  {
+   "name": "Human.culturalibre_hair_02",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "male02_diffuse_black.png",
+    "Alpha": "male02_diffuse_black.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.eyebrow001",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "eyebrow001.png",
+    "Alpha": "eyebrow001.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.eyelashes01",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "eyelashes01.png",
+    "Alpha": "eyelashes01.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "makeskinmaterial",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "brown_eye.png",
+    "Alpha": "brown_eye.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.namuhekam_male_polo_shirt",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "Polo_Base_Color.png",
+    "Alpha": "Polo_Base_Color.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.toigo_ankle_boots_male",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "BootsAnkleM.png",
+    "Alpha": "BootsAnkleM.png",
+    "Normal": "BootsAnkle-norm.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.toigo_wool_pants",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "Pants_wool.png",
+    "Alpha": "Pants_wool.png"
+   },
+   "blend_method": "HASHED"
+  },
+  {
+   "name": "Human.body",
+   "principled": true,
+   "textured_inputs": {
+    "Base Color": "skin_male_african_middleage.png",
+    "Alpha": "skin_male_african_middleage.png",
+    "Normal": "skin_male_african_middleage_NRM.png"
+   },
+   "blend_method": "HASHED"
+  }
+ ],
+ "images": [
+  {
+   "name": "BootsAnkle-norm.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "Non-Color",
+   "packed": false,
+   "file": "BootsAnkle-norm.png"
+  },
+  {
+   "name": "BootsAnkleM.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "BootsAnkleM.png"
+  },
+  {
+   "name": "Pants_wool.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "Pants_wool.png"
+  },
+  {
+   "name": "Polo_Base_Color.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "Polo_Base_Color.png"
+  },
+  {
+   "name": "brown_eye.png",
+   "size": [
+    1024,
+    1024
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "brown_eye.png"
+  },
+  {
+   "name": "eyebrow001.png",
+   "size": [
+    512,
+    512
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "eyebrow001.png"
+  },
+  {
+   "name": "eyelashes01.png",
+   "size": [
+    512,
+    512
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "eyelashes01.png"
+  },
+  {
+   "name": "male02_diffuse_black.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "male02_diffuse_black.png"
+  },
+  {
+   "name": "skin_male_african_middleage.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "sRGB",
+   "packed": false,
+   "file": "skin_male_african_middleage.png"
+  },
+  {
+   "name": "skin_male_african_middleage_NRM.png",
+   "size": [
+    2048,
+    2048
+   ],
+   "colorspace": "Non-Color",
+   "packed": false,
+   "file": "skin_male_african_middleage_NRM.png"
+  }
+ ]
+}

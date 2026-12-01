@@ -281,7 +281,7 @@ Respect rules: RULES.md §1.5a.
 
 ## 9c. The photographer [built, Phase 7; PRD-004, ADR-005 "Phase 7 as built"]
 
-*A human-looking v2 is proposed (2026-12-01; ADR-005 "Photographer v2", PRD-004 "Photographer v2"); its spike is approved and not yet started. This section describes v1, as built.*
+*A human-looking v2 is proposed (2026-12-01; ADR-005 "Photographer v2", PRD-004 "Photographer v2"). Its spike was run on 2026-12-01; **the owner's decision was no-go, so v1 below stays the photographer.** The spike is kept as a record, in the code behind a development switch only (`?crew=v2`): `src/studio/crew/v2/` (`rigV2.ts`, the planner's override on the character's skeleton; `PhotographerV2.tsx`; `meta.json`; `crewV2.test.ts`), `scripts/crew-build.mjs` (builds `public/studio/crew/photographer-v2.glb` from the files in the git-ignored `crew-incoming/`). This section describes v1, as built and as shipped.*
 
 - **Body.** 22 bones (root, hips, spine, chest, neck, head, and per side shoulder, upper arm, forearm, hand, thigh, shin, foot, toe), 2,226 triangles, 1.77 m tall. One `SkinnedMesh`, no texture: vertex colours on the `CLOTH` surface (`materials.ts`). Marked to cast a shadow from the key light. A soft contact shadow under the hips (one more draw call). Not baked, not under `StaticBatch`.
 - **At rest.** 1.05 m behind the shooting camera (away from the subject), facing the subject; if that spot is not free, the nearest free point. A function of the scene document (`homeOf`).

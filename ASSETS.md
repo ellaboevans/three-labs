@@ -183,3 +183,57 @@ The fifth frame is not a historical photograph: it is a portrait of the studio's
 | What was done to it | Shown whole (not cropped). **Toned, at the owner's request:** converted to grey, mid-tones lifted (gamma 1.3), a gentle contrast curve, mapped from a shadow brown (`#33241a`) to a paper cream (`#cdb891`) sampled from the prints beside it, a soft vignette, and seeded grain. Done by `scripts/gallery-images.mjs` with ImageMagick 7.1.2; two runs gave the same bytes. **It is the only toned picture; the four historical files came out byte-identical to before** |
 | How it is labelled | Plaque: the owner's name, "The Art of Becoming, 2020–present" (2020 is the year the owner began exploring code, the owner's choice; it is not the photograph's date, which is not recorded). Its card and "Privacy and credits" say it is a present-day photograph, not a historical print, toned at the owner's request |
 | The words on its card | Chosen from a biography the owner supplied (background, practice, interests, community, status, one quotation). Published at the owner's choice; **confirmed line by line by the owner on 2026-12-01**, not checked against any other source |
+
+## Photographer v2 spike: the character and his motion (2026-12-01)
+
+Recorded **before use** (RULES 28f, 39; the owner's go-ahead of 2026-12-01, ADR-005 "Photographer v2"). A spike: the character is shown only in development, behind `?crew=v2`. The files as received are in `crew-incoming/`, which is **not committed** (`.gitignore`); the served file is built from them by `scripts/crew-build.mjs`, which checks both checksums below.
+
+### The character, as received
+
+| | |
+| --- | --- |
+| File | `crew-incoming/photographer-v2.glb`: glTF 2 binary, 4,151,672 bytes, SHA-256 `8f23ad6a0c5ace0430f33dfbd4a3fe37251f562a719cc98a5df71c371b2749a8`. 18,004 triangles in 8 skinned meshes, 53 bones, 52 ARKit-style face shapes on the body, 10 embedded WebP textures, no animation, nothing referenced from outside. Checked here by parsing the file; it agrees with the sender's report |
+| Made by | The owner, on their own machine, in **Blender 5.3.0** with **MPFB 2.0.18** (the MakeHuman add-on, from extensions.blender.org), following `docs/studio/briefs/photographer-v2-blender.md`, on 2026-12-01. The `.blend` stays on that machine |
+| Likeness | Nobody: MPFB's sliders only (the owner's statement in `assets-used.txt`; male, about 30, face variation "b") |
+| Licence | **CC0.** MakeHuman's licence page: "All core assets are shared under Creative Commons, CC0 … you are free to do as you see fit with the asset or derivates of the assets." MakeHuman's FAQ: "The exported models end up being licensed CC0 (Creative Commons Zero)." Both read on 2026-12-01 |
+
+Every asset in it, with its licence **as its pack's page lists it** (read on 2026-12-01 at `static.makehumancommunity.org/assets/assetpacks/…`):
+
+| Part | Pack · asset | Author (as listed) | Licence |
+| --- | --- | --- | --- |
+| Body (low-poly topology) | MakeHuman system assets · `male1591` | makehuman_system | CC0 |
+| Skin | Skins 02 · `mindfront_skin_male_african_middleage` | Mindfront | CC0 |
+| Eyes | MakeHuman system assets · `low-poly`, brown | makehuman_system | CC0 |
+| Eyebrows, eyelashes | MakeHuman system assets · `eyebrow001`, `eyelashes01` | makehuman_system | CC0 |
+| Shirt | Shirts 01 · `namuhekam_male_polo_shirt` | namuhekam | CC0 |
+| Trousers | Pants 01 · `toigo_wool_pants` | MargaretToigo | CC0 |
+| Boots | Shoes 01 · `toigo_ankle_boots_male` | MargaretToigo | CC0 |
+| Hair | Hair 01 · `culturalibre_hair_02` | culturalibre | CC0 |
+| Face shapes | Faceunits 01 (ARKit-style), contributed by Mika Suominen | | CC0 ("The assets are shared under CC0", functional asset packs) |
+| Skeleton | MPFB's built-in "game_engine" rig | MPFB | Ships inside the add-on; covered by the two statements above as part of an exported model. Which licence the rig's own definition file carries inside the add-on (assets CC0, code GPL) was not read |
+
+The pack zips' SHA-256 values, MPFB's and Blender's versions and the download date are in `crew-incoming/assets-used.txt`, written on the owner's machine. Its statement that every used asset is "CC0" in the packs' own `packs/<pack>.json` was **not checked here** (the zips are not on this machine); the pack pages above were.
+
+**Changed from the brief, by the owner's machine, and why** (from `assets-used.txt`): the brief's Eyebrows 01 and Eyelashes 01 (Mindfront, 30,834 triangles between them) put him at 48,278 triangles, so the system brows and lashes were used (18,004). MPFB 2.0.18's "Export copy" failed with Mask modifiers = Bake when face shapes and a proxy are both on; the masks were baked with MPFB's own shape-key-preserving routine instead. One material per mesh: 8 draw calls.
+
+### The motion
+
+| | |
+| --- | --- |
+| File | `crew-incoming/ual/UAL1_Standard.glb` (the in-place file, no root motion): 7,618,436 bytes, SHA-256 `69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997`. 43 clips on a 65-bone humanoid rig. From `Universal Animation Library[Standard].zip`, 15,904,933 bytes, SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724` |
+| Source | https://quaternius.itch.io/universal-animation-library (linked from https://quaternius.com/packs/universalanimationlibrary.html), the free "Standard" file, through the store's own free download ("This asset pack is free…", minimum price 0), on 2026-12-01 |
+| Author | Quaternius; the store page thanks Gonzalo Furnier, "who helped me create a lot of the animations" |
+| Licence | **CC0 1.0.** `License.txt` inside the download, read: "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication". The store page: "Asset license: Creative Commons Zero v1.0 Universal" and "Free to use in personal, educational and commercial projects. (CC0 License)". The pack's page on quaternius.com: "License CC0" |
+| Used | Two clips: `Idle_Loop` (2.5 s) and `Walk_Loop` (1.33 s). Rotations only; the library's mesh and its other 41 clips are not used or served |
+| Note | quaternius.com also publishes a stricter "Quaternius Asset License" (last updated 8/28/2026: "You may not … redistribute the Assets … as a standalone asset"). This pack's page, its store page and the licence file in the download all say CC0, and that file is kept in `crew-incoming/ual/` |
+
+### The served file
+
+`public/studio/crew/photographer-v2.glb`: **1,984,052 bytes, SHA-256 `0f8781348b1f1ed82f5387742f9258721bfcf95b18c88c34a2fc95050f22b360`**, written by `scripts/crew-build.mjs` (two runs gave the same bytes; `src/studio/crew/v2/meta.json` holds the numbers, and `crewV2.test.ts` fails if the file, that list and this register disagree). What the build changes, and nothing else:
+
+- **Textures scaled down** with `cwebp` so he fits the proposed GPU budget without a KTX2 encoder: `male02_diffuse_black` 512 px, `eyebrow001` 256 px, `eyelashes01` 256 px, `brown_eye` 256 px, `Polo_Base_Color` 1024 px, `BootsAnkle-norm` 512 px, `BootsAnkleM` 512 px, `Pants_wool` 512 px, `skin_male_african_middleage_NRM` 1024 px, `skin_male_african_middleage` 1024 px. The originals are 2048 px (eyes 1024, brows and lashes 512).
+- **Materials:** Blender exported all eight as alpha-blended and double-sided. Skin, clothes, boots and eyes are made opaque; hair, brows and lashes become alpha-tested cut-outs.
+- **Two clips added,** `idle` and `walk`, retargeted from the library onto his skeleton at build time (both rigs use the same bone names). 52 bones, rotations only, 30 frames a second.
+- Meshes, skin weights and face shapes are as received.
+
+**Not established:** the per-asset licence fields inside the pack zips (reported by the owner's machine, not read here); who made the "game_engine" rig's definition and under which of MPFB's two licences it sits inside the add-on; whether the brown eye texture or any cloth texture carries a mark (none was seen in the screenshots or in the studio; the textures were not opened one by one).

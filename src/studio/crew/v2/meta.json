@@ -1,0 +1,126 @@
+{
+ "clips": {
+  "idle": {
+   "from": "Idle_Loop",
+   "duration": 2.5,
+   "frames": 76,
+   "bones": 52,
+   "leftSwingStart": 0.0667,
+   "rightSwingStart": 0.5733
+  },
+  "walk": {
+   "from": "Walk_Loop",
+   "duration": 1.3333,
+   "frames": 41,
+   "bones": 52,
+   "leftSwingStart": 0.625,
+   "rightSwingStart": 0.125
+  }
+ },
+ "file": "photographer-v2.glb",
+ "bytes": 1984052,
+ "sha256": "0f8781348b1f1ed82f5387742f9258721bfcf95b18c88c34a2fc95050f22b360",
+ "from": {
+  "character": "8f23ad6a0c5ace0430f33dfbd4a3fe37251f562a719cc98a5df71c371b2749a8",
+  "clips": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997"
+ },
+ "triangles": 18004,
+ "bones": 53,
+ "meshes": 8,
+ "materials": [
+  {
+   "name": "Human.culturalibre_hair_02",
+   "alpha": "MASK"
+  },
+  {
+   "name": "Human.eyebrow001",
+   "alpha": "MASK"
+  },
+  {
+   "name": "Human.eyelashes01",
+   "alpha": "MASK"
+  },
+  {
+   "name": "makeskinmaterial",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "Human.namuhekam_male_polo_shirt",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "Human.toigo_ankle_boots_male",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "Human.toigo_wool_pants",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "Human.body",
+   "alpha": "OPAQUE"
+  }
+ ],
+ "textures": [
+  {
+   "name": "male02_diffuse_black",
+   "px": 512,
+   "bytesBefore": 660602,
+   "bytes": 92590
+  },
+  {
+   "name": "eyebrow001",
+   "px": 256,
+   "bytesBefore": 31342,
+   "bytes": 9722
+  },
+  {
+   "name": "eyelashes01",
+   "px": 256,
+   "bytesBefore": 47088,
+   "bytes": 15710
+  },
+  {
+   "name": "brown_eye",
+   "px": 256,
+   "bytesBefore": 17824,
+   "bytes": 3134
+  },
+  {
+   "name": "Polo_Base_Color",
+   "px": 1024,
+   "bytesBefore": 77054,
+   "bytes": 9400
+  },
+  {
+   "name": "BootsAnkle-norm",
+   "px": 512,
+   "bytesBefore": 763866,
+   "bytes": 43316
+  },
+  {
+   "name": "BootsAnkleM",
+   "px": 512,
+   "bytesBefore": 345252,
+   "bytes": 7756
+  },
+  {
+   "name": "Pants_wool",
+   "px": 512,
+   "bytesBefore": 378070,
+   "bytes": 6162
+  },
+  {
+   "name": "skin_male_african_middleage_NRM",
+   "px": 1024,
+   "bytesBefore": 191666,
+   "bytes": 118320
+  },
+  {
+   "name": "skin_male_african_middleage",
+   "px": 1024,
+   "bytesBefore": 144946,
+   "bytes": 62896
+  }
+ ]
+}

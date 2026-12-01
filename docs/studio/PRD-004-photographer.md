@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike is approved (ADR-005 "Photographer v2", PHASES "Phase 12").**
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike was approved and run, and **the owner's decision was no-go (2026-12-01): v1 stays the photographer** (ADR-005 "Photographer v2 spike: results", PHASES "Phase 12").**
 
 ## Problem
 
@@ -148,7 +148,7 @@ The Phase 7 photographer does his job (walks, plans a path, grips a stand, never
 
 | Stage | What | Who | Ships? |
 | --- | --- | --- | --- |
-| **V1. Spike** | An MPFB character (CC0) with the base idle and walk from Quaternius UAL (CC0), in the studio behind a development switch; measured and judged | Body: the owner, in Blender on their machine (`briefs/photographer-v2-blender.md`). Clips, code and measurement: here | No: a go/no-go |
+| **V1. Spike** *(run 2026-12-01; **the owner's decision: no-go.** V2 to V4 do not start: ADR-005 "Photographer v2 spike: results")* | An MPFB character (CC0) with the base idle and walk from Quaternius UAL (CC0), in the studio behind a development switch; measured and judged | Body: the owner, in Blender on their machine (`briefs/photographer-v2-blender.md`). Clips, code and measurement: here | No: a go/no-go |
 | **V2. Alive** | The face (blink, eyes, brows), breathing and weight shifts, the light probe and contact shadow, the idle policy | Here | After acceptance |
 | **V3. His own motions** | Camera to eye and shutter; grip and carry a stand; look at the screen; turns. Captured from the owner on a phone, finished by hand | The owner acts; here cleans up and retargets | After acceptance |
 | **V4. Replace v1** | v2 becomes the photographer; v1's procedural body is retired | Here | After acceptance |
@@ -173,3 +173,6 @@ Unchanged: no cloth or hair simulation, no speech or dialogue, no free-form cust
 2. **Capture for V3:** which phone capture tool. Most need a paid month for commercial rights.
 3. **Commission later** if the spike's body or clothes are the weak point?
 
+### The spike, in short (2026-12-01)
+
+Run with `?crew=v2` in development. **From 5 m and beyond, and walking, he reads as a person; at about 1 m he does not yet "look good"** (R8): the face is angular and dark, skin shows through the shirt when he moves, the hair is a cap, and nothing moves at rest. Planted feet do not slide (0.0005 mm as drawn), he costs 0.2 ms a frame, and he is inside the proposed budget except for draw calls (8 against 5). The hand does not reach the light stand, which was already true of v1 and now shows. My recommendation was to go after a second Blender pass on the head, clothes, hair and materials. **The owner decided no-go on 2026-12-01:** v1 stays, R7's budget stands (R13 does not replace it), and the requirements R8 to R15 above stay Proposed and unbuilt. The owner did not say what should happen instead. Details, numbers and pictures: ADR-005 "Photographer v2 spike: results".

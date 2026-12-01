@@ -25,7 +25,7 @@ export interface Model {
 }
 
 /** A soft round shadow, drawn once into a small canvas (no shader code, RULES 26). */
-function blobTexture(): CanvasTexture {
+export function blobTexture(): CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d")!;

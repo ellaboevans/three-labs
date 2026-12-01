@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner; see "Photographer v2" at the end.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
+Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner and then run; see "Photographer v2" and "Photographer v2 spike: results" at the end. **The owner's decision: no-go (2026-12-01). v1 stays the photographer; the spike is kept behind its development switch as a record.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
 
 ## Context
 
@@ -232,3 +232,86 @@ The owner finds the Phase 7 photographer unconvincing: no face, blocky parts, "s
   - [VRChat avatar budgets](https://creators.vrchat.com/avatars/avatar-performance-ranking-system/); [Rocketbox paper](https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2020.561558/full); [McDonnell et al. 2012](https://www.scss.tcd.ie/rachel.mcdonnell/papers/Siggraph2012a.pdf); [glTF-Transform issue #822](https://github.com/donmccurdy/glTF-Transform/issues/822)
   - Ready Player Me's closure is from press reports ([Variety](https://variety.com/2025/digital/news/netflix-acquires-ready-player-me-games-avatar-creation-1236612915/)), secondary.
 
+## Photographer v2 spike: results (2026-12-01; the owner's decision: no-go)
+
+Evidence: `perf/photographer-v2-spike-2026-12-01-apple-m3/` (stills, a video, the harness files, `measurements.json`). Sources and licences: `ASSETS.md` "Photographer v2 spike", recorded before use.
+
+### What was built
+
+- **The body**, by the owner in Blender 5.3 with MPFB 2.0.18 from the brief: 18,004 triangles in 8 skinned meshes, 53 bones, 52 face shapes, CC0 throughout. Two changes on the owner's machine, both recorded in `ASSETS.md`: the system brows and lashes in place of the brief's (which alone were 30,834 triangles), and a workaround for an MPFB "Export copy" failure.
+- **`scripts/crew-build.mjs`** makes the served file, `public/studio/crew/photographer-v2.glb` (1,984,052 bytes, from 4,151,672):
+  - textures scaled to 1024 px (skin, shirt), 512 px (trousers, boots, hair) and 256 px (eyes, brows, lashes);
+  - the eight alpha-blended, double-sided materials made opaque, or cut-outs for hair, brows and lashes;
+  - the library's `Idle_Loop` and `Walk_Loop` retargeted onto his skeleton at build time. The two rigs turned out to use the same bone names, so the map is one to one. Two runs give the same bytes.
+- **`src/studio/crew/v2/rigV2.ts`**: the planner's override. After the clips pose him, the pelvis, legs and feet are put where the v1 body says (the ball of each foot exactly on v1's), with leg IK on his own bone lengths; the gripping arm and the head's look are added as v1 does them.
+- **`PhotographerV2.tsx`**, development only, behind `?crew=v2`. The director, the body and the job are untouched. Without the switch nothing of v2 is loaded or requested (checked in the browser, and a test holds the gate).
+
+### Different from the decision above
+
+1. **§4: the clips are inside the character's file, not a separate clips-only file.** One fetch, and the channels point at his own bones. A separate file is still the right shape when there are more clips than one character needs at once.
+2. **§5: clip time is set from the body's state, not advanced by a clock.** `AnimationMixer` still blends the two clips, but the walk's time is the feet's swing phase and the idle's is the body's own time. This keeps "the same request plays out the same way" (RULES 29) without a second clock. Not covered by a test of its own.
+3. **§9: no running idle.** At rest he holds one frame of the idle clip and asks for no frames, as v1 does. `&idle=12` runs the idle at 12 frames a second only to measure it.
+4. **§10: no light probe or contact shadow beyond v1's.** He is lit as v1 is: the mood's fill and the softboxes.
+
+### Measured (Apple M3, Medium, bottle, Noir; v1 and v2 minutes apart)
+
+| | Proposed (§8) | Measured | |
+| --- | --- | --- | --- |
+| Triangles | ≤ 35,000 | **18,004** | inside |
+| Bones | ≤ 90 | **53** | inside |
+| Draw calls | ≤ 5 | **8**, plus v1's contact shadow | **over**: one material per mesh, as exported |
+| GPU memory | ≤ 30 MB | **+27.5 MB** over v1 (allocation ledger) | inside, with 2.5 MB to spare |
+| CPU per frame, p95 | ≤ 1 ms | **0.2 ms** (p50 0.1, p99 0.2–0.3; worst single frame 2.4 ms) | inside |
+| Download | reported | **1.98 MB**, one request to this site | |
+
+| Scene | Draw calls v1 → v2 | Triangles | GPU memory |
+| --- | --- | --- | --- |
+| Walk | 178 → 185 | 85,043 → 100,821 | 150.5 → 178.0 MB |
+| Set | 158 → 165 | 76,131 → 91,909 | 151.5 → 179.0 MB |
+| Shoot (he is hidden) | 104 → 104 | 93,914 → 93,914 | 242.0 → 269.6 MB (his textures stay loaded) |
+| Sankofa (he is behind the camera) | 45 → 45 | 24,723 → 24,723 | 203.2 → 230.8 MB |
+
+All inside the Medium budget (200 calls, 400k triangles, 300 MB). Frame time was 16.7 ms at p50 in every scene on both sides: vsync-limited, so it says only that nothing took longer than a frame.
+
+- **Planted feet:** the ball of a planted foot moved at most **0.0005 mm** as drawn, over four jobs (5,136 samples). In the Node tests, on his real skeleton under a clip that sways the pelvis and trunk: under 0.1 mm on a straight walk, a curve and a turn on the spot.
+- **At rest he asks for no frames:** 0 posed frames in 6 s. With the 12 Hz aid: 73 frames in 6 s, 0.1 ms each.
+- **A job takes as long as before:** 10.1 s from request to change (the planner is the same).
+- **Console:** 0 errors in every run, both moods. **Network:** one file, from this site.
+
+### Looked at (both moods; 1.25 m, 5 m and 12 m at rest; the walk and the carry from fixed cameras; a video)
+
+- **From 5 m and 12 m he reads as a person,** standing and walking, in both moods. Against v1 the gain is plain.
+- **Walking is the best part.** The walk clip's arms, shoulders and trunk on the planner's strides look like a person walking; the feet land where v1's do.
+- **At 1.25 m he does not yet "look good".** What is weak, in order:
+  1. **The face.** The body is MPFB's 1,570-face proxy: the face is angular and has little shape, and it is dark when he faces away from the light.
+  2. **The clothes.** The shirt has odd raised patches at the shoulders and a bulge at the chest, and **skin shows through** at the armpits and the lower back when he moves.
+  3. **The hair** is a grey-black cap.
+  4. **Nothing moves at rest.** No blink, no breathing: he is a still figure until he walks.
+
+### Found
+
+- **The hand does not reach the stand, and it did not in v1 either.** While holding the stand the wrist should be a palm (7 cm) from the grip. It is off by up to 250 mm (128 mm on average) in v2, and by up to 226 mm (102 mm on average) for the v1 body at the same moments. The arm IK is exact when the grip is within reach (checked on the skeleton); the director stands him too far away for his arm. On a human body this shows. A fix belongs to stage V3: stand closer, or lean.
+- **`__perf.still()` ends a running job** (it applies a scene document, which the job treats as a conflict). Harmless, but a camera cannot be re-aimed during a job through the harness.
+
+### The owner's decision: no-go (2026-12-01)
+
+The owner looked at the result and said **no-go**. So:
+
+- **v1 stays the photographer.** Nothing about the studio's normal path changes, and PRD-004 R7's budget stands (the proposed R13 does not replace it).
+- **No second Blender brief** is written, and stages V2 to V4 do not start.
+- **The spike is kept as a record,** at the owner's word ("yes commit"): the code in `src/studio/crew/v2/`, the build script, the evidence, and the served file `public/studio/crew/photographer-v2.glb` (1.98 MB). It loads only in a development build with `?crew=v2`; a production build has none of its code, but **the file itself is deployed with the site** until it is removed.
+- **To remove it later, in one change:** delete `src/studio/crew/v2/`, `public/studio/crew/`, `scripts/crew-build.mjs`, and the three places in `StudioScene.tsx` that mention `PhotographerV2` or `crewV2` (the lazy import, the switch, and the choice between the two bodies), putting the plain `<PhotographerModel …/>` line back. `crewV2.test.ts` goes with the folder.
+- **The owner did not say why,** or what should happen instead. The fallbacks in this ADR (Rocketbox, a commissioned character) and the findings above stay on record; none is started. The recommendation below was mine and was not taken.
+
+### Recommendation as made before the decision (not taken): go, with the body reworked before anything ships
+
+The spike answers the two questions it was for. **The approach works** (a CC0 body, CC0 clips, the v1 planner in charge: zero slip, inside the budget on every counter but draw calls, licences clean). **This body is not yet good enough close up.** Proposed next, each for the owner to accept:
+
+1. **A second Blender pass** (a short brief): a denser head (a higher proxy, or the base mesh's head), clothes that do not let skin through (try the CC-BY packs, with their credit line, or tighten the masks), better short hair, and **materials merged onto one or two textures** so he is 2 to 4 draw calls.
+2. **Stage V2, "alive":** blinks and eye movement from the face shapes he already carries, breathing and weight shifts, the idle at about 12 frames a second only while he is in view (0.1 ms a frame, measured), the light probe and contact shadow.
+3. **Stage V3, "his own motions":** camera to eye, a grip that reaches the stand, looking at the screen; captured from the owner.
+4. If the second pass still does not look good at 1 m: **commission** the body, keeping everything else.
+
+### Not checked
+
+Low, High and Cinema tiers; a production build (the spike is development only); the tether screens' preview and the Render with v2 on (he carries the same "studio only" tag as v1; not looked at); "Reduce motion" with v2; Camera view and first person with v2 (the same `visible` switch as v1; not looked at); the walk on a curve by eye; his shadow in the key light's shadow pass (the counters show no extra draws in the measured views, as for v1); power or heat at 12 Hz; whether a determinism test passes for v2 (none was written); the per-asset licence fields inside the pack zips (reported by the owner's machine); the video shows motion at 6.4 frames a second, not the studio's rate.

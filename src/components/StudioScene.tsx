@@ -100,6 +100,10 @@ import { probeRender, type LiveGl } from "@/studio/render/probe";
 import { PreviewRender } from "@/studio/workstation/PreviewRender";
 import { RENDER_LABEL, type Availability, type RenderInfo } from "@/studio/render/rules";
 import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
+// Photographer v2 spike (ADR-005 "Photographer v2", PHASES "Phase 12"): development only, and only with ?crew=v2.
+// It is not in production builds, and without the switch nothing of it is loaded.
+const PhotographerV2 = process.env.NODE_ENV === "development" ? lazy(() => import("@/studio/crew/v2/PhotographerV2")) : null;
+const wantsCrewV2 = () => PhotographerV2 !== null && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("crew") === "v2";
 
 // First-person walking (PHASES "Phase 5"): loaded the first time the user walks, with Rapier.
 const WalkMode = lazy(() => import("@/studio/walk/WalkMode"));
@@ -251,6 +255,8 @@ function Stage({
   tracing: boolean;
 }) {
   const camMode = doc.camera.mode === "camera";
+  // the v2 spike's development switch, read once
+  const [crewV2] = useState(wantsCrewV2);
   const getState = useThree((s) => s.get);
   useEffect(() => {
     masksRef.current = {
@@ -405,7 +411,13 @@ function Stage({
       {/* the camera's own picture of the set, for the screens on the tether desk: drawn once after each settled change, in Studio view */}
       <PreviewRender doc={doc} pose={pose} active={!camMode && !tracing} />
       {/* the photographer: out of shot in Camera view, and you are them when walking */}
-      <PhotographerModel crew={crew} visible={!camMode && !walk} />
+      {crewV2 && PhotographerV2 ? (
+        <Suspense fallback={null}>
+          <PhotographerV2 crew={crew} visible={!camMode && !walk} />
+        </Suspense>
+      ) : (
+        <PhotographerModel crew={crew} visible={!camMode && !walk} />
+      )}
       {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}
       <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={shadowBake.frames} />
 

@@ -1,0 +1,43 @@
+Photographer v2 spike - assets used (brief step 9)
+
+Assets (pack · asset)
+MakeHuman system assets · male1591 (body proxy, 1,570 faces; the lowest male proxy with a clean face)
+Skins 02 · mindfront_skin_male_african_middleage
+MakeHuman system assets · low-poly (eyes), material: brown
+MakeHuman system assets · eyebrow001 (192 triangles; replaces Eyebrows 01 · mindfront_eyebrows_01, see notes)
+MakeHuman system assets · eyelashes01 (368 triangles; replaces Eyelashes 01 · mindfront_eyelashes_01, see notes)
+Shirts 01 · namuhekam_male_polo_shirt (only one colour ships: off-white; no dark grey or navy to choose)
+Pants 01 · toigo_wool_pants
+Shoes 01 · toigo_ankle_boots_male
+Hair 01 · culturalibre_hair_02 (short, black; cortu_short_messy_hair was tried first but is blonde and falls over the face)
+Faceunits 01 · ARKit-style faceunits (52 face shapes)
+MPFB built-in · rig "game_engine" (GameEngine standard rig, no IK helpers)
+
+Proxy: male1591
+
+Versions
+Blender 5.3.0 (Microsoft Store build)
+MPFB 2.0.18 (extensions.blender.org, add-on-mpfb-v2.0.18.zip, SHA-256 c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad)
+
+Packs downloaded 2026-12-01 from https://files.makehumancommunity.org/ (linked from https://static.makehumancommunity.org/assets/assetpacks.html)
+makehuman_system_assets_cc0.zip  SHA-256 b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
+skins02_cc0.zip                  SHA-256 1613f1ef3afca53094511d26620ed7cf1d2dedc29ed3d384d60bdebe250698ae
+eyebrows01_cc0.zip               SHA-256 5425891dce613bef85c7117f7843cd49d57d1fb28127e76d77d2a2eaccb4fe78  (installed; nothing from it is in the export)
+eyelashes01_cc0.zip              SHA-256 b7b5eb97cfb930d93e8c067885801443bcab2dcbbe6c2c2cfff7ad87992077e8  (installed; nothing from it is in the export)
+shirts01_cc0.zip                 SHA-256 a5a723b0e84a109bb190fcfeac7f1de4138d875da3e30fe5b3340eac9f38bcd3
+pants01_cc0.zip                  SHA-256 e4e0ec60db34f279be291a83cfd7b342a7c5cf09bb7676682a5f39f4f6ac4ad9
+shoes01_cc0.zip                  SHA-256 ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada
+hair01_cc0.zip                   SHA-256 49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9
+faceunits01.zip                  SHA-256 d113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146
+
+Licence / readme files inside the pack zips
+None of the zips contains a LICENSE or README file. Each pack has a packs/<pack>.json listing every asset with a "license" field.
+Every asset used above is "CC0" there. The only non-CC0 entry in any of these packs is Shoes 01 · culturalibre_heroine_boots_4 (CC-BY), which was not used.
+
+Notes for the studio
+- Face: three variations were made with small face-slider changes (face-a/b/c.png). The export uses b (firmer jaw, straighter and slimmer nose). Body: male, about 30, muscle 0.62, weight 0.44, height tuned to 1.77 m body (report says 1.791 m including hair).
+- Step 6 workaround: MPFB 2.0.18's Create export copy fails with "Modifier cannot be applied to a mesh with shape keys" when Mask modifiers = Bake, ARKit faceunits are on and a body proxy is used (ExportService.bake_modifiers_remove_helpers applies the proxy's MASK modifiers with a plain modifier_apply after the face shapes were interpolated onto the proxy). Done instead: Create export copy with every brief setting except Mask modifiers = Keep, then the proxy's MASK modifiers were baked with MPFB's own shape-key-preserving routine (ExportService._apply_modifiers_keep_shapekeys), then the leftover SUBSURF modifiers on clothes, eyes, brows, lashes and hair were removed.
+- Collection: MPFB 2.0.18 names it "export copy" (its objects end in "_export_copy"); the report script's COLLECTION was set to "export copy". Nothing else in the script was changed.
+- Brows and lashes swapped for the triangle budget (owner's decision): with the brief's Mindfront eyebrows 01 (14,202 triangles) and eyelashes 01 (16,632) the character was 48,278 triangles, over the proposed 35,000. They were replaced with the MakeHuman system eyebrow001 and eyelashes01 (CC0, same system pack as the proxy and eyes). Now 18,004 triangles. Face-a/b/c.png were re-rendered with the new brows.
+- Still over the proposed budget: ~8 draw calls (5) - one material per mesh (body, eyes, brows, lashes, hair, shirt, trousers, shoes). Not changed here; merging materials would need a texture atlas.
+- Install note: in the Store build of Blender, MPFB's data path exceeded Windows' 260-character limit, so MPFB was installed from the same zip into a short user extension folder (C:\Users\<user>\BlenderExtensions). No effect on the assets.
