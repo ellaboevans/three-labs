@@ -49,3 +49,7 @@ next-env.d.ts
 # Gallery (PRD-006): the pictures as obtained, recorded with SHA-256 in ASSETS.md. Kept on the machine that makes
 # public/studio/gallery/ (scripts/gallery-images.mjs), not committed: about 40 MB (the owner's decision, 2026-12-01)
 /gallery-originals/
+
+# Photographer v2 spike (ADR-005): files sent back from the owner's Blender machine, checked and recorded in
+# ASSETS.md before anything is used (docs/studio/briefs/photographer-v2-blender.md)
+/crew-incoming/

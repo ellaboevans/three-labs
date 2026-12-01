@@ -498,6 +498,44 @@ Both parts, always:
 
 **Open for the owner.** ~~(1) Accept *Five Men* as the fourth frame~~ **Answered by the owner, 2026-12-01:** *Five Men* stays as the fourth frame, and every line of the portrait's card is correct. (2) The plaque wording: not answered separately; accepted as built with the rest. ~~(3) Whether `gallery-originals/` should be committed~~ **Answered 2026-12-01: not committed** (ignored in `.gitignore`, for its size; the test of the originals skips where they are absent).
 
+## Phase 12 — Photographer v2 (a human-looking photographer; spike first)
+
+**Goal.** Replace the photographer's blocky procedural body with a person: a face that blinks and looks, hands, clothes, hair, and movement that reads as human. The owner's target is **"a good game character"**, not GTA V close-ups. **Not a phase of the original plan:** asked for by the owner on 2026-12-01. Decisions in ADR-005 "Photographer v2" (Proposed); product side in PRD-004 "Photographer v2"; RULES 3 and 28f record the owner's go-ahead for the spike.
+
+**Owner's decisions (2026-12-01).** (1) The target above. (2) The spike is approved. **Blender is not installed on this machine:** the owner builds the body on another machine, possibly through an MCP server, from the brief `briefs/photographer-v2-blender.md`, and sends the files back. (3) PRD-004 and ADR-005 are written first (done).
+
+### Step 1: the body (the owner's machine)
+
+Follow `briefs/photographer-v2-blender.md`:
+
+- MPFB2 with CC0 packs only; GameEngine material and rig; a low-poly proxy; the `mindfront_skin_male_african_middleage` skin; plain CC0 clothes and short hair; ARKit face shapes through Export copy.
+- Run `scripts/blender/photographer-v2-report.py`, which exports `photographer-v2.glb` and writes `photographer-v2-report.json`.
+- Send back the `.glb`, the report, four screenshots and `assets-used.txt`, into `crew-incoming/` (git-ignored).
+
+### Step 2: the spike (this machine). Definition of Done
+
+- [ ] **Recorded before use.** Every file from step 1, and the Quaternius UAL 1 download (its licence file read), is in `ASSETS.md` with source, author, licence as read, date and SHA-256 (RULES 28f, 39).
+- [ ] **Checked.** Triangles, bones, face shapes and textures against the proposed budget (ADR-005 §8); textured, not grey; metres, facing +Z, about 1.77 m.
+- [ ] **Moves.** The UAL idle and walk are retargeted onto his skeleton by a build-time script, never at run time. If that fails, a second Blender brief.
+- [ ] **In the studio behind a development switch only.**
+  - The feet still come from the v1 planner and leg IK: 0 mm slip on planted feet, measured as in Phase 7.
+  - Hidden wherever v1 is hidden.
+  - The normal path is unchanged.
+- [ ] **Measured on the real GPU (M3, Medium):**
+  - draw calls, triangles and GPU memory (ledger) in Walk, Set and Sankofa;
+  - the photographer's CPU per frame (p50, p95, p99);
+  - download size;
+  - frames per second while he idles in view, off screen and with reduce motion.
+- [ ] **Looked at:** both moods, at 1, 5 and 12 m, beside v1; walking, turning and at rest. Screenshots and a short video in `perf/photographer-v2-spike-…/`.
+- [ ] **Report:** a go or no-go with the pictures and numbers, and what V2 (the face, breathing, light probe and contact shadow) and V3 (motions captured from the owner) would take.
+- [ ] **Gates G1–G8.**
+
+**Not in the spike:** the face's life (blinks, eyes), the light probe and contact shadow, the camera-to-eye and grip motions, replacing v1, any change to RULES 23 for the idle. Those are PRD-004 stages V2 to V4, each after the owner's acceptance.
+
+**Answered:** his appearance (the owner, 2026-12-01: "He should look good"; PRD-004 open question 1), judged at the spike.
+
+**Open for the owner:** the phone capture tool for V3; whether to commission later.
+
 ## Order and dependencies
 
 ```

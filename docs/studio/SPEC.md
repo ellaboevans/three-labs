@@ -281,6 +281,8 @@ Respect rules: RULES.md §1.5a.
 
 ## 9c. The photographer [built, Phase 7; PRD-004, ADR-005 "Phase 7 as built"]
 
+*A human-looking v2 is proposed (2026-12-01; ADR-005 "Photographer v2", PRD-004 "Photographer v2"); its spike is approved and not yet started. This section describes v1, as built.*
+
 - **Body.** 22 bones (root, hips, spine, chest, neck, head, and per side shoulder, upper arm, forearm, hand, thigh, shin, foot, toe), 2,226 triangles, 1.77 m tall. One `SkinnedMesh`, no texture: vertex colours on the `CLOTH` surface (`materials.ts`). Marked to cast a shadow from the key light. A soft contact shadow under the hips (one more draw call). Not baked, not under `StaticBatch`.
 - **At rest.** 1.05 m behind the shooting camera (away from the subject), facing the subject; if that spot is not free, the nearest free point. A function of the scene document (`homeOf`).
 - **Visible** in Studio view, including its named views. Hidden in Camera view and while walking in first person.

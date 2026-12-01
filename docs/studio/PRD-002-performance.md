@@ -403,6 +403,10 @@ Evidence: `perf/phase7-2026-11-29-apple-m3/`.
   - The tier-switch check drew 5–14 stray frames after a Medium or High switch in Camera view (Phase 6: 0 at lower load). They are not the photographer's, and I didn't run the previous commit under the same load.
 - **Frame times: not measured meaningfully.** Load averages ran from 33 to 132 during the runs (other work on the machine). This is a placeholder (RULES 33).
 
+### Proposed, 2026-12-01: the photographer v2 budget (unmeasured)
+
+ADR-005 "Photographer v2" proposes, in place of PRD-004 R7: ≤ 35,000 triangles, ≤ 90 bones, ≤ 5 draw calls (twice that in the shadow pass), ≤ 30 MB GPU memory, ≤ 1 ms CPU per frame at p95 on Medium. And, while only his idle plays, at most about 12 frames a second, only on screen and within about 12 m. **None of it is measured**: the figures come from published avatar budgets and arithmetic. The spike (PHASES "Phase 12") measures them on the M3 before anything ships. Headroom in the widest view today: 178 of 200 draw calls, of which the v1 photographer is 2.
+
 ## What costs what in this scene
 
 Written before anything was measured. The "Cost" column is how each feature costs in principle; the measured sizes on one machine are in "Where the time goes" above.

@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started.
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike is approved (ADR-005 "Photographer v2", PHASES "Phase 12").**
 
 ## Problem
 
@@ -68,13 +68,13 @@ Each prop declares points in its glTF: `grip`, `handle`, `mount`, `stand_here`. 
 - R4. One character visible at a time at full detail; distance LOD.
 - R5. Commands are asynchronous and interruptible; the scene document is the source of truth and the character is a visualiser of changes (ADR-004). Skipping the animation applies the change immediately.
 - R6. Reduced motion option: character teleports, no walking.
-- R7. Budget: ≤ 15k triangles, ≤ 60 bones, one 1k texture set, ≤ 1 ms CPU per frame on the Medium tier.
+- R7. Budget: ≤ 15k triangles, ≤ 60 bones, one 1k texture set, ≤ 1 ms CPU per frame on the Medium tier. **Proposed in its place for v2 (2026-12-01; R13 below): ≤ 35k triangles, ≤ 90 bones, ≤ 5 draw calls, ≤ 30 MB GPU memory, ≤ 1 ms CPU at p95.** The spike measures it before it replaces this line.
 
 ## Asset questions
 
-- Character source: commissioned, CC0 or marketplace. Licence must permit web distribution. **To verify before choosing** (we did not confirm licence terms for any specific library).
-- Animation source: a stock library retargeted to our rig, or authored in Blender.
-- Appearance: neutral, no real person's likeness, diverse options later.
+- Character source: commissioned, CC0 or marketplace. Licence must permit web distribution. **To verify before choosing** (we did not confirm licence terms for any specific library). *Answered 2026-12-01 (v2): MPFB2 / MakeHuman, CC0, read at the source; Rocketbox (MIT) as the fallback; commissioning as the top route. Most libraries forbid a downloadable file and are ruled out (ADR-005 "Photographer v2").*
+- Animation source: a stock library retargeted to our rig, or authored in Blender. *Answered 2026-12-01 (v2): Quaternius UAL 1 and 2 (CC0) for the base; the photographer's own motions captured from the owner; retargeted before shipping.*
+- Appearance: neutral, no real person's likeness, diverse options later. *Still open for v2: the owner has not said how he should look.*
 
 ## Non-goals
 
@@ -95,3 +95,81 @@ Each prop declares points in its glTF: `grip`, `handle`, `mount`, `stand_here`. 
 - **Retargeting and IK are the hard parts.** Our searches found tutorials on clips, mixers and crossfades but little on IK or retargeting between rigs. Mitigation: start with pre-authored clips and a simple two-bone solver; choose a rig whose animations come ready-made.
 - **Uncanny valley.** Mitigation: stylised but proportionate; never close-up faces.
 - **Scope.** Mitigation: ship Stage A, then decide.
+
+## Photographer v2: looks and moves like a person (2026-12-01; Proposed, spike approved)
+
+### Problem
+
+The Phase 7 photographer does his job (walks, plans a path, grips a stand, never slides a foot), but he does not look like a person. He has no face, his body is boxes and cylinders, and his upper body is posed by a few procedural layers. The owner: he reads as "some kind of component that has been put together", where he should look like a person "in everything that it does".
+
+### The target (the owner, 2026-12-01)
+
+**A good game character**: a believable, stylised-realistic man, seen from about 1 to 15 m, with a face, hands, clothes and hair, who moves like a person. The reference is the way GTA characters are built (a real body, a real face, motion from real movement), **at the quality a browser can carry**. That means a good game character of the PS3-to-early-PS4 era, **not GTA V's close-ups**. Not a cartoon, and not toon-shaded: he must answer the studio's lights as the products do.
+
+### What "like a person" means here
+
+- **At rest:** he breathes, shifts his weight now and then, blinks, and his eyes move before his head does. He stands still when nothing is happening near the camera, and stops entirely when he is off screen.
+- **Moving:** he starts and stops walking with weight, turns the way people turn (feet first for a large turn), and slows into a stand. Planted feet never slide (kept from v1).
+- **Working:**
+  - takes a light stand by its column and carries it (v1's job, now with a human body);
+  - raises the camera to his eye, holds, presses the shutter and lowers it;
+  - looks at the tether screen;
+  - small reactions: a nod, a shrug.
+- **Face:** alive but quiet. Blinks, eye movement, a little brow and mouth. He does not talk.
+
+### Requirements (v2)
+
+- **R8. Looks.**
+  - A human body with a face, eyes that blink and look, hands with fingers, clothes with folds, and hair.
+  - Stylised-realistic: proportions slightly simplified, never cartoon or toon. No real person's likeness.
+  - Seen from 1 m he must not look uncanny, and **he must look good** (the owner, 2026-12-01): fit, well-groomed, neatly dressed. Judged by the owner.
+- **R9. Moves.**
+  - Motion from real or carefully hand-made human movement, layered over the v1 system: the footstep planner still places the feet, arm IK still finds the grip, and look-at still aims the head.
+  - The behaviours above, in stages (below). Deterministic, as now (RULES 29).
+- **R10. The face** uses about 10 shapes (blinks, brows, smile, jaw, lip press, squint) and eye bones, on a seeded schedule. No speech.
+- **R11. Sources.**
+  - Every model, texture and clip comes from a source whose licence allows a public `.glb` (CC0 or MIT preferred, read at the source).
+  - Each is recorded in `ASSETS.md` before use (RULES 28f, 39). No Mixamo, MetaHuman or other "embedded only" assets.
+  - Motion captured from the owner is the owner's.
+- **R12. Idle cost.**
+  - While only the idle plays, he asks for at most about 12 frames a second, and only when on screen and within about 12 m. Otherwise nothing renders (RULES 23).
+  - "Reduce motion" turns idle motion off.
+- **R13. Budget (proposed, replaces R7):**
+  - ≤ 35,000 triangles, ≤ 90 bones, ≤ 5 draw calls (plus his shadow), ≤ 30 MB GPU memory, ≤ 1 ms CPU per frame at p95 on Medium.
+  - Download measured and reported.
+- **R14. Light.** He picks up the room's baked light where he stands (a light probe from the bake) and has a contact shadow, so he does not look pasted on. Exposure matched to the room.
+- **R15. Unchanged from v1:**
+  - hidden in Camera view, in first person, in the Render and from the analyser;
+  - not in the scene document;
+  - Skip still yields the same document;
+  - the directed action still applies one command.
+
+### Stages (each is judged before the next)
+
+| Stage | What | Who | Ships? |
+| --- | --- | --- | --- |
+| **V1. Spike** | An MPFB character (CC0) with the base idle and walk from Quaternius UAL (CC0), in the studio behind a development switch; measured and judged | Body: the owner, in Blender on their machine (`briefs/photographer-v2-blender.md`). Clips, code and measurement: here | No: a go/no-go |
+| **V2. Alive** | The face (blink, eyes, brows), breathing and weight shifts, the light probe and contact shadow, the idle policy | Here | After acceptance |
+| **V3. His own motions** | Camera to eye and shutter; grip and carry a stand; look at the screen; turns. Captured from the owner on a phone, finished by hand | The owner acts; here cleans up and retargets | After acceptance |
+| **V4. Replace v1** | v2 becomes the photographer; v1's procedural body is retired | Here | After acceptance |
+
+If the spike says no, the fallbacks are Rocketbox (MIT, dated look) or a commissioned character, both within the same plan.
+
+### Non-goals (v2)
+
+Unchanged: no cloth or hair simulation, no speech or dialogue, no free-form customisation, no crowd. Also: no close-up cinematic quality, no subsurface-scattered skin, no toon shading.
+
+### Success measures (v2)
+
+- **The owner's judgement**, in both moods at 1, 5 and 12 m, beside v1: he reads as a person, not a mannequin.
+- **No foot sliding:** 0 mm on planted feet, as v1.
+- **Budget:** R13 measured on the real GPU.
+- **Idle:** about 12 frames a second at most while he idles in view; 0 off screen; 0 with reduce motion.
+- **Licences:** every asset in `ASSETS.md` with its licence as read, before use.
+
+### Open questions for the owner
+
+1. ~~**His appearance.**~~ **Answered by the owner, 2026-12-01: "He should look good."** So the default stands, and looking good is part of what the spike is judged on: an adult man of about 1.77 m, fit and well-proportioned, with good posture and a pleasant, ordinary face (nobody in particular). Dark skin (the CC0 `mindfront_skin_male_african_middleage`), short neat hair, and a dark polo shirt or T-shirt with plain dark trousers. The brief asks for up to three variations of the face, and the owner picks.
+2. **Capture for V3:** which phone capture tool. Most need a paid month for commercial rights.
+3. **Commission later** if the spike's body or clothes are the weak point?
+

@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
+Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner; see "Photographer v2" at the end.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
 
 ## Context
 
@@ -104,3 +104,131 @@ Built in `src/studio/crew/` (`rig.ts`, `nav.ts`, `fsm.ts`, `body.ts`, `director.
 - Interaction points declared in glTF (`grip`, `stand_here`): the stand's grip and standing place are computed from the same numbers `softbox.tsx` draws it from.
 - Distance LOD (R4): there is one character.
 - Re-planning the carry itself around obstacles: the light is carried in a straight line, as a drag would move it.
+
+## Photographer v2: a human-looking character (2026-12-01; Proposed, spike approved)
+
+### Context
+
+The owner finds the Phase 7 photographer unconvincing: no face, blocky parts, "some kind of component that has been put together". The request is a photographer who looks and moves like a person in everything he does, in the spirit of how GTA characters are built. A research pass on 2026-12-01 covered where such a character and its motion can come from, under what licences, and what the browser can carry (sources at the end of this section).
+
+**The owner's decisions (2026-12-01):**
+
+1. **Target:** "a good game character" is acceptable. That means a believable stylised-realistic human seen from 1 to 15 m, roughly the quality of a good game character of the PS3-to-early-PS4 era. It is **not** GTA V close-up quality: no browser demo at that level was found, and its skin, hair and cloth techniques are out of reach here.
+2. **A spike first**, approved. **Blender is not installed on this machine.** The owner runs Blender on another machine, possibly through an MCP server that lets an assistant drive it, and shares the results. The steps are written for that in `briefs/photographer-v2-blender.md`.
+3. **Write it into PRD-004 and this ADR now**, before the spike.
+
+### What the research found
+
+**The one hard constraint is licensing.** The studio is a static site, so the character's `.glb` is a public file anyone can download. Most character and motion libraries allow use "in a game" but forbid making the file itself available.
+
+| For | Ruled out (licence) | Usable |
+| --- | --- | --- |
+| The body | Mixamo characters; MetaHuman (Epic's terms read as forbidding distribution "in source format"; not resolved); Daz (content must be "not available to end users in their native formats"); Renderpeople; Fab; Reallusion (likely); Ready Player Me (reported shut down 2026-01-31, and non-commercial) | **MPFB2 / MakeHuman: CC0** (read: "All core assets are shared under Creative Commons, CC0 … you are free to do as you see fit"). **Microsoft Rocketbox: MIT** (read). Commissioning, with full rights assigned in writing |
+| The motion | Mixamo animations (Adobe's own forum lists "any type of free distribution of character or animation raw files" as not allowed); Rokoko's library; ActorCore; Mocap Online; LAFAN1, AMASS, Bandai Namco (non-commercial) | **Quaternius Universal Animation Library 1 and 2: CC0** (read on the pack pages, 120+ and 130+ clips, hand-animated, glTF). CMU mocap (free, rough; may be used in a product, not resold). Motion captured from the owner on a phone |
+
+- **No ready-made "photographer" motion exists anywhere searched.** Raising a camera to the eye, pressing the shutter and lowering it, and gripping and carrying a light stand, must be captured or animated by hand.
+- **Phone capture** (Rokoko Vision, DeepMotion, Uthana and others) exists. Free tiers are small (seconds a month), commercial rights usually need a paid tier, and none capture fingers. All of this is from the research pass; none was tried.
+- **The browser is not the limit.** In three.js r187 as installed (files read):
+  - skinning uses a bone texture with no fixed bone cap (`src/objects/Skeleton.js`);
+  - morph targets are packed in one texture with no 8-target limit (`src/renderers/webgl/WebGLMorphtargets.js`);
+  - `AnimationMixer` has crossfades and additive blending (`src/animation/AnimationUtils.js`, `makeClipAdditive`);
+  - `SkeletonUtils.retargetClip` exists (`examples/jsm/utils/SkeletonUtils.js`);
+  - light-probe grids exist (`examples/jsm/lighting/LightProbeGrid.js`, `LightProbeGridWebGL.js`);
+  - `GLTFLoader` reads KTX2 textures and meshopt compression (`examples/jsm/loaders/GLTFLoader.js`), and the Basis transcoder ships in the package (`examples/jsm/libs/basis/`, 527 kB of WebAssembly).
+- **What the browser does not have:**
+  - real skin subsurface scattering on WebGL2 (the node-material version is experimental, direct lights only);
+  - shadows from `RectAreaLight` (`src/lights/RectAreaLight.js`: "There is no shadow support"), the softboxes' light type;
+  - per-bone animation masks and root motion (done by filtering tracks and by the existing planner).
+- **Toon shading was considered and rejected.** A toon material ignores the environment and the softboxes, so the character would stop answering the lights the user moves. In a lighting studio that is a functional loss. Half-toon looks are also the least appealing (McDonnell et al., 2012).
+
+### Decision (Proposed; the spike decides)
+
+1. **The body: MPFB2 (CC0), built once in Blender on the owner's machine.**
+   - Use only packs whose page says CC0 (checked on 2026-12-01): MakeHuman system assets (body, eyes, low-poly proxies), Skins 02 (`mindfront_skin_male_african_middleage`), Shirts 01, Pants 01, Shoes 01, Hair 01, Eyebrows 01, Eyelashes 01, Faceunits 01. Never a CC-BY pack without the owner's say and a credit line.
+   - MPFB's **GameEngine** rig and **GameEngine** skin type (both documented by MPFB as the choice for export), and its **Export copy** step (bakes modelling shapes, applies masks, deletes helper geometry, adds the 54 ARKit face shapes).
+   - **Fallback:** Rocketbox (MIT), already rigged and light but dated in look. **Top route:** commission, with MPFB as the placeholder.
+2. **No real person's likeness** (PRD-004). An adult man of about 1.77 m, the current photographer's height. **Appearance (the owner, 2026-12-01): "He should look good"**: fit and well-proportioned, well-groomed, neatly dressed, a pleasant ordinary face; dark skin, short hair (PRD-004 open question 1).
+3. **Motion:**
+   - Quaternius UAL 1 and 2 (CC0) for the base: idle, walk, crouch, pick-up, push, sit, nod.
+   - The signature motions are captured from the owner later and finished by hand: camera to eye, grip and carry a stand, look at the tether screen, idle weight shifts, turns.
+   - No Mixamo, MetaHuman, Rokoko-library or other "embedded only" motion.
+4. **Retargeting happens before shipping, never in the browser at run time.**
+   - The spike tries a build-time Node script on this machine with three.js's own `SkeletonUtils.retargetClip`. It writes one clips-only `.glb` for the character's skeleton.
+   - If that is not good enough, a second Blender brief does it on the owner's machine (constraints, then bake).
+5. **Runtime: the existing system keeps authority, and clips add the human part.**
+   - In-place clips play through `AnimationMixer` and drive the pelvis, spine, arms and head.
+   - The footstep planner and two-bone leg IK still place the feet (keeping 0 mm slip on planted feet), with the clip's step phase tied to the planner.
+   - Arm IK blends in by weight over reach clips, so the hand lands on the real grip. Head look-at stays. Breathing is an additive layer.
+   - The fixed 1/120 s step and determinism stay (RULES 29).
+   - No motion matching (no maintained JavaScript implementation; far too much for one character in one room). No CCD IK (`CCDIKSolver` has no pole vector; the analytic two-bone solver stays).
+6. **Face: alive, not talking.**
+   - A separate head mesh carries about 10 of the ARKit shapes: blink left and right, brow up and down, smile, jaw, lip press, squint. Eye and jaw bones as well.
+   - A seeded (`mulberry32`) scheduler for blinks and eye movements.
+   - No speech, visemes or teeth work: the mouth stays closed.
+7. **Materials without new GLSL** (RULES 26): `MeshPhysicalMaterial` with sheen on cloth and clearcoat on the eyes, lowered skin specular, no transmission or subsurface scattering, opaque hair (no sorting).
+8. **Budget, proposed in place of PRD-004 R7:**
+   - **≤ 35,000 triangles, ≤ 90 bones** (with fingers, eyes and jaw), **≤ 5 draw calls** (twice that with its shadow), **≤ 30 MB of GPU memory**, **≤ 1 ms CPU per frame at p95**.
+   - The old budget (15k triangles, 60 bones, one 1k texture set) is the size of a mobile avatar, too small for a believable face and hands at 1 m.
+   - Headroom in the widest view: 178 of 200 draw calls today, less the current photographer's 2.
+   - **Textures:** with no KTX2 encoder in the project (ADR-003), a 2k albedo + normal + ORM set is about 64 MB uncompressed, over the 30 MB limit. So the spike uses 1k maps (about 16 MB for a set) and measures. Adopting KTX2 (about 4× smaller on the GPU) needs an encoder (KTX-Software), a separate go-ahead.
+9. **Idle: a person who breathes and blinks, without breaking "nothing renders at rest"** (RULES 23).
+   - While only the idle plays, frames are asked for at a throttled rate (about 12 a second) and only while the character is on screen and within about 12 m. Otherwise he holds still and nothing renders.
+   - "Reduce motion" means no idle motion at all.
+   - If adopted this is a change to RULES 23 and gets its own note there.
+10. **Lighting: he must not look pasted on.** The room's light is baked, and the character is not.
+    - Fill from a spherical-harmonics light probe sampled from the baked room at his position (r187's `LightProbeGrid`, or one `LightProbe` interpolated on the CPU).
+    - A cheap contact shadow under the feet (not a second depth pass).
+    - Exposure matched to the room.
+    - Decided by the spike; it touches RULES 25b ("no live room lights"), since a light probe is not a light but changes how the character is lit.
+11. **Pipeline:** Blender exports `.glb` with WebP textures. Then `gltf-transform` (MIT): dedup, prune, resample, meshopt. Reduce triangles in Blender, never in `gltf-transform`, which can break shape keys (its issue #822 is open). Every file is recorded in `ASSETS.md` (source, author, licence as read, date, SHA-256) before it is used (RULES 28f, 39). The `.blend` stays on the owner's machine.
+12. **Hidden where he is hidden today:** Camera view, first-person walking, the Render, the analyser. Not in the scene document.
+
+### Against the earlier decisions
+
+- If adopted, this **reverts Phase 7's first two deviations**: a skinned glTF character again (§1), and recorded clips through `AnimationMixer` (§2–3). It **keeps the third**: planted feet with leg IK, now laid over clips.
+- It **revises §1's budget** and PRD-004 R7, and fills in the open questions "which rig and which animation set, under what licence" (MPFB GameEngine rig; Quaternius UAL plus capture; CC0).
+- **RULES 3** (procedural first) and **RULES 28f** (a character or animation from outside the repository needs its source and licence recorded and the owner's go-ahead) are met for the spike by the owner's go-ahead of 2026-12-01, and both rules now say so. The README's "no Blender work" decision is changed: Blender work happens on the owner's machine.
+
+### The spike (approved 2026-12-01; definition of done in PHASES "Phase 12")
+
+- **On the owner's machine, in Blender with MPFB:** build the character and export it with a measurement report and four screenshots. Step by step: `briefs/photographer-v2-blender.md`, with its measurement script `scripts/blender/photographer-v2-report.py`.
+- **On this machine:**
+  - Download UAL 1 (CC0), read the licence file in the download, and record it in `ASSETS.md` before use.
+  - Retarget the idle and walk onto the character at build time.
+  - Show him behind a development switch only, replacing the procedural body with the feet still from the planner.
+  - Measure on the real GPU (draw calls, triangles, GPU memory, CPU per frame, download size, idle frame rate) and look at him in both moods at 1, 5 and 12 m, beside the current one.
+  - Report a go or no-go.
+- **Nothing reaches the studio's normal path** until the owner accepts.
+
+### Risks
+
+1. **An uncanny face.** Keep proportions slightly stylised and expressions small; judge at 1 m first.
+2. **"MakeHuman look"** in clothes and hair (the CC0 packs are the plainer ones). Accept for the spike; commission later if it is the weak point.
+3. **Motion still reads as stiff.** The CC0 clips are hand-animated, and single-camera phone capture is rough and has no fingers. This is the least certain part.
+4. **Clips fighting planted feet** (knee pops, pelvis drift). The planner keeps authority; the clip's pelvis offset is clamped.
+5. **Cost and battery** from an idle that breathes. Throttled, stopped off-screen and far away, measured.
+6. **Licence drift.** Quaternius published a stricter general licence on 2026-08-28 ("You may not … redistribute the Assets … as a standalone asset"), while the UAL pages still say CC0. Keep the licence file from the download and record the page's wording and date in `ASSETS.md`.
+
+### Not verified
+
+- **Not tried:** no character or clip was downloaded or looked at.
+- **Not measured:** every cost above is from reading three.js's code and arithmetic.
+- **Not opened** (blocked): Adobe's live Mixamo FAQ, Epic's EULA and content licence, and several capture tools' terms.
+- **MPFB's real output is unknown:** its triangle and bone counts on export, and whether the 54 face shapes survive its "Export copy" with the low-poly proxy.
+- **Price guides for commissioning** ($1,500–8,000) come from marketing blogs, not rate cards.
+
+### Sources (read on 2026-12-01; secondary sources marked)
+
+- **MakeHuman and MPFB:**
+  - [Licence](https://static.makehumancommunity.org/about/license.html); [can I sell models](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html)
+  - [asset packs and their licences](https://static.makehumancommunity.org/assets/assetpacks.html); [Skins 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html); [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html); [Shirts 01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html); [Faceunits 01](https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html)
+  - [getting started](https://static.makehumancommunity.org/mpfb/docs/getting_started.html) (Blender 4.2 or later; installed from the extensions platform); [rigs](https://static.makehumancommunity.org/mpfb/docs/characters/rig.html); [skin types](https://static.makehumancommunity.org/mpfb/docs/characters/skin.html); [proxies](https://static.makehumancommunity.org/mpfb/docs/assets/concept_proxymeshes.html); [Export copy](https://static.makehumancommunity.org/mpfb/docs/exporting/export_copy.html)
+- **Microsoft Rocketbox:** [LICENSE](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md), [README](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/README.md)
+- **Quaternius:** [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), [UAL 2](https://quaternius.com/packs/universalanimationlibrary2.html), [Quaternius Asset License](https://quaternius.com/license.html)
+- **Mixamo:** [Adobe community FAQ thread](https://community.adobe.com/t5/mixamo-discussions/mixamo-faq-licensing-royalties-ownership-eula-and-tos/td-p/13234775) (a forum post by Adobe staff; the official FAQ was not reachable)
+- **Others, from the research pass (not re-read):**
+  - [MetaHuman licence page](https://www.metahuman.com/en-US/license); [Daz EULA](https://www.daz3d.com/eula); [Renderpeople terms](https://renderpeople.com/general-terms-and-conditions/); [Reallusion content EULA](https://www.reallusion.com/license/content.html)
+  - [CMU mocap](https://mocap.cs.cmu.edu/); [Rokoko terms](https://www.rokoko.com/terms-of-use); [DeepMotion FAQ](https://www.deepmotion.com/faq)
+  - [VRChat avatar budgets](https://creators.vrchat.com/avatars/avatar-performance-ranking-system/); [Rocketbox paper](https://www.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2020.561558/full); [McDonnell et al. 2012](https://www.scss.tcd.ie/rachel.mcdonnell/papers/Siggraph2012a.pdf); [glTF-Transform issue #822](https://github.com/donmccurdy/glTF-Transform/issues/822)
+  - Ready Player Me's closure is from press reports ([Variety](https://variety.com/2025/digital/news/netflix-acquires-ready-player-me-games-avatar-creation-1236612915/)), secondary.
+
