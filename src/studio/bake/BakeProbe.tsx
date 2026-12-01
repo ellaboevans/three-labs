@@ -16,7 +16,8 @@
  * A mood's lightmap is then a mix of the four (weights and colours in `mood.ts`), so the balance
  * can be changed without baking again.
  *
- * Baked: every surface with a `uv1` (floor, walls, cyc, flag cloths). Shadow casters: everything
+ * Baked: every surface with a `uv1` (floor, walls, cyc, flag cloths), except the gallery's frames, which
+ * borrow the front wall's light and are in neither list (ADR-013). Shadow casters: everything
  * static (the room and dressing batches, the cyc). Nothing that moves or can be switched off is
  * in the bake (RULES 25). Seeded (`mulberry32`), so the same room bakes the same way (RULES 29).
  */
@@ -125,6 +126,8 @@ function collectTargets(scene: Object3D) {
     const g = m.geometry;
     const uv1 = g.getAttribute("uv1"), pos = g.getAttribute("position"), nor = g.getAttribute("normal");
     if (!uv1 || !pos || !nor) return;
+    // the gallery's frames read the wall's light under them (gallery/Gallery.tsx): they are not surfaces of the lightmap
+    if (!Array.isArray(m.material) && m.material.userData.borrowsLight) return;
     nm.getNormalMatrix(m.matrixWorld);
     const count = g.index ? g.index.count : pos.count;
     const at = (i: number) => (g.index ? g.index.getX(i) : i);

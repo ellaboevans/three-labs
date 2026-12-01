@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-30T22:58:14.727Z",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "res": 2048,
+  "samples": 1024,
+  "format": "webp",
+  "quality": 1,
+  "components": {
+    "res": 2048,
+    "samples": 1024,
+    "ms": {
+      "work": 5041,
+      "windows": 4441.4,
+      "dome": 2997.3,
+      "picture": 2025.7
+    },
+    "totalMs": 14970.8,
+    "casters": 135,
+    "triangles": {
+      "solid": 4006,
+      "wall": 8
+    },
+    "coverage": 0.6751,
+    "charts": {
+      "floor": {
+        "work": 0.4623,
+        "windows": 0.8662,
+        "dome": 0.4184,
+        "picture": 0.0022
+      },
+      "wallLeft": {
+        "work": 1.5562,
+        "windows": 0.0015,
+        "dome": 0.2005,
+        "picture": 0.0002
+      },
+      "wallRight": {
+        "work": 1.4551,
+        "windows": 0.7493,
+        "dome": 0.2139,
+        "picture": 0.0007
+      },
+      "wallBack": {
+        "work": 0.4402,
+        "windows": 0.7165,
+        "dome": 0.1907,
+        "picture": 0.0007
+      },
+      "wallFront": {
+        "work": 1.1411,
+        "windows": 0.9865,
+        "dome": 0.2276,
+        "picture": 0.0002
+      },
+      "sweep": {
+        "work": 0.0938,
+        "windows": 0.7069,
+        "dome": 0.3793,
+        "picture": 0.0004
+      },
+      "capL": {
+        "work": 0.0441,
+        "windows": 0.1504,
+        "dome": 0.2477,
+        "picture": 0.1678
+      },
+      "capR": {
+        "work": 0.0877,
+        "windows": 0.1113,
+        "dome": 0.1974,
+        "picture": 0.1205
+      },
+      "flagGH": {
+        "work": 1.0521,
+        "windows": 2.1329,
+        "dome": 0.2469,
+        "picture": 0.084
+      },
+      "flagUS": {
+        "work": 3.7856,
+        "windows": 0.7587,
+        "dome": 0.2464,
+        "picture": 0.0669
+      }
+    }
+  },
+  "moods": {
+    "noir": {
+      "file": "noir.webp",
+      "bytes": 2592226,
+      "max": 1.80145,
+      "error": {
+        "max": 0,
+        "mean": 0
+      },
+      "highlightsCompressed": 0.03678,
+      "charts": {
+        "floor": [
+          1.1172,
+          1.0469,
+          1.0266
+        ],
+        "wallLeft": [
+          1.766,
+          1.4547,
+          1.1669
+        ],
+        "wallRight": [
+          1.7105,
+          1.4178,
+          1.1503
+        ],
+        "wallBack": [
+          0.7383,
+          0.6549,
+          0.5943
+        ],
+        "wallFront": [
+          1.2503,
+          1.0659,
+          0.9082
+        ],
+        "sweep": [
+          0.6859,
+          0.6952,
+          0.75
+        ],
+        "capL": [
+          0.5983,
+          0.5915,
+          0.6043
+        ],
+        "capR": [
+          0.5161,
+          0.5002,
+          0.5008
+        ],
+        "flagGH": [
+          1.5212,
+          1.2969,
+          1.0971
+        ],
+        "flagUS": [
+          3.4728,
+          2.7945,
+          2.1388
+        ]
+      }
+    },
+    "daylight": {
+      "file": "daylight.webp",
+      "bytes": 2625406,
+      "max": 1.649805,
+      "error": {
+        "max": 0,
+        "mean": 0
+      },
+      "highlightsCompressed": 0.16001,
+      "charts": {
+        "floor": [
+          2.5186,
+          2.5968,
+          2.7403
+        ],
+        "wallLeft": [
+          1.2926,
+          1.2542,
+          1.2291
+        ],
+        "wallRight": [
+          2.2005,
+          2.2297,
+          2.2954
+        ],
+        "wallBack": [
+          1.7018,
+          1.7606,
+          1.8587
+        ],
+        "wallFront": [
+          2.256,
+          2.3138,
+          2.4163
+        ],
+        "sweep": [
+          2.2819,
+          2.3678,
+          2.5179
+        ],
+        "capL": [
+          1.203,
+          1.2235,
+          1.2712
+        ],
+        "capR": [
+          0.9704,
+          0.9853,
+          1.0219
+        ],
+        "flagGH": [
+          3.4779,
+          3.6167,
+          3.8257
+        ],
+        "flagUS": [
+          3.0961,
+          3.0463,
+          3.0183
+        ]
+      }
+    }
+  }
+}

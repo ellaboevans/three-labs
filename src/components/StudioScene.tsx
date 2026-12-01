@@ -53,6 +53,10 @@ import { sniff } from "@/studio/products/picture/files";
 import { fullMask, maskFromAlpha } from "@/studio/products/picture/raster";
 import { Backdrop, CameraModel, Flags, Props } from "@/studio/set";
 import { Ceiling, Room, SetDressing } from "@/studio/room";
+import { Gallery } from "@/studio/gallery/Gallery";
+import { GALLERY, MAKER } from "@/studio/gallery/works";
+import { GalleryCard } from "./GalleryCard";
+import { Presence } from "./ui/presence";
 import {
   focusDistance,
   poseToPos,
@@ -214,7 +218,7 @@ interface CaptureBridge {
 
 function Stage({
   doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying, tracing,
-  onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused,
+  onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused, onGalleryOpen,
 }: {
   doc: StudioDoc;
   /** The session's room: its mood and that mood's lightmap. */
@@ -236,6 +240,8 @@ function Stage({
   onTourStop: () => void;
   onWalkStatus: (s: WalkStatus) => void;
   onWalkPaused: (paused: boolean) => void;
+  /** A framed photograph on the front wall was clicked (PRD-006): open its card. */
+  onGalleryOpen: (id: string) => void;
   /** Filled in here so the review, outside the canvas, can render masks with this canvas's renderer. */
   masksRef: RefObject<CaptureBridge | null>;
   /** The photographer (PRD-004, Phase 7), and whether they are carrying a light right now. */
@@ -385,6 +391,8 @@ function Stage({
       </Environment>
 
       <Room />
+      {/* the framed photographs on the front wall (PRD-006); clickable in Studio view, not while walking */}
+      <Gallery onOpen={!camMode && !walk ? onGalleryOpen : undefined} />
       <Ceiling />
       <SetDressing lights={lights} />
       <Backdrop color={doc.backdrop.color} />
@@ -999,6 +1007,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   );
   const onMove = useCallback((id: LightId, x: number, z: number) => store.setPreview(id, x, z), [store]);
   const onTourStop = useCallback(() => setTour(false), []);
+  // The gallery (PRD-006): which framed photograph's card is open. UI state only, not in the document.
+  const [galleryWork, setGalleryWork] = useState<string | null>(null);
+  const openGalleryWork = useCallback((id: string) => setGalleryWork(id), []);
+  const closeGalleryWork = useCallback(() => setGalleryWork(null), []);
 
   const { focal, aperture } = pose;
   const { ev, aspect, shot } = doc.camera;
@@ -1339,6 +1351,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   return (
     <div
       ref={box}
+      // the studio's own "Reduce motion" switch also stills the dialogs' motion (globals.css)
+      data-reduce-motion={reduceMotion ? "on" : undefined}
       className="relative h-screen w-full overflow-hidden bg-neutral-950 text-white"
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -1382,6 +1396,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onTourStop={onTourStop}
           onWalkStatus={setWalkStatus}
           onWalkPaused={setWalkPaused}
+          onGalleryOpen={openGalleryWork}
           masksRef={maskFn}
           crew={crew}
           carrying={crewStatus.carrying}
@@ -1846,6 +1861,32 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
               Drag to orbit, right-drag to pan, scroll to move in. Rise above the ceiling for a plan view. Or walk the room at eye height:
               W A S D or the arrow keys, the mouse to look, Shift to hurry, Esc to stop.
             </p>
+            {GALLERY.length > 0 && (
+              <div className="space-y-1.5 border-t border-white/10 pt-3">
+                <h3 className="text-[10px] uppercase tracking-[0.18em] text-white/40">On the front wall</h3>
+                <ul className="space-y-1" aria-label="Photographs on the front wall">
+                  {GALLERY.map((w) => (
+                    <li key={w.id}>
+                      <button
+                        type="button"
+                        title={w.alt}
+                        onClick={() => {
+                          act({ type: "setView", view: "gallery" });
+                          openGalleryWork(w.id);
+                        }}
+                        className="w-full rounded-lg border border-white/10 px-2.5 py-1.5 text-left text-[12px] leading-snug text-white/85 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      >
+                        <span className="block text-white">{w.name}</span>
+                        <span className="block text-white/55">
+                          {w.title}, {w.year}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[11px] leading-snug text-white/40">Historical photographs, hung to honour their makers{MAKER ? ", and last in the line the person who built this studio" : ""}. Choose one, or click it on the wall, to read about it.</p>
+              </div>
+            )}
           </section>
           )}
           {cardCat === "play" && (
@@ -2025,7 +2066,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </div>
       )}
 
-      {picker && <BriefPicker briefs={BRIEFS} progress={progress} onStart={startBrief} onClose={() => setPicker(false)} />}
+      {/* every dialog comes and goes with the same motion (ui/presence.tsx) */}
+      <Presence>{picker && <BriefPicker briefs={BRIEFS} progress={progress} onStart={startBrief} onClose={() => setPicker(false)} />}</Presence>
+      <Presence>
       {reviewing && (
         <ReviewDialog
           brief={reviewing.brief}
@@ -2038,6 +2081,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onClose={closeReview}
         />
       )}
+      </Presence>
+      <Presence>
       {rendering && renderAvail?.ok && (
         <Suspense fallback={null}>
           <RenderDialog
@@ -2052,6 +2097,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           />
         </Suspense>
       )}
+      </Presence>
+      <Presence>
       {journal.open && (
         <JournalDialog
           entries={journal.entries}
@@ -2063,7 +2110,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           onClose={() => setJournal((j) => ({ ...j, open: false }))}
         />
       )}
+      </Presence>
 
+      <Presence>
       {editor && (
         <PictureEditor
           session={editor}
@@ -2078,6 +2127,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           }}
         />
       )}
+      </Presence>
 
 
       {st.shareNotice && (
@@ -2139,6 +2189,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       )}
 
       <Diagram lights={lights} sel={sel} onSelect={setSel} camMode={camMode} pose={pose} productRadius={frameOf(product).radius} />
+
+      {/* the card for a framed photograph: its picture, credit and licence (PRD-006) */}
+      <Presence>{galleryWork && <GalleryCard id={galleryWork} onClose={closeGalleryWork} />}</Presence>
 
       {PerfOverlay && (
         <Suspense fallback={null}>

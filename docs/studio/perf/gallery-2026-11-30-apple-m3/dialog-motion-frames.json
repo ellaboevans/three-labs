@@ -1,0 +1,5563 @@
+{
+ "what": "Per-frame panel opacity (o), backdrop opacity (bo), scale (s), y offset in px (y), animation name and inert flag, from opening and from closing, for every dialog. 2026-12-01, Apple M3, Chrome, development build. Times in ms from the click or key.",
+ "dialogs": {
+  "privacy (Close button)": {
+   "label": "privacy (Close button)",
+   "open": [
+    [
+     14,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     16,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     22,
+     {
+      "o": 0.216,
+      "bo": 0.209,
+      "s": 0.9726,
+      "y": 10.97,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     39,
+     {
+      "o": 0.411,
+      "bo": 0.412,
+      "s": 0.9794,
+      "y": 8.25,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     55,
+     {
+      "o": 0.57,
+      "bo": 0.587,
+      "s": 0.985,
+      "y": 6.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     72,
+     {
+      "o": 0.691,
+      "bo": 0.719,
+      "s": 0.9892,
+      "y": 4.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     89,
+     {
+      "o": 0.777,
+      "bo": 0.809,
+      "s": 0.9922,
+      "y": 3.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     105,
+     {
+      "o": 0.838,
+      "bo": 0.87,
+      "s": 0.9943,
+      "y": 2.27,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     122,
+     {
+      "o": 0.882,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     139,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.21,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     155,
+     {
+      "o": 0.936,
+      "bo": 0.96,
+      "s": 0.9978,
+      "y": 0.89,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     172,
+     {
+      "o": 0.954,
+      "bo": 0.975,
+      "s": 0.9984,
+      "y": 0.65,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     187,
+     {
+      "o": 0.966,
+      "bo": 0.984,
+      "s": 0.9988,
+      "y": 0.48,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     205,
+     {
+      "o": 0.976,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     222,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     239,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     255,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     272,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     289,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     305,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     322,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     339,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     356,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     372,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     389,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     405,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     422,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     439,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     455,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     472,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     489,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     505,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     522,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     539,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     556,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     572,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     589,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     606,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     622,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     639,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     4,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     13,
+     {
+      "o": 0.989,
+      "bo": 0.989,
+      "s": 0.9998,
+      "y": 0.09,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     30,
+     {
+      "o": 0.955,
+      "bo": 0.955,
+      "s": 0.9991,
+      "y": 0.36,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     47,
+     {
+      "o": 0.903,
+      "bo": 0.903,
+      "s": 0.9981,
+      "y": 0.78,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     63,
+     {
+      "o": 0.841,
+      "bo": 0.841,
+      "s": 0.9968,
+      "y": 1.27,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     81,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     96,
+     {
+      "o": 0.685,
+      "bo": 0.685,
+      "s": 0.9937,
+      "y": 2.52,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     113,
+     {
+      "o": 0.59,
+      "bo": 0.59,
+      "s": 0.9918,
+      "y": 3.28,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     130,
+     {
+      "o": 0.485,
+      "bo": 0.485,
+      "s": 0.9897,
+      "y": 4.12,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     148,
+     {
+      "o": 0.37,
+      "bo": 0.37,
+      "s": 0.9874,
+      "y": 5.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     162,
+     {
+      "o": 0.266,
+      "bo": 0.266,
+      "s": 0.9853,
+      "y": 5.87,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     179,
+     {
+      "o": 0.144,
+      "bo": 0.144,
+      "s": 0.9829,
+      "y": 6.85,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     198,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     214,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Close",
+   "goneAfterMs": 214,
+   "focusAfterClose": "Privacy and credits"
+  },
+  "privacy (Escape)": {
+   "label": "privacy (Escape)",
+   "open": [
+    [
+     14,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     31,
+     {
+      "o": 0.216,
+      "bo": 0.208,
+      "s": 0.9725,
+      "y": 10.98,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     47,
+     {
+      "o": 0.411,
+      "bo": 0.412,
+      "s": 0.9794,
+      "y": 8.24,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     63,
+     {
+      "o": 0.561,
+      "bo": 0.576,
+      "s": 0.9846,
+      "y": 6.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     81,
+     {
+      "o": 0.691,
+      "bo": 0.719,
+      "s": 0.9892,
+      "y": 4.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     97,
+     {
+      "o": 0.777,
+      "bo": 0.809,
+      "s": 0.9922,
+      "y": 3.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     114,
+     {
+      "o": 0.838,
+      "bo": 0.87,
+      "s": 0.9943,
+      "y": 2.27,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     131,
+     {
+      "o": 0.882,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     147,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.21,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     164,
+     {
+      "o": 0.937,
+      "bo": 0.96,
+      "s": 0.9978,
+      "y": 0.89,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     179,
+     {
+      "o": 0.952,
+      "bo": 0.973,
+      "s": 0.9983,
+      "y": 0.67,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     197,
+     {
+      "o": 0.967,
+      "bo": 0.985,
+      "s": 0.9988,
+      "y": 0.46,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     214,
+     {
+      "o": 0.976,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     231,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     247,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     264,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     281,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     297,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     313,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     331,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     347,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     364,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     381,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     399,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     414,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     431,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     447,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     464,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     481,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     497,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     514,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     531,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     547,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     564,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     581,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     597,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     614,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     631,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     647,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     664,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     25,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     31,
+     {
+      "o": 0.988,
+      "bo": 0.988,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     49,
+     {
+      "o": 0.952,
+      "bo": 0.952,
+      "s": 0.999,
+      "y": 0.38,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     65,
+     {
+      "o": 0.901,
+      "bo": 0.901,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     82,
+     {
+      "o": 0.837,
+      "bo": 0.837,
+      "s": 0.9967,
+      "y": 1.31,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     99,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     115,
+     {
+      "o": 0.675,
+      "bo": 0.675,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     131,
+     {
+      "o": 0.585,
+      "bo": 0.585,
+      "s": 0.9917,
+      "y": 3.32,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     149,
+     {
+      "o": 0.479,
+      "bo": 0.479,
+      "s": 0.9896,
+      "y": 4.17,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     165,
+     {
+      "o": 0.37,
+      "bo": 0.37,
+      "s": 0.9874,
+      "y": 5.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     180,
+     {
+      "o": 0.267,
+      "bo": 0.267,
+      "s": 0.9853,
+      "y": 5.87,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     199,
+     {
+      "o": 0.131,
+      "bo": 0.131,
+      "s": 0.9826,
+      "y": 6.96,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     213,
+     {
+      "o": 0.014,
+      "bo": 0.014,
+      "s": 0.9803,
+      "y": 7.89,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     232,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     249,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Close",
+   "goneAfterMs": 249,
+   "focusAfterClose": "Privacy and credits"
+  },
+  "briefs (\u2715)": {
+   "label": "briefs (\u2715)",
+   "open": [
+    [
+     30,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     77,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     82,
+     {
+      "o": 0.563,
+      "bo": 0.579,
+      "s": 0.9847,
+      "y": 6.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     85,
+     {
+      "o": 0.68,
+      "bo": 0.708,
+      "s": 0.9888,
+      "y": 4.48,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     103,
+     {
+      "o": 0.776,
+      "bo": 0.808,
+      "s": 0.9922,
+      "y": 3.14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     119,
+     {
+      "o": 0.835,
+      "bo": 0.867,
+      "s": 0.9942,
+      "y": 2.31,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     136,
+     {
+      "o": 0.881,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     162,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.22,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     169,
+     {
+      "o": 0.935,
+      "bo": 0.959,
+      "s": 0.9977,
+      "y": 0.92,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     186,
+     {
+      "o": 0.954,
+      "bo": 0.975,
+      "s": 0.9984,
+      "y": 0.65,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     203,
+     {
+      "o": 0.967,
+      "bo": 0.985,
+      "s": 0.9988,
+      "y": 0.47,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     220,
+     {
+      "o": 0.976,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     237,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     253,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     270,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     287,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     303,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     320,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     337,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     353,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     377,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     421,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     425,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     436,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     455,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     470,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     486,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     505,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     520,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     536,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     553,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     570,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     587,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     603,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     620,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     636,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     653,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     670,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     687,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     703,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     15,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     63,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     67,
+     {
+      "o": 0.901,
+      "bo": 0.901,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     81,
+     {
+      "o": 0.837,
+      "bo": 0.837,
+      "s": 0.9967,
+      "y": 1.3,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     98,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     115,
+     {
+      "o": 0.676,
+      "bo": 0.676,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     131,
+     {
+      "o": 0.581,
+      "bo": 0.581,
+      "s": 0.9916,
+      "y": 3.35,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     147,
+     {
+      "o": 0.484,
+      "bo": 0.484,
+      "s": 0.9897,
+      "y": 4.13,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     163,
+     {
+      "o": 0.38,
+      "bo": 0.38,
+      "s": 0.9876,
+      "y": 4.96,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     181,
+     {
+      "o": 0.254,
+      "bo": 0.254,
+      "s": 0.9851,
+      "y": 5.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     198,
+     {
+      "o": 0.131,
+      "bo": 0.131,
+      "s": 0.9826,
+      "y": 6.95,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     215,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     229,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Start",
+   "goneAfterMs": 229,
+   "focusAfterClose": "self.__next_r=\"4wOyP-8dQNtT8vo"
+  },
+  "journal (Escape)": {
+   "label": "journal (Escape)",
+   "open": [
+    [
+     10,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     45,
+     {
+      "o": 0.216,
+      "bo": 0.208,
+      "s": 0.9726,
+      "y": 10.97,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     67,
+     {
+      "o": 0.412,
+      "bo": 0.413,
+      "s": 0.9794,
+      "y": 8.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     68,
+     {
+      "o": 0.691,
+      "bo": 0.72,
+      "s": 0.9892,
+      "y": 4.32,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     85,
+     {
+      "o": 0.774,
+      "bo": 0.806,
+      "s": 0.9921,
+      "y": 3.17,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     121,
+     {
+      "o": 0.838,
+      "bo": 0.87,
+      "s": 0.9943,
+      "y": 2.27,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     125,
+     {
+      "o": 0.88,
+      "bo": 0.909,
+      "s": 0.9958,
+      "y": 1.69,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     133,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.22,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     151,
+     {
+      "o": 0.937,
+      "bo": 0.96,
+      "s": 0.9978,
+      "y": 0.89,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     167,
+     {
+      "o": 0.954,
+      "bo": 0.975,
+      "s": 0.9984,
+      "y": 0.65,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     183,
+     {
+      "o": 0.966,
+      "bo": 0.984,
+      "s": 0.9988,
+      "y": 0.47,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     200,
+     {
+      "o": 0.976,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     217,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     233,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     250,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     266,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     283,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     300,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     317,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     334,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     350,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     376,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     383,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     400,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     417,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     433,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     450,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     467,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     483,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     500,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     517,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     534,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     550,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     567,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     583,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     600,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     618,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     633,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     650,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     669,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     15,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     24,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     30,
+     {
+      "o": 0.987,
+      "bo": 0.987,
+      "s": 0.9997,
+      "y": 0.1,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     46,
+     {
+      "o": 0.953,
+      "bo": 0.953,
+      "s": 0.9991,
+      "y": 0.38,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     63,
+     {
+      "o": 0.901,
+      "bo": 0.901,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     79,
+     {
+      "o": 0.837,
+      "bo": 0.837,
+      "s": 0.9967,
+      "y": 1.31,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     96,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     113,
+     {
+      "o": 0.675,
+      "bo": 0.675,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     129,
+     {
+      "o": 0.581,
+      "bo": 0.581,
+      "s": 0.9916,
+      "y": 3.35,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     146,
+     {
+      "o": 0.479,
+      "bo": 0.479,
+      "s": 0.9896,
+      "y": 4.16,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     163,
+     {
+      "o": 0.369,
+      "bo": 0.369,
+      "s": 0.9874,
+      "y": 5.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     179,
+     {
+      "o": 0.254,
+      "bo": 0.254,
+      "s": 0.9851,
+      "y": 5.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     196,
+     {
+      "o": 0.132,
+      "bo": 0.132,
+      "s": 0.9826,
+      "y": 6.95,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     211,
+     {
+      "o": 0.013,
+      "bo": 0.013,
+      "s": 0.9803,
+      "y": 7.9,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     228,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     246,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Studio Journal\u2715Shots you kept,",
+   "goneAfterMs": 246,
+   "focusAfterClose": "self.__next_r=\"4wOyP-8dQNtT8vo"
+  },
+  "gallery card (Escape)": {
+   "label": "gallery card (Escape)",
+   "open": [
+    [
+     37,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     78,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     83,
+     {
+      "o": 0.216,
+      "bo": 0.208,
+      "s": 0.9726,
+      "y": 10.98,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     85,
+     {
+      "o": 0.393,
+      "bo": 0.392,
+      "s": 0.9788,
+      "y": 8.5,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     98,
+     {
+      "o": 0.572,
+      "bo": 0.589,
+      "s": 0.985,
+      "y": 6,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     128,
+     {
+      "o": 0.682,
+      "bo": 0.709,
+      "s": 0.9889,
+      "y": 4.46,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     143,
+     {
+      "o": 0.777,
+      "bo": 0.809,
+      "s": 0.9922,
+      "y": 3.13,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     159,
+     {
+      "o": 0.838,
+      "bo": 0.87,
+      "s": 0.9943,
+      "y": 2.27,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     197,
+     {
+      "o": 0.882,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     200,
+     {
+      "o": 0.936,
+      "bo": 0.96,
+      "s": 0.9978,
+      "y": 0.89,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     215,
+     {
+      "o": 0.954,
+      "bo": 0.975,
+      "s": 0.9984,
+      "y": 0.65,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     231,
+     {
+      "o": 0.967,
+      "bo": 0.985,
+      "s": 0.9988,
+      "y": 0.46,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     248,
+     {
+      "o": 0.976,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     264,
+     {
+      "o": 0.983,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     286,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     311,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     351,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     354,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     364,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     381,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     398,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     419,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     437,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     446,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     464,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     481,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     498,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     514,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     530,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     548,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     564,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     581,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     598,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     614,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     631,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     648,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     680,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     681,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     698,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     714,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     18,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     32,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     50,
+     {
+      "o": 0.985,
+      "bo": 0.985,
+      "s": 0.9997,
+      "y": 0.12,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     65,
+     {
+      "o": 0.952,
+      "bo": 0.952,
+      "s": 0.999,
+      "y": 0.39,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     83,
+     {
+      "o": 0.896,
+      "bo": 0.896,
+      "s": 0.9979,
+      "y": 0.83,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     100,
+     {
+      "o": 0.831,
+      "bo": 0.831,
+      "s": 0.9966,
+      "y": 1.35,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     117,
+     {
+      "o": 0.754,
+      "bo": 0.754,
+      "s": 0.9951,
+      "y": 1.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     132,
+     {
+      "o": 0.676,
+      "bo": 0.676,
+      "s": 0.9935,
+      "y": 2.59,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     150,
+     {
+      "o": 0.573,
+      "bo": 0.573,
+      "s": 0.9915,
+      "y": 3.42,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     166,
+     {
+      "o": 0.47,
+      "bo": 0.47,
+      "s": 0.9894,
+      "y": 4.24,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     183,
+     {
+      "o": 0.361,
+      "bo": 0.361,
+      "s": 0.9872,
+      "y": 5.12,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     199,
+     {
+      "o": 0.244,
+      "bo": 0.244,
+      "s": 0.9849,
+      "y": 6.05,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     216,
+     {
+      "o": 0.12,
+      "bo": 0.12,
+      "s": 0.9824,
+      "y": 7.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     233,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     250,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Close",
+   "goneAfterMs": 250,
+   "focusAfterClose": "self.__next_r=\"4wOyP-8dQNtT8vo"
+  },
+  "picture editor (Cancel)": {
+   "label": "picture editor (Cancel)",
+   "open": [
+    [
+     56,
+     null
+    ],
+    [
+     56,
+     null
+    ],
+    [
+     60,
+     null
+    ],
+    [
+     95,
+     null
+    ],
+    [
+     189,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     242,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     245,
+     {
+      "o": 0.691,
+      "bo": 0.719,
+      "s": 0.9892,
+      "y": 4.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     259,
+     {
+      "o": 0.777,
+      "bo": 0.809,
+      "s": 0.9922,
+      "y": 3.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     275,
+     {
+      "o": 0.835,
+      "bo": 0.867,
+      "s": 0.9942,
+      "y": 2.32,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     292,
+     {
+      "o": 0.882,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     374,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.21,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     420,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     425,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     441,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     457,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     475,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     491,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     508,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     525,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     541,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     558,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     575,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     591,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     608,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     625,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     641,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     658,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     676,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     690,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     708,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     725,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     743,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     758,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     775,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     791,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     808,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     825,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     841,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     858,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     875,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     20,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     68,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     72,
+     {
+      "o": 0.902,
+      "bo": 0.902,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     81,
+     {
+      "o": 0.837,
+      "bo": 0.837,
+      "s": 0.9967,
+      "y": 1.31,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     98,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     114,
+     {
+      "o": 0.675,
+      "bo": 0.675,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     131,
+     {
+      "o": 0.581,
+      "bo": 0.581,
+      "s": 0.9916,
+      "y": 3.35,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     148,
+     {
+      "o": 0.479,
+      "bo": 0.479,
+      "s": 0.9896,
+      "y": 4.16,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     164,
+     {
+      "o": 0.372,
+      "bo": 0.372,
+      "s": 0.9874,
+      "y": 5.03,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     181,
+     {
+      "o": 0.254,
+      "bo": 0.254,
+      "s": 0.9851,
+      "y": 5.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     198,
+     {
+      "o": 0.131,
+      "bo": 0.131,
+      "s": 0.9826,
+      "y": 6.95,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     214,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     231,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     248,
+     null
+    ]
+   ],
+   "focusAfterOpen": "self.__next_r=\"4wOyP-8dQNtT8vo",
+   "goneAfterMs": 248,
+   "focusAfterClose": "self.__next_r=\"4wOyP-8dQNtT8vo"
+  },
+  "render (\u2715)": {
+   "label": "render (\u2715)",
+   "open": [
+    [
+     14,
+     null
+    ],
+    [
+     58,
+     null
+    ],
+    [
+     61,
+     null
+    ],
+    [
+     62,
+     null
+    ],
+    [
+     78,
+     null
+    ],
+    [
+     95,
+     null
+    ],
+    [
+     112,
+     null
+    ],
+    [
+     128,
+     null
+    ],
+    [
+     145,
+     null
+    ],
+    [
+     162,
+     null
+    ],
+    [
+     178,
+     null
+    ],
+    [
+     196,
+     null
+    ],
+    [
+     212,
+     null
+    ],
+    [
+     228,
+     null
+    ],
+    [
+     247,
+     null
+    ],
+    [
+     260,
+     null
+    ],
+    [
+     279,
+     null
+    ],
+    [
+     295,
+     null
+    ],
+    [
+     312,
+     null
+    ],
+    [
+     331,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     365,
+     {
+      "o": 0.216,
+      "bo": 0.208,
+      "s": 0.9725,
+      "y": 10.98,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     366,
+     {
+      "o": 0.411,
+      "bo": 0.412,
+      "s": 0.9794,
+      "y": 8.24,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     377,
+     {
+      "o": 0.555,
+      "bo": 0.571,
+      "s": 0.9844,
+      "y": 6.22,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     393,
+     {
+      "o": 0.679,
+      "bo": 0.706,
+      "s": 0.9888,
+      "y": 4.5,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     455,
+     {
+      "o": 0.777,
+      "bo": 0.809,
+      "s": 0.9922,
+      "y": 3.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     456,
+     {
+      "o": 0.879,
+      "bo": 0.909,
+      "s": 0.9958,
+      "y": 1.69,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     545,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.21,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     546,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     563,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     577,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9997,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     615,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     707,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     717,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     727,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     745,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     776,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     778,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     795,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     811,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     828,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     55,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     63,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     66,
+     {
+      "o": 0.987,
+      "bo": 0.987,
+      "s": 0.9997,
+      "y": 0.1,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     83,
+     {
+      "o": 0.952,
+      "bo": 0.952,
+      "s": 0.999,
+      "y": 0.38,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     99,
+     {
+      "o": 0.902,
+      "bo": 0.902,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     115,
+     {
+      "o": 0.843,
+      "bo": 0.843,
+      "s": 0.9969,
+      "y": 1.26,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     133,
+     {
+      "o": 0.761,
+      "bo": 0.761,
+      "s": 0.9952,
+      "y": 1.91,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     150,
+     {
+      "o": 0.675,
+      "bo": 0.675,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     165,
+     {
+      "o": 0.592,
+      "bo": 0.592,
+      "s": 0.9918,
+      "y": 3.26,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     184,
+     {
+      "o": 0.48,
+      "bo": 0.48,
+      "s": 0.9896,
+      "y": 4.16,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     199,
+     {
+      "o": 0.37,
+      "bo": 0.37,
+      "s": 0.9874,
+      "y": 5.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     216,
+     {
+      "o": 0.254,
+      "bo": 0.254,
+      "s": 0.9851,
+      "y": 5.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     233,
+     {
+      "o": 0.131,
+      "bo": 0.131,
+      "s": 0.9826,
+      "y": 6.95,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     249,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     266,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     281,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Stop",
+   "goneAfterMs": 281,
+   "focusAfterClose": "Camera"
+  },
+  "review (Escape)": {
+   "label": "review (Escape)",
+   "open": [
+    [
+     2,
+     null
+    ],
+    [
+     78,
+     null
+    ],
+    [
+     84,
+     null
+    ],
+    [
+     121,
+     null
+    ],
+    [
+     125,
+     null
+    ],
+    [
+     134,
+     null
+    ],
+    [
+     189,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     192,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.965,
+      "y": 14,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     201,
+     {
+      "o": 0.216,
+      "bo": 0.208,
+      "s": 0.9726,
+      "y": 10.98,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     216,
+     {
+      "o": 0.411,
+      "bo": 0.412,
+      "s": 0.9794,
+      "y": 8.24,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     232,
+     {
+      "o": 0.571,
+      "bo": 0.588,
+      "s": 0.985,
+      "y": 6.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     249,
+     {
+      "o": 0.691,
+      "bo": 0.719,
+      "s": 0.9892,
+      "y": 4.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     265,
+     {
+      "o": 0.777,
+      "bo": 0.81,
+      "s": 0.9922,
+      "y": 3.12,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     282,
+     {
+      "o": 0.838,
+      "bo": 0.87,
+      "s": 0.9943,
+      "y": 2.27,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     299,
+     {
+      "o": 0.882,
+      "bo": 0.911,
+      "s": 0.9959,
+      "y": 1.66,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     315,
+     {
+      "o": 0.913,
+      "bo": 0.94,
+      "s": 0.997,
+      "y": 1.21,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     332,
+     {
+      "o": 0.936,
+      "bo": 0.96,
+      "s": 0.9978,
+      "y": 0.89,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     349,
+     {
+      "o": 0.954,
+      "bo": 0.975,
+      "s": 0.9984,
+      "y": 0.65,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     365,
+     {
+      "o": 0.967,
+      "bo": 0.985,
+      "s": 0.9988,
+      "y": 0.46,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     382,
+     {
+      "o": 0.977,
+      "bo": 0.991,
+      "s": 0.9992,
+      "y": 0.33,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     399,
+     {
+      "o": 0.984,
+      "bo": 0.996,
+      "s": 0.9994,
+      "y": 0.23,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     415,
+     {
+      "o": 0.989,
+      "bo": 0.999,
+      "s": 0.9996,
+      "y": 0.15,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     431,
+     {
+      "o": 0.993,
+      "bo": 1,
+      "s": 0.9998,
+      "y": 0.1,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     449,
+     {
+      "o": 0.996,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.06,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     465,
+     {
+      "o": 0.998,
+      "bo": 1,
+      "s": 0.9999,
+      "y": 0.03,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     482,
+     {
+      "o": 0.999,
+      "bo": 1,
+      "s": 1,
+      "y": 0.01,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     499,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     516,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     532,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     549,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     565,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     582,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     599,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     615,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     632,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     650,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     665,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     683,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     699,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ],
+    [
+     716,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-in",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     23,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     32,
+     {
+      "o": 0.988,
+      "bo": 0.988,
+      "s": 0.9998,
+      "y": 0.09,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     49,
+     {
+      "o": 0.953,
+      "bo": 0.953,
+      "s": 0.9991,
+      "y": 0.38,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     66,
+     {
+      "o": 0.902,
+      "bo": 0.902,
+      "s": 0.998,
+      "y": 0.79,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     82,
+     {
+      "o": 0.837,
+      "bo": 0.837,
+      "s": 0.9967,
+      "y": 1.31,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     98,
+     {
+      "o": 0.768,
+      "bo": 0.768,
+      "s": 0.9954,
+      "y": 1.85,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     116,
+     {
+      "o": 0.675,
+      "bo": 0.675,
+      "s": 0.9935,
+      "y": 2.6,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     133,
+     {
+      "o": 0.581,
+      "bo": 0.581,
+      "s": 0.9916,
+      "y": 3.35,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     149,
+     {
+      "o": 0.479,
+      "bo": 0.479,
+      "s": 0.9896,
+      "y": 4.17,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     166,
+     {
+      "o": 0.37,
+      "bo": 0.37,
+      "s": 0.9874,
+      "y": 5.04,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     183,
+     {
+      "o": 0.254,
+      "bo": 0.254,
+      "s": 0.9851,
+      "y": 5.97,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     199,
+     {
+      "o": 0.132,
+      "bo": 0.132,
+      "s": 0.9826,
+      "y": 6.95,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     216,
+     {
+      "o": 0,
+      "bo": 0,
+      "s": 0.98,
+      "y": 8,
+      "anim": "dialog-panel-out",
+      "inert": true
+     }
+    ],
+    [
+     232,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Try again",
+   "goneAfterMs": 232,
+   "focusAfterClose": "Camera"
+  },
+  "briefs, studio Reduce motion on": {
+   "label": "briefs, studio Reduce motion on",
+   "open": [
+    [
+     33,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     81,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     85,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     99,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     115,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     132,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     151,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     166,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     182,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     199,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     216,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     232,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     247,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     265,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     282,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     299,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     316,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     332,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     349,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     366,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     424,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     428,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     432,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     449,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     465,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     482,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     499,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     515,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     532,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     551,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     565,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     582,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     599,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     615,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     632,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     651,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     666,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     684,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     699,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     716,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     12,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": true
+     }
+    ],
+    [
+     57,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Start",
+   "goneAfterMs": 57,
+   "focusAfterClose": "self.__next_r=\"BMPLDZ4KuMqAPpF"
+  },
+  "privacy, system reduced motion": {
+   "label": "privacy, system reduced motion",
+   "open": [
+    [
+     12,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     15,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     31,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     48,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     65,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     81,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     98,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     115,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     131,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     148,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     165,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     181,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     198,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     216,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     231,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     248,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     265,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     281,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     298,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     315,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     333,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     348,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     365,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     383,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     398,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     415,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     433,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     448,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     465,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     482,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     498,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     515,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     532,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     548,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     565,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     581,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     598,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     615,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     631,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ],
+    [
+     648,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": false
+     }
+    ]
+   ],
+   "close": [
+    [
+     2,
+     {
+      "o": 1,
+      "bo": 1,
+      "s": 1,
+      "y": 0,
+      "anim": "none",
+      "inert": true
+     }
+    ],
+    [
+     15,
+     null
+    ]
+   ],
+   "focusAfterOpen": "Close",
+   "goneAfterMs": 15,
+   "focusAfterClose": "Privacy and credits"
+  }
+ }
+}

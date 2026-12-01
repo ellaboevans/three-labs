@@ -102,6 +102,10 @@ export const VIEWS: RoomView[] = [
   { key: "set", label: "Set", pos: [4.4, 5.6, 7.8], target: [0, 0.85, 0] },
   { key: "tether", label: "Tether", pos: [2.4, 1.8, 7.2], target: [6.9, 0.9, 3.8] },
   { key: "plan", label: "Plan", pos: [0.01, 15.5, 5.2], target: [0, 0, 4.6] },
+  // Gallery: standing with your back to the set, facing the framed photographs on the front wall
+  // (PRD-006, ADR-013; gallery.test.ts checks that all of them are in the picture). The view stays
+  // if the gallery is ever emptied, so a saved setup that names it still opens.
+  { key: "gallery", label: "Gallery", pos: [0, 1.8, 7.0], target: [0, 1.5, 13] },
 ];
 
 /**

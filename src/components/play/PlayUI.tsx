@@ -9,6 +9,7 @@
  * open, close on Escape and give focus back.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePresenceClosing } from "@/components/ui/presence";
 import type { MetricResult, Review } from "@/studio/play/analyse";
 import type { Brief } from "@/studio/play/briefs";
 import type { BriefRecord, Progress } from "@/studio/play/progress";
@@ -43,14 +44,20 @@ function Bar({ score }: { score: number }) {
   );
 }
 
-/** A modal panel: focus goes in, Escape closes, focus comes back. */
+/**
+ * A modal panel: focus goes in, Escape closes, focus comes back. It comes and goes with the app's
+ * dialog motion (`ui/presence.tsx`): show it inside `Presence`. While it is closing it stands down,
+ * and focus goes back at once rather than when the animation ends.
+ */
 export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const closing = usePresenceClosing();
   useEffect(() => {
     close.current = onClose;
   });
   useEffect(() => {
+    if (closing) return;
     const before = document.activeElement as HTMLElement | null;
     const first = box.current?.querySelector<HTMLElement>("[data-autofocus]");
     if (first) first.focus();
@@ -64,19 +71,19 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      before?.focus?.();
+      if (before?.isConnected) before.focus?.();
     };
-  }, []);
+  }, [closing]);
   const id = `dialog-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/55 p-6 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="dialog-backdrop absolute inset-0 z-20 grid place-items-center bg-black/55 p-6 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
-        className={`flex max-h-full w-full ${wide ? "max-w-5xl" : "max-w-3xl"} flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-950/95 text-white shadow-2xl outline-none`}
+        className={`dialog-panel flex max-h-full w-full ${wide ? "max-w-5xl" : "max-w-3xl"} flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-950/95 text-white shadow-2xl outline-none`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
           <h2 id={id} className="text-sm font-medium">

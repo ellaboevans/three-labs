@@ -30,10 +30,11 @@ A browser-only (desktop) photography studio: one room, many setups, many product
 | V-flats | back wall, x −8.6 and −6.9 (2.4 m tall; below the flag) |
 | Tether station | `TETHER = [6.9, 0, 3.8]`, desk faces −X |
 | Lounge | front-left, around (−8.2, 10.6) |
+| **Gallery [built 2026-11-30, PRD-006, ADR-013]** | **front wall (z = 13), centred on x = 0; five framed pictures (four historical photographs and, last, the maker's portrait, added 2026-12-01) on one centre line at y = 1.6, 0.34 m apart, 5.7 m wide in all, with a plaque under each; nothing stands more than 3.5 cm off the brick (`gallery/layout.ts`)** |
 | Ceiling | I-beams at z −0.4, 5.2, 10.6; duct at x −8.4; lighting grid at y 5.2 over the set; hidden when the camera is above y 5.3 (cutaway) |
 | Camera bounds (Studio view) | x ±11.4, z −2.6…12.4, y 0.25…18 |
 
-The back wall carries two feature objects, flag left and sign right, with the cyc between them. Keep that composition if the wall layout changes. The right wall carries the US flag in the bay between the back corner and the roll-up door (ADR-008).
+The front wall carries the gallery, opposite the set and more than 10 m from both flags (ADR-013). The back wall carries two feature objects, flag left and sign right, with the cyc between them. Keep that composition if the wall layout changes. The right wall carries the US flag in the bay between the back corner and the roll-up door (ADR-008).
 
 ## 4. Code map [built]
 
@@ -102,6 +103,12 @@ The back wall carries two feature objects, flag left and sign right, with the cy
 | `src/studio/perf/PerfProbe.tsx`, `monitor.ts` | Dev only. Per-frame sampling inside the canvas, and the `window.__perf` hook |
 | `src/studio/perf/PerfOverlay.tsx` | Dev only. Stats overlay, toggled with the backtick key |
 | `scripts/perf.mjs` | `npm run perf`: drives Chrome on the real GPU and writes the JSON |
+| `src/studio/gallery/works.ts` | **[Gallery, PRD-006]** The one list of framed photographs: photographer, title, year, holder, licence as read, sources, checksums, alt text, size on the wall; the declaration's wording. The only source file that names them. Emptying the list takes the gallery down |
+| `src/studio/gallery/layout.ts` | **[Gallery]** Where each frame hangs on the front wall and how big it is; wall coordinates to room coordinates; the front wall's lightmap coordinate under a point. Plain numbers, unit-tested |
+| `src/studio/gallery/Gallery.tsx` | **[Gallery]** The frames: mouldings, mats and plaques as one mesh each, one mesh per picture; the plaques' canvas texture; pictures fetched after mount; a click asks for the work's card. Lit by the wall's baked light, left out of the bake |
+| `src/components/ui/presence.tsx` | **[2026-12-01]** `Presence`: keeps a dialog on screen while it animates out, marks it inert, lets go when the panel's animation ends (at once under reduced motion). With `.dialog-backdrop` and `.dialog-panel` in `globals.css`, every dialog's motion. `dialogMotion.test.ts` keeps every dialog on it and the lengths in step |
+| `src/components/GalleryCard.tsx` | **[Gallery]** The card for one work: picture, description, credit, licence, link to the holder |
+| `src/studio/gallery/gallery.test.ts`, `scripts/gallery-images.mjs` | **[Gallery]** The gallery's tests; the script that makes the served pictures from `gallery-originals/` |
 
 
 ## 5. Scene document [built, Phase 1; ADR-004]
@@ -147,7 +154,7 @@ interface StudioDoc {
 - Field of view from focal length on a 24 mm sensor height: `fov = 2·atan(12 / focal)`.
 - Focus distance: camera-to-target distance minus the product's `focusCm` at the set's scale (0.45 for the bottle: its near face).
 - Shots: Hero 3/4, Front, Low hero, High 45°, Label macro, Overhead. Poses glide over about 0.95 s with a shortest-path azimuth. **[built, Phase 2]** The poses in `SHOTS` are for the reference bottle; `shotPose` re-composes each for the product on the turntable (scaled to its size; the macro aims at its detail). Distance now goes down to 0.1.
-- Studio views: Wide, Set, Tether, Plan, and an auto tour; the camera is clamped inside the room. Field of view 45° (`STUDIO_FOV`).
+- Studio views: Wide, Set, Tether, Plan, Gallery (facing the framed pictures on the front wall from 6 m, added 2026-11-30) and an auto tour; the camera is clamped inside the room. Field of view 45° (`STUDIO_FOV`).
 - **Wide view [reframed 2026-11-29; ADR-007].** Camera at (1.25, 3.3, 12.3), against the front wall a little right of centre, looking at (−3.5, 1.25, 1.6): across the set toward the back-left corner. It shows **the whole Ghana flag** (cloth, rod, finials, cords, picture lamp) to the right of the open control panel, with the key light, the turntable and the props beside it. `flag.test.ts` projects the flag through this camera and fails if any of it leaves the picture or comes within 24 px of the panel at window sizes from 1100 × 700 up to 3440 × 1440 (`viewPoint` in `shots.ts`). In a window narrower than about 1100 px the open panel covers the flag's left edge. **No longer in the Wide view:** the studio sign, the US flag and the tether desk. With the panel open, no camera position in the room shows the whole Ghana flag together with the whole sign or the whole US flag (the angle between them is wider than the picture to the right of the panel), so the old view from beside the windows (−8.6, 3.5, 11.6) could not be kept. No named view now shows the sign or the US flag whole (the Tether view shows the US flag's lower part); they are seen by orbiting or walking.
 - **First-person walk [built, Phase 5; ADR-005 "Item 7 as built"].** "Walk in first person" (Studio view) drives the Studio-view camera from a Rapier capsule (radius 0.3 m, 1.82 m tall, eye 1.6 m, field of view 70°): W A S D or the arrow keys (← → turn), the mouse to look (pointer lock; pitch ±1.35 rad), Shift to hurry (1.4 → 3 m/s). Esc frees the mouse and pauses ("Click to keep walking"); Esc again, "Stop walking", Camera view or a named view end it, and orbiting resumes looking ahead of where the walker stood. Starts where the camera is (the nearest spot with room around it). The panel slides away while walking. Collides with upright proxies of the walls, cyc, turntable, props, stands, softboxes, the camera's tripod and the furniture; steps over anything under 10 cm.
 
@@ -323,6 +330,17 @@ Respect rules: RULES.md §1.5a.
 - **Never scored.** No review; no attempt recorded in a brief.
 - **Memory and frames.** Its own canvas and renderer; freed when the Render ends. The turntable rests while the dialog is open. Figures in PRD-002 "Phase 8b results".
 - **Dev hook** (development only, inside the Render's chunk): `window.__render` (progress, result, error, plan, png) and `window.__renderOptions` (`target`, `longSide`, `order`).
+
+## 9e. The gallery [built 2026-11-30; PRD-006, ADR-013]
+
+- **What.** Four historical photographs, each downloaded from the institution that holds the print (`ASSETS.md`), framed on the front wall in date order, with an engraved plaque (photographer; title and year) under each. The list is `gallery/works.ts`; empty it and the frames, the Walk card's list and the section in "Privacy and credits" are gone.
+- **Pictures.** The holders' files scaled down whole to WebP in `public/studio/gallery/` (no crop or retouching; at most 1536 px and 200 kB each, tested). Fetched after the room is drawn; a frame shows its mat's paper until its picture arrives. Hung 0.62 to 0.70 m high, larger than the prints.
+- **Geometry.** Built in code: moulding (3.2 cm face, 3.5 cm deep), mat (8 cm), picture, plaque (32 × 8 cm). Three merged meshes and one per picture: 7 draw calls and 240 triangles when the wall is in view. No glass.
+- **Light.** Every part's `uv1` is the front wall's lightmap coordinate under it, so the frames take the wall's baked light and the set lights and nothing else. Materials carry `userData.borrowsLight`; the bake skips them as surfaces and as casters, and its output is byte-identical with the gallery hung (ADR-013). No atlas chart, no re-bake. The mouldings' faces carry a fixed drawn shade, since borrowed light has no direction.
+- **Credit.** A card per work (click the picture in Studio view, or the list in the Walk card): picture and description, photographer, holder and accession number, licence as the holder states it and where it was read, a link to the holder's page. All four are declared in the entry screen's "Privacy and credits".
+- **The maker's portrait [added 2026-12-01].** The last frame is the owner's own portrait, the list's one `kind: "maker"` entry: a present-day photograph toned in sepia at the owner's request, labelled as such on its card and in "Privacy and credits", with the owner's own words in place of a holder and licence. The only toned picture (tested).
+- **Not part of.** The scene document, share links, a Render (RULES 28g; tested), the analyser. No collision proxy: inside the walls' 0.25 m band.
+- **Cost.** PRD-002 "Gallery results"; ADR-013 "Cost".
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 

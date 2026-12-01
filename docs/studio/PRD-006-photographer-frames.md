@@ -1,6 +1,6 @@
-# PRD-006: Historical photographers' frames (Proposed, not approved, nothing built)
+# PRD-006: Historical photographers' frames (Proposed; built 2026-11-30 at the owner's request, awaiting acceptance)
 
-Status: **plan only.** Written 2026-11-30 from the owner's answers. Nothing here is installed, downloaded or built. Every licence below was read on 2026-11-30 from the Wikimedia Commons file page (the template and the stated source); **none has yet been checked against the museum or library that holds the original** (that is step 1).
+Status: **built, awaiting the owner's acceptance.** The owner asked for the frames to be built, and for a declaration in "Privacy and credits", on 2026-11-30; steps 2 to 5 below were done that day (see "Built" at the end, ADR-013 and PHASES "Phase 11"). *The rest of this paragraph is the plan as first written, when nothing was installed, downloaded or built.* Written 2026-11-30 from the owner's answers. Every licence below was read on 2026-11-30 from the Wikimedia Commons file page (the template and the stated source); **none has yet been checked against the museum or library that holds the original** (that is step 1). *Step 1 was done on 2026-11-30: see "Step 1 results" below. All four frames are downloaded from their holders and recorded.*
 
 ## What the owner asked for
 
@@ -32,6 +32,23 @@ Licence tags are as shown on each Commons page. "Original upload" is the size on
 - **Walwin Holm**, *Prince Oyekan*, 1894: its Commons source is a Facebook image URL. Not recommended.
 
 **Left out on purpose:** Gardner's *A Harvest of Death* (it shows the dead); Seydou Keïta and Malick Sidibé (still in copyright).
+
+## Step 1 results (2026-11-30)
+
+Full records, addresses and SHA-256 values are in `ASSETS.md` ("Gallery, PRD-006 step 1"). The files are in `gallery-originals/`, unchanged, kept locally and not committed (the owner's decision, 2026-12-01, for its 40 MB). Nothing is used by the studio.
+
+| # | Result | What changed from the shortlist |
+| --- | --- | --- |
+| 1 Cameron, *Sir John Herschel* | **Downloaded** from the Metropolitan Museum of Art (1981.1229.18, carbon print, 2641 × 3303). The Met's record marks it public domain | **A different print of the same picture.** MoMA refuses automated requests and nothing read says it offers its image for reuse. Matched to the Commons copy by eye |
+| 2 Muybridge, *The Horse in Motion* | **Downloaded** from the Library of Congress (LC-DIG-ppmsca-06607, master TIFF, 4352 × 2713). The catalogue record says "No known restrictions on publication" | The Library's scan is smaller than the Commons file (5694 × 3510), so that file is not this scan |
+| 3 Hine, *Powerhouse Mechanic* | **Downloaded** from the J. Paul Getty Museum: *Mechanic and Steam Pump*, 1921, a period print in the familiar close crop (84.XM.967.13, 3331 × 4191). **CC0, stated in the image's own IIIF manifest** through the Getty's Open Content Program: the clearest rights statement of the four | **A different holder.** The Commons file is a scan of the George Eastman Museum's print (not the Brooklyn Museum's, as written above); both museums refuse automated requests. The Met marks its own two prints (*Steamfitter*) as not public domain, without a reason; that does not bind the Getty's print |
+| 4 Lutterodt | **Downloaded:** *Five Men*, Lutterodt and Son Studio, ca. 1880–85, Ghana, from the Metropolitan Museum of Art (1999.184.1, 2084 × 3059). The Met's record marks it public domain | **Proposed in place of *King Taki II*,** for which no institutional record was found. Same studio, same Ghana tie, a holder's own rights statement, and three times the resolution |
+
+**Frame 4: searched again for a Ghanaian photographer (the owner's request).** The Met's *Five Men*, by the Accra studio Lutterodt and Son, **is still the only work by a Ghanaian photographer found at a holder that states reuse terms and can be read.** The other leads, all in `ASSETS.md`: Frederick R. C. Lutterodt's Accra scenes at Museum Rietberg (no reuse terms published); a "C. L. Lutterodt" print in a Lisbon archive (taken in Angola, and the archive claims copyright); Neils Walwin Holm (no open holder found); *King Taki II* (still only a dealer's listing); NYPL, the Smithsonian's Elisofon Archives, the Basel Mission and the Wereldmuseum (unreachable, not open, or by permission). **Recommendation: *Five Men*, for the owner to confirm (open question 1).** What it loses against *King Taki II*: named sitters and the tie to Accra's king. The three fallbacks above are not needed.
+
+**Frame 3 is settled** by the Getty's print, unless the owner prefers another Hine picture.
+
+**Not established:** see `ASSETS.md`. In short: for frames 1, 2 and 4 the holders' own web pages could not be opened, so their rights statements come from catalogue records and the Met's API documentation (frame 3's comes from the Getty's manifest and programme page); a museum's "public domain" is a statement under United States law; the Lutterodts' death dates are still unknown.
 
 ## Plan
 
@@ -69,3 +86,31 @@ Gallery steps 3-4: build the four frames, plaques, credits note and the click ca
 ```
 Gallery step 5: run the gates, check both moods, Walk mode and quality tiers, write the docs, and report item by item.
 ```
+
+## Built (2026-11-30, steps 2 to 5 in one pass at the owner's request)
+
+The owner's instruction was to start the frames and add a declaration to the privacy and credits page, so the spike (step 2) was not reported separately: its questions are answered in ADR-013 with measurements.
+
+| Step | What was built | Where |
+| --- | --- | --- |
+| 2 Spike | **Wall chosen: the front wall, centred, opposite the set.** **No re-bake needed:** the frames read the wall's own baked light, and a bake with them hung gave byte-identical lightmaps. Cost: 7 draw calls and 240 triangles when the wall is in view, about 23 MB of GPU memory once all four have been seen | ADR-013 |
+| 3 Build | Four frames in date order with mats and engraved brass plaques (photographer, title, year); one list of works; pictures scaled down whole to WebP (258 kB in all) and loaded after the room; the declaration in "Privacy and credits" | `src/studio/gallery/`, `scripts/gallery-images.mjs`, `public/studio/gallery/`, `PrivacyNote.tsx` |
+| 4 Interaction | A card for each work (click the picture in Studio view): the picture, what it shows, photographer, holder, accession number, licence as read, a link to the holder's page. The same four in a list in the Walk card, reachable by keyboard. A "Gallery" view. Flush to the wall: no collision proxy | `GalleryCard.tsx`, `StudioScene.tsx`, `shots.ts` |
+| 5 Verify | 22 tests (sources, licences, checksums, size caps, placement, light, the view, one-file naming). Both moods, Low and Medium, walk coverage and the lap. ADR-013; PHASES, SPEC, README, RULES and ASSETS updated | `gallery.test.ts`, PHASES "Phase 11" |
+
+**Different from the plan above.** (1) "Re-bake both moods" (step 3) was not needed and not done, for the reason in ADR-013 §6. (2) Frame 4 is the Met's *Five Men* (confirmed by the owner, 2026-12-01). (3) The pictures are not in `StaticBatch`'s merged meshes: each has its own texture and arrives after mount, so they are marked to stay out, as RULES 23b asks; the mouldings, mats and plaques are one mesh each. (4) Clicking a picture works in Studio view; while walking, the mouse is captured for looking, so the card is reached from the Walk card's list.
+
+**Open questions, as they stand.** 1: *Five Men* is hung, and the owner confirmed it on 2026-12-01. 2: plaques carry the photographer, the title and the year; the Cameron title names its sitter. 3 (the owner's country) no longer bears on the choice, since the Lisk-Carew fallback is not used; it still bears on how a museum's United States public-domain statement applies, which the declaration says in general terms.
+
+## The maker's portrait (added 2026-12-01 at the owner's request)
+
+The owner asked for a fifth frame: themselves. They supplied a link to their own portrait and a longer biography to choose from, and asked for the picture to look old or to match the colours of the prints.
+
+- **Hung:** last in the line, as "The Art of Becoming, 2020–present", with the owner's name on the plaque. 2020 is when the owner began exploring code (the owner's choice, 2026-12-01).
+- **The picture:** shown whole, toned in sepia to match the prints beside it. The card and "Privacy and credits" say plainly that it is a present-day photograph, not a historical print, and that it was toned at the owner's request.
+- **The card:** from the biography, a role line ("A linguist turned software engineer, and the maker of this studio"), five short rows (background, practice, interests, community, status) and one quotation. Left out: the curator's essay, the alternative title, the list of technologies and the place of origin, to keep the card the size of the others and to publish no more than the exhibit needs.
+- **Rules:** this is an owner's exception to RULES 28h (a picture not from an institution, and toned) and to RULES 40 (the owner's own details, published by choice). Both rules now say so. Decision and safeguards: ADR-013 "Changed 2026-12-01".
+
+**Answered by the owner, 2026-12-01.** (4) The portrait was commissioned and paid for by the owner; the studio's name is not remembered; "it's mine". The card says so, without a photographer's credit. (6) The plaque reads 2020–present, from when the owner began exploring code. (Also: `gallery-originals/` is not to be committed, for its size.)
+
+(5) The selection from the biography is the one wanted, and every line of it is correct (the owner, 2026-12-01).

@@ -8,6 +8,7 @@
  * The cut-out never blocks: whatever is kept when the user presses the button is used.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePresenceClosing } from "@/components/ui/presence";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import {
@@ -194,13 +195,16 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
     }
   };
 
+  // comes and goes with the app's dialog motion (ui/presence.tsx); while closing it ignores Escape
+  const closing = usePresenceClosing();
   useEffect(() => {
+    if (closing) return;
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, [onClose, closing]);
 
   // the picture is shown as large as fits beside the panel
   const fit = Math.min(560 / img.width, 560 / img.height);
@@ -208,8 +212,8 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
   const brushPx = brush * fit;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Your product" className="absolute inset-0 z-20 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex max-h-full w-full max-w-[1120px] gap-4 overflow-auto rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white">
+    <div role="dialog" aria-modal="true" aria-label="Your product" className="dialog-backdrop absolute inset-0 z-20 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+      <div className="dialog-panel flex max-h-full w-full max-w-[1120px] gap-4 overflow-auto rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white">
         {/* the picture and the cut-out tools */}
         <section className="flex min-w-0 flex-col gap-3" aria-label="Cut-out">
           <div className="flex items-baseline justify-between gap-3">

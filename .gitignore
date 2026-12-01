@@ -45,3 +45,7 @@ next-env.d.ts
 
 # Relief: the depth model and runtime, fetched by scripts/fetch-depth-model.mjs (never committed)
 /public/studio/depth/
+
+# Gallery (PRD-006): the pictures as obtained, recorded with SHA-256 in ASSETS.md. Kept on the machine that makes
+# public/studio/gallery/ (scripts/gallery-images.mjs), not committed: about 40 MB (the owner's decision, 2026-12-01)
+/gallery-originals/

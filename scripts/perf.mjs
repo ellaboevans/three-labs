@@ -27,7 +27,8 @@
  *   --soak <ms>        unrecorded rendering before the uncapped pass (default 60000). Laptops slow
  *                      down after a minute or so of sustained GPU load; soaking first puts every
  *                      cost comparison in the same sustained state instead of straddling the change
- *   --scenes a,b       subset of walk,set,shoot,lap (lap: first-person, the scripted lap with physics on)
+ *   --scenes a,b       subset of walk,set,shoot,lap,gallery (lap: first-person, the scripted lap with physics on;
+ *                      gallery: facing the framed photographs on the front wall, PRD-006)
  *   --pass <p>         vsync | uncapped | both (default both)
  *   --no-ablations     baselines only
  *   --out <dir>        output directory (default perf-results)

@@ -13,7 +13,7 @@ import type { AblationKey } from "./bridge";
  * the camera ends where it began and every run sees the same views.
  */
 
-export type PerfSceneKey = "walk" | "set" | "shoot" | "lap";
+export type PerfSceneKey = "walk" | "set" | "shoot" | "lap" | "gallery";
 
 export interface PerfScene {
   key: PerfSceneKey;
@@ -49,6 +49,7 @@ const doc = (mode: "studio" | "camera", view: RoomView): StudioDoc => {
 
 const WIDE = view("wide");
 const SET = view("set");
+const GALLERY_VIEW = view("gallery");
 /** Shoot sweeps this many degrees of azimuth from the hero shot, the same arc as the app's "Slow sweep". */
 const SWEEP_DEG = -38;
 
@@ -91,6 +92,18 @@ export const PERF_SCENES: PerfScene[] = [
     camera: () => undefined,
     inactive: ["mirror", "dof"],
     firstPerson: true,
+  },
+  {
+    // PRD-006: the one view the other scenes never see. They all look away from the front wall.
+    key: "gallery",
+    label: "Gallery: facing the framed photographs on the front wall, tracking 3 m along them",
+    state: doc("studio", GALLERY_VIEW),
+    camera: (k, pos, target) => {
+      const dx = 1.5 - 3 * k;
+      pos.set(GALLERY_VIEW.pos[0] + dx, GALLERY_VIEW.pos[1], GALLERY_VIEW.pos[2]);
+      target.set(GALLERY_VIEW.target[0] + dx, GALLERY_VIEW.target[1], GALLERY_VIEW.target[2]);
+    },
+    inactive: ["mirror", "dof"],
   },
 ];
 

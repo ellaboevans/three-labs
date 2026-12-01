@@ -355,6 +355,25 @@ Medium, vsync, all four harness scenes, the watch on the turntable. p50 was 16.7
 
 Low and High tiers' frame rates; any other machine; a production build; the bottle on a machine with nothing else running at all (this one had other sessions and system services coming and going). Cap-off numbers after the first 20 s of a browser session are unreliable on this machine and were not used.
 
+## Gallery results (measured 2026-11-30)
+
+The framed photographs on the front wall (PRD-006, ADR-013). Apple M3 MacBook, Chrome headless on the GPU (ANGLE Metal), Medium pinned at pixel ratio 1.5 (1920 × 1200), bottle, Noir, development build, vsync pass only, 5 s per scene. One session with the gallery hung, one with its list emptied, minutes apart; draw calls, triangles and the memory ledger are exact, so one pair is enough for them. Raw files: [`perf/gallery-2026-11-30-apple-m3/`](./perf/gallery-2026-11-30-apple-m3/).
+
+| Scene | Draw calls, emptied → hung | Triangles | GPU memory (ledger) | p50 / p99 ms, hung |
+| --- | --- | --- | --- | --- |
+| Walk | 175 → 178 | 84,751 → 84,983 | 146.0 → 149.0 MB | 16.7 / 33.4 |
+| Set | 158 → 158 | 76,131 → 76,131 | 147.0 → 150.0 MB | 16.7 / 16.8 |
+| Shoot | 104 → 104 | 93,914 → 93,914 | 237.5 → 240.5 MB | 16.7 / 16.8 |
+| **Gallery** (new scene: facing the front wall, tracking 3 m along it) | 34 → 41 | 24,097 → 24,337 | 173.8 → 196.4 MB | 16.7 / 16.8 |
+
+- **Inside the Medium budget on every counter** (200 calls, 400k triangles, 300 MB). The emptied figures equal the last recorded ones (PHASES "Phase 9", fourth follow-up) and the untouched commit `ce15983` measured the same day (Walk 175, 84,751, 146.0 MB).
+- **What the gallery adds:** 7 draw calls and 240 triangles when the wall is in view; 3 calls and 232 triangles in Walk, which stands 0.7 m from the front wall with its back to it (the three merged meshes are inside the view's bounds; the four pictures are not). Memory: 3.0 MB for the plaques' texture, and 22.6 MB in all once the four pictures have been looked at. The pictures are not sent to the GPU until then, so Set and Shoot pay only for the plaques, and only in a session that has drawn them. Transfer: 257,954 bytes for the four files, after the room is on screen.
+- **Walk's p99 of 33.4 ms with the gallery hung is one dropped frame in a 5 s run** (p95 16.8 ms); the emptied run's was 16.8 ms. One run each, on a machine with other work going on, so it is not evidence either way; it was not repeated.
+- **The gallery scene's memory figure includes Camera view's leftovers:** it ran after Shoot in both sessions, so both numbers carry the buffers three.js keeps from Camera view. The difference between them is the gallery's.
+- **Found, not fixed, and not the gallery's: Studio view does not come to rest in the harness.** "Idle" read 13.2 frames a second after the Gallery scene with the gallery hung, 13.2 with it emptied, 14 after Walk alone, 13.4 after Walk on the untouched commit `ce15983`, and 0 after Shoot. Earlier phases recorded "idle 0 fps" from runs that ended in Camera view. So something in Studio view keeps asking for frames at about the live preview's rate (PHASES "Phase 9", fourth follow-up: the screens' picture is redrawn at most 15 times a second while something moves). Whether a user's idle Studio view does the same, outside the harness, was not checked. RULES 23 says it should not.
+- **With the fifth frame (2026-12-01, the maker's portrait).** The Gallery view moved back to 6 m, so its scene is of a new picture; measured emptied and hung from there, minutes apart: 37 → 45 draw calls, 24,421 → 24,721 triangles, 145.8 → 174.5 MB with all five pictures seen (that pair ran alone, without Camera view's leftovers). In the full run: Walk 178 calls, 85,041 triangles, 149.7 MB; Set 158, 76,131, 150.7 MB; Shoot 104, 93,914, 241.3 MB; p50 16.7 and p99 16.8 ms in all four scenes. Inside the Medium budget. Transfer: 337,710 bytes for the five files.
+- **Not measured:** Low, High and Cinema; Daylight (the counters do not depend on the mood); an uncapped pass, so frame time says only that nothing took longer than a frame; any other machine; a production build.
+
 ## Phase 6 results (measured 2026-11-29)
 
 Evidence: `perf/phase6-2026-11-29-apple-m3/`.

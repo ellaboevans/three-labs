@@ -136,6 +136,36 @@
   .hint-fold { transition: none; }
 }
 
+/* Dialogs (components/ui/presence.tsx): the backdrop fades while the panel rises a few pixels and
+   settles from a touch smaller; closing eases both back out, quicker. The dock's curves. The
+   lengths here and DIALOG_ENTER_MS / DIALOG_EXIT_MS in presence.tsx are kept equal by a test. */
+@keyframes dialog-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dialog-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dialog-panel-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.965); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dialog-panel-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+.dialog-backdrop { animation: dialog-backdrop-in 0.26s cubic-bezier(0.25, 0.8, 0.25, 1) both; }
+.dialog-panel { animation: dialog-panel-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both; transform-origin: 50% 55%; }
+[data-presence="closed"] .dialog-backdrop { animation: dialog-backdrop-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+[data-presence="closed"] .dialog-panel { animation: dialog-panel-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+/* reduced motion, from the system or from the studio's own switch: no movement, and gone at once */
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop, .dialog-panel, [data-presence="closed"] .dialog-backdrop, [data-presence="closed"] .dialog-panel { animation: none; }
+}
+[data-reduce-motion="on"] .dialog-backdrop, [data-reduce-motion="on"] .dialog-panel,
+[data-reduce-motion="on"] [data-presence="closed"] .dialog-backdrop, [data-reduce-motion="on"] [data-presence="closed"] .dialog-panel { animation: none; }
+
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
