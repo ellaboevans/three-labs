@@ -537,7 +537,7 @@ Sent back in `crew-incoming/`: the `.glb` (18,004 triangles, 53 bones, 52 face s
 
 ### Follow-up, 2026-12-02: v2 adopted (the owner's reworked character)
 
-The owner reworked the character on their machine (modelled on themselves, at their request; their own 8 s idle; the UAL walk tuned) and asked for it on `studio-big-studio` to test. **v2 is now the photographer;** `?crew=v1` shows v1, which also stands in while v2 loads or if it cannot. Details: ADR-005 "Photographer v2 adopted"; PRD-004 "Photographer v2 adopted"; evidence in `perf/photographer-v2-2026-12-02-apple-m3/`.
+The owner reworked the character on their machine (modelled on themselves, at their request; their own 8 s idle; the UAL walk tuned) and asked for it on `studio-big-studio` to test. **v2 is now the photographer;** `?crew=v1` shows v1, which also stands in while v2 loads or if it cannot. **Accepted by the owner on 2026-12-02 and merged into `main`.** Details: ADR-005 "Photographer v2 adopted"; PRD-004 "Photographer v2 adopted"; evidence in `perf/photographer-v2-2026-12-02-apple-m3/`.
 
 - [x] **Recorded before use:** `ASSETS.md` "Photographer v2: the photographer" (each asset's pack page read on 2026-12-02; the likeness and consent stated). A test fails if the served file, `meta.json` and the register disagree.
 - [x] **One draw call:** `scripts/crew-build.mjs` merges the ten parts onto one atlas and one cut-out material; 22,016 triangles, 53 bones, 12 face shapes kept, 1.46 MB.

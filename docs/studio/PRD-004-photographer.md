@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike was approved and run, and **the owner's decision was no-go (2026-12-01)** (ADR-005 "Photographer v2 spike: results", PHASES "Phase 12"). **2026-12-02: the owner reworked the character and asked for it: v2 is the photographer, v1 behind `?crew=v1`** (see "Photographer v2 adopted" at the end; ADR-005 "Photographer v2 adopted").**
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike was approved and run, and **the owner's decision was no-go (2026-12-01)** (ADR-005 "Photographer v2 spike: results", PHASES "Phase 12"). **2026-12-02: the owner reworked the character and asked for it: v2 is the photographer, v1 behind `?crew=v1`; accepted by the owner on 2026-12-02, when they asked for the accepted changes to be merged into `main`** (see "Photographer v2 adopted" at the end; ADR-005 "Photographer v2 adopted").**
 
 ## Problem
 
@@ -183,7 +183,7 @@ The owner reworked the character on their machine (modelled on themselves, by th
 
 | | Status |
 | --- | --- |
-| R8 Looks | The owner's own character; judged by the owner while testing. Hands with fingers, clothes, hair, beard, glasses |
+| R8 Looks | The owner's own character; accepted by the owner on 2026-12-02. Hands with fingers, clothes, hair, beard, glasses |
 | R9 Moves | Built: the owner's idle and the tuned walk over the v1 planner; feet 0.00025 mm at most; the hand reaches the stand by leaning when it must (up to 55 mm off when even the full lean is short, v1 224 mm). Jobs stay deterministic; the idle's phase at rest follows the time he has been seen |
 | R10 Face | Blinks built (seeded schedule, eyes open with "Reduce motion"). Brows, smile, jaw, squint and press shapes are served but not driven yet; no eye bones |
 | R11 Sources | ASSETS.md "Photographer v2: the photographer" |

@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner and then run; see "Photographer v2" and "Photographer v2 spike: results" at the end. **The owner's decision: no-go (2026-12-01). v1 stays the photographer; the spike is kept behind its development switch as a record.** **2026-12-02: reversed by the owner with a reworked character: v2 is the photographer, and v1 stays one switch away (`?crew=v1`); see "Photographer v2 adopted" at the end.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
+Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner and then run; see "Photographer v2" and "Photographer v2 spike: results" at the end. **The owner's decision: no-go (2026-12-01). v1 stays the photographer; the spike is kept behind its development switch as a record.** **2026-12-02: reversed by the owner with a reworked character: v2 is the photographer, and v1 stays one switch away (`?crew=v1`); see "Photographer v2 adopted" at the end. That section is accepted by the owner on 2026-12-02, when they asked for the accepted changes to be merged into `main`.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
 
 ## Context
 
@@ -320,7 +320,7 @@ Low, High and Cinema tiers; a production build (the spike is development only); 
 
 ## Photographer v2 adopted (2026-12-02)
 
-**The owner's decision, 2026-12-02.** The owner reworked the character on their own machine, said "I like this character … I really made sure that it was exactly as what I wanted", and asked for it on the `studio-big-studio` branch to test. So the no-go of 2026-12-01 is reversed: **v2 is the photographer** in development and production builds. Still Proposed, like the rest of this ADR, until the owner accepts it after testing.
+**The owner's decision, 2026-12-02.** The owner reworked the character on their own machine, said "I like this character … I really made sure that it was exactly as what I wanted", and asked for it on the `studio-big-studio` branch to test. So the no-go of 2026-12-01 is reversed: **v2 is the photographer** in development and production builds. **Accepted:** accepted by the owner on 2026-12-02, when they asked for the accepted changes to be merged into `main`. The rest of this ADR keeps its own status.
 
 ### What changed from the spike
 
