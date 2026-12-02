@@ -1,6 +1,6 @@
 # ADR-005 — Character: skinned glTF, a small state machine, grid navigation, targeted IK
 
-Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner and then run; see "Photographer v2" and "Photographer v2 spike: results" at the end. **The owner's decision: no-go (2026-12-01). v1 stays the photographer; the spike is kept behind its development switch as a record.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
+Status: **Proposed**. **2026-12-01: "Photographer v2" (a human-looking character) proposed, and its spike approved by the owner and then run; see "Photographer v2" and "Photographer v2 spike: results" at the end. **The owner's decision: no-go (2026-12-01). v1 stays the photographer; the spike is kept behind its development switch as a record.** **2026-12-02: reversed by the owner with a reworked character: v2 is the photographer, and v1 stays one switch away (`?crew=v1`); see "Photographer v2 adopted" at the end.** Item 7 (the player's first-person walk) built in Phase 5 (2026-11-29, accepted); see "Item 7 as built". **Phase 7 (2026-11-29, accepted):** the character, grid navigation, the animation state machine and one directed action are built, **with three deviations from this decision** (a procedural character instead of a skinned glTF, procedural clips instead of `AnimationMixer` actions, and planted feet with leg IK instead of "feet follow the clip"); see "Phase 7 as built". Also Proposed.
 
 ## Context
 
@@ -295,6 +295,8 @@ All inside the Medium budget (200 calls, 400k triangles, 300 MB). Frame time was
 
 ### The owner's decision: no-go (2026-12-01)
 
+*Reversed on 2026-12-02: see "Photographer v2 adopted" below. The removal steps here no longer apply.*
+
 The owner looked at the result and said **no-go**. So:
 
 - **v1 stays the photographer.** Nothing about the studio's normal path changes, and PRD-004 R7's budget stands (the proposed R13 does not replace it).
@@ -315,3 +317,41 @@ The spike answers the two questions it was for. **The approach works** (a CC0 bo
 ### Not checked
 
 Low, High and Cinema tiers; a production build (the spike is development only); the tether screens' preview and the Render with v2 on (he carries the same "studio only" tag as v1; not looked at); "Reduce motion" with v2; Camera view and first person with v2 (the same `visible` switch as v1; not looked at); the walk on a curve by eye; his shadow in the key light's shadow pass (the counters show no extra draws in the measured views, as for v1); power or heat at 12 Hz; whether a determinism test passes for v2 (none was written); the per-asset licence fields inside the pack zips (reported by the owner's machine); the video shows motion at 6.4 frames a second, not the studio's rate.
+
+## Photographer v2 adopted (2026-12-02)
+
+**The owner's decision, 2026-12-02.** The owner reworked the character on their own machine, said "I like this character … I really made sure that it was exactly as what I wanted", and asked for it on the `studio-big-studio` branch to test. So the no-go of 2026-12-01 is reversed: **v2 is the photographer** in development and production builds. Still Proposed, like the rest of this ADR, until the owner accepts it after testing.
+
+### What changed from the spike
+
+- **The character** (ASSETS.md "Photographer v2: the photographer"): **modelled on the studio's maker, at their request and with their consent**, which replaces "no real person's likeness" (PRD-004 R8) for this one character. MPFB 2.0.18, MakeHuman CC0 assets (skin toned to the owner's, short hair, a close beard, gunmetal half-rim glasses, a maroon polo), 22,016 triangles, 53 bones, 52 face shapes as received.
+- **His motion:** the walk is Quaternius's UAL `Walk_Loop` (CC0), retargeted and tuned on the owner's machine (chest, arm swing, relaxed hands); **the idle is the owner's own**, authored there (8 s: breathing, a weight shift, small head movement). Both are rotations only; the planner still owns the legs (§5, "Phase 7 as built").
+- **One draw call** (§8 allows five): `scripts/crew-build.mjs` merges his ten parts into one skinned mesh with one alpha-tested material over a packed atlas (colour 2048 × 1536 WebP, normal 1024 × 768, roughness/metal 256 × 192), keeps 12 of the 52 face shapes (blinks, brows, squints, smiles, presses, jaw) as sparse offsets, and writes 1.46 MB. The hair, brows, lashes, beard and glasses are cut-outs, so nothing sorts wrong.
+- **The hand reaches the stand.** When the grip is further than his arm, he leans toward it from the lower spine (`rigV2.ts`), only as far as needed and at most 0.65 rad, blended by the grip layer; then the arm IK runs as before. On his skeleton (tested): within reach, no lean and the wrist within 5 mm of its mark; out of reach, a lean and the wrist within 10 mm.
+- **Alive at rest (§9, built):** the owner's idle runs at **12 frames a second**, only while he is drawn (Studio view, not first person), no job is running, the tab is in front, his bounds are in the view, he is within 12 m, and "Reduce motion" is off (`alive.ts`, `idleMayRun`). Otherwise he holds still and the canvas rests. **He blinks** on a fixed, seeded schedule (`mulberry32`), every 2.4 to 5.6 s, a fifth of a second each; with "Reduce motion" his eyes stay open. Frames asked for only by his idle are marked (`crew/idleFrame.ts`), and the tether screens' preview skips them, since he is never in that picture.
+- **v1 is kept:** `?crew=v1` shows it, and it stands in while v2 loads and for good if the file cannot load (a console warning, not an error). Removing v1 is stage V4, not done.
+
+### Found on the way and fixed: Studio view never came to rest
+
+PRD-002 "Gallery results" recorded that Studio view kept rendering about 13 frames a second with nothing moving. **The cause was the screens' preview** (`PreviewRender.tsx`): every main frame armed a "last picture after things stop" timer, and that picture's own request for a frame armed the next timer, forever. Its own frame no longer arms one. Measured after the fix: v1 at rest 0 frames a second (was 13.2 to 14); the preview is still current after a light move (compared with a fresh draw).
+
+### Measured (Apple M3, Chrome headless on Metal, Medium, Noir; `perf/photographer-v2-2026-12-02-apple-m3/`)
+
+| | v1 | v2 |
+| --- | --- | --- |
+| Walk: draw calls · triangles · GPU memory | 178 · 85,043 · 150.5 MB | 178 · 104,833 · 176.7 MB |
+| Set | 158 · 76,131 · 151.5 MB | 158 · 92,097 · 177.7 MB |
+| Shoot (Camera view) | 104 · 93,914 · 242.0 MB | 104 · 93,914 · 268.3 MB |
+| Gallery | 45 · 24,723 · 203.2 MB | 45 · 24,723 · 229.5 MB |
+| At rest (harness "idle", after the Gallery scene) | 0 frames/s | 12 to 12.2 frames/s (he is in view) |
+
+- Two runs each, alternated; the counters repeat exactly. Frame times sit at the display's 16.7 ms in every scene for both, so they say nothing about his cost; his own posing costs **0.1 ms at p50, 0.2 ms at p95, 0.3 to 0.4 ms at p99** (`__crewV2.stats()`, over three light moves).
+- **Against R13 and Medium:** 22,016 triangles (≤ 35k), 53 bones (≤ 90), 1 draw call (≤ 5), **+26.3 MB GPU memory** (≤ 30 MB), 0.2 ms at p95 (≤ 1 ms), 1.46 MB download. Medium's budget (≤ 200 calls, ≤ 400k triangles, ≤ 300 MB) holds in every scene, Shoot at 268 MB the closest. The memory figure stays in Camera view, where he is hidden: the textures stay loaded.
+- **Idle, his own ticks:** 12 a second near and in view; 0 looking away, 0 from 18 m, 0 with "Reduce motion", 0 during a job (frames come anyway).
+- **Feet and hand, drawn** (`__crewV2.stats()`): planted feet moved at most 0.00025 mm over four light moves. On the key light's moves (two runs) the wrist was a palm from the grip within 0.001 mm. Over the key, fill and rim moves together it was off by up to 55 mm (11 mm on average), where a stand was further than his arm even with the full lean; v1 at the same moments: 224 mm (103 mm).
+- **Console** (by message type): no errors in any run; one warning, three.js's own `THREE.Clock` deprecation, present with v1 too. **Network:** his one file from this site, nothing else.
+
+### Not checked
+
+Low, High and Cinema tiers; a blink by eye (the schedule and the shapes are tested; a fifth of a second was not caught in a screenshot); first-person walking with v2 (the same `visible` switch as v1); the Render (he carries v1's "studio only" tag; the Render's own test forbids the photographer's modules); his look in Daylight beyond the four views taken; power or heat at 12 Hz; a light probe for his fill (§10 / R14, not built: he gets the mood's fill light, as v1).
+

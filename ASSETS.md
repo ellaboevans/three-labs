@@ -186,6 +186,8 @@ The fifth frame is not a historical photograph: it is a portrait of the studio's
 
 ## Photographer v2 spike: the character and his motion (2026-12-01)
 
+*Superseded on 2026-12-02 by "Photographer v2: the photographer" below. The spike's files are kept on the machine in `crew-incoming/archive-2026-12-01-spike/`; nothing from them is served any more.*
+
 Recorded **before use** (RULES 28f, 39; the owner's go-ahead of 2026-12-01, ADR-005 "Photographer v2"). A spike: the character is shown only in development, behind `?crew=v2`. The files as received are in `crew-incoming/`, which is **not committed** (`.gitignore`); the served file is built from them by `scripts/crew-build.mjs`, which checks both checksums below.
 
 ### The character, as received
@@ -237,3 +239,55 @@ The pack zips' SHA-256 values, MPFB's and Blender's versions and the download da
 - Meshes, skin weights and face shapes are as received.
 
 **Not established:** the per-asset licence fields inside the pack zips (reported by the owner's machine, not read here); who made the "game_engine" rig's definition and under which of MPFB's two licences it sits inside the add-on; whether the brown eye texture or any cloth texture carries a mark (none was seen in the screenshots or in the studio; the textures were not opened one by one).
+
+## Photographer v2: the photographer (2026-12-02)
+
+Recorded **before use** (RULES 28f, 39). The owner's go-ahead of 2026-12-01 (ADR-005 "Photographer v2") covered CC0 or MIT sources; on 2026-12-02 the owner sent a reworked character, said they liked it, and asked for it to be the studio's photographer (ADR-005 "Photographer v2 adopted"). He is shown by default; `?crew=v1` shows the procedural v1. The files as received are in `crew-incoming/`, which is **not committed** (`.gitignore`); the served file is built from them by `scripts/crew-build.mjs`, which checks the character's checksum.
+
+### The character, as received
+
+| | |
+| --- | --- |
+| File | `crew-incoming/photographer-v2-animated.glb`: glTF 2 binary, 4,893,084 bytes, SHA-256 `abbb42d7ee2cb78fc71fda19b8bf1a0d645d9cfd528ffcc71f4ba18904844da8`. 22,016 triangles and 17,074 vertices in 10 skinned meshes, 53 bones, 52 ARKit-style face shapes, embedded textures, clips `idle` and `walk`, nothing referenced from outside. Checked here by parsing the file |
+| Also received | `photographer-v2.glb` (the same character without clips, SHA-256 `81ef97ccc1f7778a1bffc39bb8053ae3f91df4a558311b79169120693a245d78`, not used), `photographer-v2-report.json` (`897915ad31c4f315c6b02f461201cc42faa5864253e538fde1fb030f5cd40265`), `assets-used.txt` (`9e29a4452c7705545fa53ad39d26de4eb6851a8481ca07257041c9a6def0837c`), `export-animated.py` (`68a2f042bb65d950f66852580ebe1d1909e46f28d921ca36b8dbed254828df94`) and screenshots |
+| Made by | The owner, on their own machine, in **Blender 5.3.0** with **MPFB 2.0.18** (`add-on-mpfb-v2.0.18.zip`, SHA-256 `c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad`), 2026-12-01 to 2026-12-02. The `.blend` stays on that machine |
+| Likeness | **The studio's maker, at their own request and with their consent** (`assets-used.txt`: "modelled on the product owner, at the owner's request and with the owner's consent"). Shaped with MPFB's sliders against one photograph the owner supplied; that photograph is not in the files and was not used as a texture. Nobody else's likeness (RULES 40) |
+| Licence | **CC0.** MakeHuman's licence page: "All core assets are shared under Creative Commons, CC0". MakeHuman's FAQ: "The exported models end up being licensed CC0 (Creative Commons Zero)." Both read on 2026-12-01 |
+
+Every asset in it, with its licence **as its pack's page lists it** (read on 2026-12-02 at `static.makehumancommunity.org/assets/assetpacks/…`):
+
+| Part | Pack · asset | Licence | Changed on the owner's machine |
+| --- | --- | --- | --- |
+| Body (low-poly topology) | MakeHuman system assets · `male1591` | CC0 | Shaped with MPFB's sliders |
+| Skin | MakeHuman system assets · `young_african_male` | CC0 | Texture darkened and desaturated to the owner's tone |
+| Eyes | MakeHuman system assets · `low-poly`, brown | CC0 | |
+| Eyebrows, eyelashes | MakeHuman system assets · `eyebrow001`, `eyelashes01` | CC0 | |
+| Hair | MakeHuman system assets · `short01` | CC0 | Fitted close to the head; front hairline raised in the texture |
+| Beard | Bodyparts 05 · `grinsegold_beard_sigmund_wip` | CC0 | Fitted close to the face; recoloured black, upper cheeks faded |
+| Glasses | Glasses 01 · `spamrakuen_sagerfrogs_glasses_03` | CC0 | Frames recoloured gunmetal, lenses cleared |
+| Shirt | Shirts 01 · `namuhekam_male_polo_shirt` | CC0 | Recoloured maroon; plain, no print |
+| Trousers | Pants 01 · `toigo_wool_pants` | CC0 | |
+| Boots | Shoes 01 · `toigo_ankle_boots_male` | CC0 | |
+| Face shapes | Faceunits 01 (ARKit-style) | CC0 | |
+| Skeleton | MPFB's built-in "game_engine" rig | As for the spike (above): part of an exported model; the rig file's own licence inside the add-on was not read | |
+
+The pack zips' SHA-256 values are in `assets-used.txt` (for example Bodyparts 05 `262bba42246f85b2a91f493dd920296b258a3b4544eb495c91c4d08e57c528fd`, Glasses 01 `f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd`). Its statement that each used asset is "CC0" in the packs' own `packs/<pack>.json` was **not checked here** (the zips are not on this machine); the pack pages were.
+
+### The motion
+
+| Clip | Source | Licence |
+| --- | --- | --- |
+| `walk` (1.333 s, two steps) | Quaternius, Universal Animation Library [Standard] v2.1, `Walk_Loop` (the download recorded in the spike section above: zip SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`), retargeted on the owner's machine and tuned there on 2026-12-02 (chest, arm swing, relaxed hands) | CC0 1.0 (`License.txt` in the download, read) |
+| `idle` (8 s) | **Authored by the owner's machine**, not from a library: relaxed stance, slow breathing, a gentle weight shift, small head movement | The owner's own work, made for this project |
+
+### The served file
+
+`public/studio/crew/photographer-v2.glb`: **1,455,668 bytes, SHA-256 `b6f36ae2a4c5cc86741fadac515da4a5fc5b0b5531d2b28b4de73667eb9f6e40`**, written by `scripts/crew-build.mjs` (deterministic; `src/studio/crew/v2/meta.json` holds the numbers, and `crewV2.test.ts` fails if the file, that list and this register disagree). What the build changes, and nothing else:
+
+- **One mesh, one material** (PRD-004 R13: at most 5 draw calls; this is 1). The ten parts are merged into one skinned mesh; their textures are packed, scaled down whole with gutters, into one 2048 × 1536 colour atlas (WebP), a 1024 × 768 normal atlas and a 256 × 192 roughness/metal atlas. One alpha-tested material (cut-off 0.35, double-sided) replaces the exported blends, so hair, brows, lashes, beard and glasses cannot sort wrong.
+- **Face shapes kept: 12 of 52** (both blinks, brows, squints, smiles, mouth presses, jaw), positions only, stored sparse. The other 40 are not served.
+- **Clips:** rotations only; the root and the legs' bones are left out (the footstep planner owns them, ADR-005 §5).
+- Geometry, skin weights and the kept shapes' offsets are as received.
+
+**Not established:** the per-asset licence fields inside the pack zips (reported by the owner's machine, not read here); the "game_engine" rig file's own licence inside the add-on.
+

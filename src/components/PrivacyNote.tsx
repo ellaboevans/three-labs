@@ -13,6 +13,7 @@
  * that comes from `gallery/works.ts`, and each part disappears when its entries are removed.
  */
 import { useEffect, useRef, useState } from "react";
+import { PHOTOGRAPHER_CREDIT } from "@/studio/crew/credit";
 import { Presence } from "@/components/ui/presence";
 import { CHAIR_NOTE, EQUIPMENT, EQUIPMENT_DISCLAIMER } from "@/studio/workstation/brands";
 import { WATCH_TRIBUTE_CREDIT } from "@/studio/products/credit";
@@ -110,6 +111,9 @@ export function PrivacyNote() {
                   {MAKER && <p className="mt-3">{makerDeclaration(MAKER)}</p>}
                 </section>
               )}
+
+              <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">The photographer</h3>
+              <p className="mt-2">{PHOTOGRAPHER_CREDIT}</p>
 
               <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">Everything else</h3>
               <p className="mt-2">

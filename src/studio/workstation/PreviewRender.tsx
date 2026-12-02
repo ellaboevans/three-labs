@@ -18,6 +18,7 @@
  */
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { isCrewIdleFrame } from "../crew/idleFrame";
 import { HalfFloatType, LinearFilter, LinearSRGBColorSpace, PerspectiveCamera, RGBAFormat, WebGLRenderTarget, type Object3D } from "three";
 import { ASPECTS, type StudioDoc } from "../doc";
 import { poseToPos, type CamPose } from "../shots";
@@ -55,7 +56,7 @@ export function PreviewRender({ doc, pose, active }: { doc: StudioDoc; pose: Cam
   const scene = useThree((s) => s.scene);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const held = useRef<{ rt: WebGLRenderTarget | null; aspect: number; last: number; trailing: number | null; cam: PerspectiveCamera | null }>({ rt: null, aspect: 0, last: -1e9, trailing: null, cam: null });
+  const held = useRef<{ rt: WebGLRenderTarget | null; aspect: number; last: number; trailing: number | null; cam: PerspectiveCamera | null; own: boolean }>({ rt: null, aspect: 0, last: -1e9, trailing: null, cam: null, own: false });
   const latest = useRef({ doc, pose, size, active });
   useEffect(() => {
     latest.current = { doc, pose, size, active };
@@ -162,6 +163,15 @@ export function PreviewRender({ doc, pose, active }: { doc: StudioDoc; pose: Cam
   useFrame(() => {
     if (!latest.current.active) return;
     const hd = held.current;
+    // the frame this preview asked for, to show a new picture on the screens, is not motion: it must
+    // not arm another trailing picture, or each would ask for the next and Studio view never rests
+    // (RULES 23; it rendered about 7 frames a second at rest, found 2026-12-02)
+    if (hd.own) {
+      hd.own = false;
+      return;
+    }
+    // nor is a frame only the photographer's idle asked for: he is never in this picture
+    if (isCrewIdleFrame()) return;
     const now = performance.now();
     if (now - hd.last >= PREVIEW_MIN_GAP_MS) {
       hd.last = now;
@@ -171,7 +181,10 @@ export function PreviewRender({ doc, pose, active }: { doc: StudioDoc; pose: Cam
     hd.trailing = window.setTimeout(() => {
       hd.trailing = null;
       hd.last = performance.now();
-      if (draw.current()) invalidate();
+      if (draw.current()) {
+        hd.own = true;
+        invalidate();
+      }
     }, TRAILING_MS);
   });
 
@@ -179,7 +192,10 @@ export function PreviewRender({ doc, pose, active }: { doc: StudioDoc; pose: Cam
   useEffect(() => {
     if (!active) return;
     const id = window.setTimeout(() => {
-      if (draw.current()) invalidate();
+      if (draw.current()) {
+        held.current.own = true;
+        invalidate();
+      }
     }, 160);
     return () => window.clearTimeout(id);
   }, [doc, pose, active, invalidate]);

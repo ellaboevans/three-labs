@@ -10,7 +10,8 @@
  * - **Pelvis.** At v1's height and sway, lowered if this character's legs (not v1's) need it to reach.
  * - **Legs.** Two-bone IK from the hip joints to the ankles, knees pointing the way the feet do.
  * - **The gripping arm**, blended in by the state machine's grip layer, and **the head's look**,
- *   as v1 does them.
+ *   as v1 does them. When the grip is further than his arm reaches, **he leans** toward it from the
+ *   lower spine, only as far as needed (at most `LEAN_MAX`), so the hand arrives on the stand.
  *
  * Everything is in the character's own space (he faces +z, his left is +x, the floor is y = 0 less
  * `lift`), on three.js objects, so the Node tests run it on the real skeleton read from the .glb.
@@ -24,7 +25,11 @@ const SIDES = ["l", "r"] as const;
 /** The most a leg may stretch, as a share of its length (v1 uses the same). */
 const REACH = 0.985;
 /** The wrist stops this far short of the grip: the palm. */
-const PALM = 0.07;
+export const PALM = 0.07;
+/** The most he leans toward a grip out of reach, radians (about 37°). */
+export const LEAN_MAX = 0.65;
+/** He leans until the shoulder is this share of his arm's length from the wrist's target. */
+const REACH_ARM = 0.97;
 
 export interface LegRig {
   thigh: Object3D;
@@ -74,6 +79,8 @@ const _a = new Vector3(), _b = new Vector3(), _u = new Vector3(), _pole = new Ve
 const _P = new Vector3(), _H = [new Vector3(), new Vector3()], _ank = [new Vector3(), new Vector3()], _ballT = new Vector3();
 const _q = new Quaternion(), _qi = new Quaternion(), _pelvisQ = new Quaternion(), _thighQ = new Quaternion(), _calfQ = new Quaternion(), _footQ = new Quaternion(), _ballQ = new Quaternion();
 const _wq = new Quaternion(), _wp = new Vector3(), _shoulder = new Vector3(), _clavQ = new Quaternion(), _upQ = new Quaternion(), _loQ = new Quaternion(), _d = new Quaternion();
+const _pivot = new Vector3(), _axis = new Vector3(), _arm0 = new Vector3(), _try = new Vector3(), _lean = new Quaternion(), _wristT = new Vector3();
+const YUP = new Vector3(0, 1, 0);
 const FWD = new Vector3(0, 0, 1);
 
 /** A rotation whose +y is `dir` and whose +z is as near to `bend` as it can be. */
@@ -208,22 +215,42 @@ export function applyPlanner(rig: RigV2, body: Body) {
   }
 
   // the trunk above the pelvis, as the clip left it: needed for the arm and the head
-  _wq.copy(_pelvisQ);
-  _wp.copy(_P);
-  for (const s of rig.spine) {
-    _wp.add(_v.copy(s.position).applyQuaternion(_wq));
-    _wq.multiply(s.quaternion);
-  }
+  trunk(rig);
 
   // the gripping arm: IK to the stand, blended in by the grip layer
   if (body.gripOn && L.grip > 0.001) {
     const arm = rig.arms[body.gripSide > 0 ? 0 : 1];
-    _clavQ.copy(_wq).multiply(arm.clavicle.quaternion);
-    _shoulder.copy(arm.clavicle.position).applyQuaternion(_wq).add(_wp).add(_v.copy(arm.upper.position).applyQuaternion(_clavQ));
+    shoulderOf(arm, _shoulder);
     // the grip in the character's space (the model is lifted, so the floor is lower by that much)
     const dx = body.grip.x - body.x, dz = body.grip.z - body.z;
     _t.set(dx * Math.cos(body.yaw) - dz * Math.sin(body.yaw), body.grip.y - rig.lift, dx * Math.sin(body.yaw) + dz * Math.cos(body.yaw));
+    const reach = REACH_ARM * (arm.l1 + arm.l2);
     _v.copy(_shoulder).sub(_t).normalize().multiplyScalar(PALM).add(_t);
+    if (_shoulder.distanceTo(_v) > reach) {
+      // lean the trunk toward the grip about the lower spine's joint: the least angle that brings the shoulder within reach
+      _pivot.copy(rig.spine[0].position).applyQuaternion(_pelvisQ).add(_P);
+      _axis.set(_t.x - _pivot.x, 0, _t.z - _pivot.z);
+      if (_axis.lengthSq() > 1e-8) {
+        _try.copy(_axis).normalize();
+        _axis.crossVectors(YUP, _try).normalize();
+        _arm0.copy(_shoulder).sub(_pivot);
+        let lo = 0, hi = LEAN_MAX;
+        for (let k = 0; k < 14; k++) {
+          const mid = (lo + hi) / 2;
+          _try.copy(_arm0).applyQuaternion(_lean.setFromAxisAngle(_axis, mid)).add(_pivot);
+          _wristT.copy(_try).sub(_t).normalize().multiplyScalar(PALM).add(_t);
+          if (_try.distanceTo(_wristT) > reach) lo = mid;
+          else hi = mid;
+        }
+        _lean.setFromAxisAngle(_axis, hi * L.grip);
+        // spine_01's world turn becomes lean · (pelvis · spine_01): in the pelvis's frame, pelvis⁻¹ · lean · pelvis
+        _q.copy(_qi.copy(_pelvisQ).invert()).multiply(_lean).multiply(_pelvisQ);
+        rig.spine[0].quaternion.premultiply(_q);
+        trunk(rig);
+        shoulderOf(arm, _shoulder);
+        _v.copy(_shoulder).sub(_t).normalize().multiplyScalar(PALM).add(_t);
+      }
+    }
     _pole.set(body.gripSide * 0.55, -0.45, -0.6);
     twoBone(_shoulder, _v, arm.l1, arm.l2, _pole, _a, _b, _u);
     frame(_a, _u, _upQ).multiply(arm.upperFix);
@@ -240,6 +267,22 @@ export function applyPlanner(rig: RigV2, body: Body) {
     turn(rig.neck, body.q[B.neck]); // leaves the neck's rotation in _wq: the head's parent
     turn(rig.head, body.q[B.head]);
   }
+}
+
+/** The trunk's forward kinematics from the pelvis (`_P`, `_pelvisQ`): leaves the last spine bone's rotation in `_wq` and its joint in `_wp`. */
+function trunk(rig: RigV2) {
+  _wq.copy(_pelvisQ);
+  _wp.copy(_P);
+  for (const s of rig.spine) {
+    _wp.add(_v.copy(s.position).applyQuaternion(_wq));
+    _wq.multiply(s.quaternion);
+  }
+}
+
+/** The shoulder joint (top of the upper arm) in the character's space, from the trunk in `_wq`/`_wp`. Sets `_clavQ`. */
+function shoulderOf(arm: ArmRig, out: Vector3) {
+  _clavQ.copy(_wq).multiply(arm.clavicle.quaternion);
+  out.copy(arm.clavicle.position).applyQuaternion(_wq).add(_wp).add(_v.copy(arm.upper.position).applyQuaternion(_clavQ));
 }
 
 /** Turn `bone` (whose parent's rotation is in `_wq`) by v1's local turn `local`, given about the chest's axes (`_d`). Leaves the bone's rotation in `_wq`. */

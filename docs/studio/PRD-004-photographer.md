@@ -1,6 +1,6 @@
 # PRD-004 — The photographer (cameraman) character
 
-Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike was approved and run, and **the owner's decision was no-go (2026-12-01): v1 stays the photographer** (ADR-005 "Photographer v2 spike: results", PHASES "Phase 12").**
+Status: Proposed · Depends on: ADR-005, ADR-003, PRD-002 · Related: PRD-003 · Stage A (first-person walk) built in Phase 5 (2026-11-29, accepted). **Phase 7 (2026-11-29, accepted):** the character (stage B, partly) and one directed action, "move a light" (stage C, partly); see "Built so far". Stage D not started. **2026-12-01: "Photographer v2" (a human-looking photographer) requested by the owner and written up below; its spike was approved and run, and **the owner's decision was no-go (2026-12-01)** (ADR-005 "Photographer v2 spike: results", PHASES "Phase 12"). **2026-12-02: the owner reworked the character and asked for it: v2 is the photographer, v1 behind `?crew=v1`** (see "Photographer v2 adopted" at the end; ADR-005 "Photographer v2 adopted").**
 
 ## Problem
 
@@ -68,7 +68,7 @@ Each prop declares points in its glTF: `grip`, `handle`, `mount`, `stand_here`. 
 - R4. One character visible at a time at full detail; distance LOD.
 - R5. Commands are asynchronous and interruptible; the scene document is the source of truth and the character is a visualiser of changes (ADR-004). Skipping the animation applies the change immediately.
 - R6. Reduced motion option: character teleports, no walking.
-- R7. Budget: ≤ 15k triangles, ≤ 60 bones, one 1k texture set, ≤ 1 ms CPU per frame on the Medium tier. **Proposed in its place for v2 (2026-12-01; R13 below): ≤ 35k triangles, ≤ 90 bones, ≤ 5 draw calls, ≤ 30 MB GPU memory, ≤ 1 ms CPU at p95.** The spike measures it before it replaces this line.
+- R7. Budget: ≤ 15k triangles, ≤ 60 bones, one 1k texture set, ≤ 1 ms CPU per frame on the Medium tier. **Replaced for v2 by R13 (2026-12-02, with the owner's adoption of v2): ≤ 35k triangles, ≤ 90 bones, ≤ 5 draw calls, ≤ 30 MB GPU memory, ≤ 1 ms CPU at p95.** R7 still describes v1, kept behind `?crew=v1`.
 
 ## Asset questions
 
@@ -121,7 +121,7 @@ The Phase 7 photographer does his job (walks, plans a path, grips a stand, never
 
 - **R8. Looks.**
   - A human body with a face, eyes that blink and look, hands with fingers, clothes with folds, and hair.
-  - Stylised-realistic: proportions slightly simplified, never cartoon or toon. No real person's likeness.
+  - Stylised-realistic: proportions slightly simplified, never cartoon or toon. No real person's likeness, **except the studio's maker, who asked for the photographer to be modelled on them and consented (2026-12-02)**. Nobody else's.
   - Seen from 1 m he must not look uncanny, and **he must look good** (the owner, 2026-12-01): fit, well-groomed, neatly dressed. Judged by the owner.
 - **R9. Moves.**
   - Motion from real or carefully hand-made human movement, layered over the v1 system: the footstep planner still places the feet, arm IK still finds the grip, and look-at still aims the head.
@@ -134,7 +134,7 @@ The Phase 7 photographer does his job (walks, plans a path, grips a stand, never
 - **R12. Idle cost.**
   - While only the idle plays, he asks for at most about 12 frames a second, and only when on screen and within about 12 m. Otherwise nothing renders (RULES 23).
   - "Reduce motion" turns idle motion off.
-- **R13. Budget (proposed, replaces R7):**
+- **R13. Budget (replaces R7 for v2 since 2026-12-02; Proposed):**
   - ≤ 35,000 triangles, ≤ 90 bones, ≤ 5 draw calls (plus his shadow), ≤ 30 MB GPU memory, ≤ 1 ms CPU per frame at p95 on Medium.
   - Download measured and reported.
 - **R14. Light.** He picks up the room's baked light where he stands (a light probe from the bake) and has a contact shadow, so he does not look pasted on. Exposure matched to the room.
@@ -176,3 +176,21 @@ Unchanged: no cloth or hair simulation, no speech or dialogue, no free-form cust
 ### The spike, in short (2026-12-01)
 
 Run with `?crew=v2` in development. **From 5 m and beyond, and walking, he reads as a person; at about 1 m he does not yet "look good"** (R8): the face is angular and dark, skin shows through the shirt when he moves, the hair is a cap, and nothing moves at rest. Planted feet do not slide (0.0005 mm as drawn), he costs 0.2 ms a frame, and he is inside the proposed budget except for draw calls (8 against 5). The hand does not reach the light stand, which was already true of v1 and now shows. My recommendation was to go after a second Blender pass on the head, clothes, hair and materials. **The owner decided no-go on 2026-12-01:** v1 stays, R7's budget stands (R13 does not replace it), and the requirements R8 to R15 above stay Proposed and unbuilt. The owner did not say what should happen instead. Details, numbers and pictures: ADR-005 "Photographer v2 spike: results".
+
+### Photographer v2 adopted (2026-12-02)
+
+The owner reworked the character on their machine (modelled on themselves, by their choice; their own idle; the UAL walk tuned) and asked for it on the `studio-big-studio` branch: **v2 is the photographer**, with v1 behind `?crew=v1` and standing in while v2 loads or if it cannot. Where each requirement stands (numbers and method: ADR-005 "Photographer v2 adopted"):
+
+| | Status |
+| --- | --- |
+| R8 Looks | The owner's own character; judged by the owner while testing. Hands with fingers, clothes, hair, beard, glasses |
+| R9 Moves | Built: the owner's idle and the tuned walk over the v1 planner; feet 0.00025 mm at most; the hand reaches the stand by leaning when it must (up to 55 mm off when even the full lean is short, v1 224 mm). Jobs stay deterministic; the idle's phase at rest follows the time he has been seen |
+| R10 Face | Blinks built (seeded schedule, eyes open with "Reduce motion"). Brows, smile, jaw, squint and press shapes are served but not driven yet; no eye bones |
+| R11 Sources | ASSETS.md "Photographer v2: the photographer" |
+| R12 Idle cost | Built: 12 frames a second only when drawn, in view, within 12 m, no job, the tab in front, and not with "Reduce motion"; 0 otherwise (measured) |
+| R13 Budget | Met: 22,016 triangles, 53 bones, 1 draw call, +26.3 MB, 0.2 ms at p95, 1.46 MB |
+| R14 Light | Not built: the mood's fill light and v1's contact shadow, as v1 |
+| R15 | Unchanged |
+
+Stages: V1 done, **V2 "Alive" partly** (blinks and idle; not the eyes, brows or light probe), V3 not started (his own captured motions), **V4 partly** (v2 is the photographer; v1's code is kept, not retired).
+

@@ -535,6 +535,19 @@ Sent back in `crew-incoming/`: the `.glb` (18,004 triangles, 53 bones, 52 face s
 
 **Open for the owner:** the phone capture tool for V3; whether to commission later.
 
+### Follow-up, 2026-12-02: v2 adopted (the owner's reworked character)
+
+The owner reworked the character on their machine (modelled on themselves, at their request; their own 8 s idle; the UAL walk tuned) and asked for it on `studio-big-studio` to test. **v2 is now the photographer;** `?crew=v1` shows v1, which also stands in while v2 loads or if it cannot. Details: ADR-005 "Photographer v2 adopted"; PRD-004 "Photographer v2 adopted"; evidence in `perf/photographer-v2-2026-12-02-apple-m3/`.
+
+- [x] **Recorded before use:** `ASSETS.md` "Photographer v2: the photographer" (each asset's pack page read on 2026-12-02; the likeness and consent stated). A test fails if the served file, `meta.json` and the register disagree.
+- [x] **One draw call:** `scripts/crew-build.mjs` merges the ten parts onto one atlas and one cut-out material; 22,016 triangles, 53 bones, 12 face shapes kept, 1.46 MB.
+- [x] **The hand reaches the stand:** he leans from the lower spine when the grip is beyond his arm (`rigV2.ts`; tested on his skeleton; drawn: within 0.001 mm on the key light's moves, up to 55 mm over all three lights, v1 224 mm).
+- [x] **Alive at rest:** the owner's idle at 12 frames a second only while seen and near, never with "Reduce motion" (RULES 23 amended); seeded blinks. Measured: 12 a second in view, 0 looking away, 0 from 18 m, 0 with "Reduce motion".
+- [x] **Studio view rests again:** the screens' preview no longer keeps itself drawing (PRD-002 "Gallery results" found it): v1 at rest 0 frames a second, was about 13.
+- [x] **Measured (M3, Medium, Noir, alternated):** draw calls unchanged in every scene (178, 158, 104, 45); +19,790 triangles in Walk, +15,966 in Set, Camera view unchanged; +26.3 MB GPU memory; posing 0.2 ms at p95; inside Medium everywhere.
+- [x] **Looked at:** both moods, from the front at 2.6 m, the face at 0.85 m, the side, and 5 m; mid-walk; the v1 fallback with his file blocked. **Not looked at:** a blink by eye, first person, Low/High/Cinema.
+- [x] **Gates:** `tsc`, lint and tests clean; no console errors by type in any run; his one file is the only request he makes; a production build after stopping the dev server.
+
 ## Order and dependencies
 
 ```

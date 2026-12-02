@@ -1,31 +1,34 @@
 #!/usr/bin/env node
 /**
- * Builds the photographer v2 spike's served file (ADR-005 "Photographer v2", PHASES "Phase 12").
+ * Builds the photographer's served file (ADR-005 "Photographer v2 adopted", PRD-004 R13).
  * Usage: node scripts/crew-build.mjs
  *
- * In (git-ignored, recorded in ASSETS.md with their SHA-256, which this script checks):
- *   crew-incoming/photographer-v2.glb     the character, as exported from Blender with MPFB2 (CC0)
- *   crew-incoming/ual/UAL1_Standard.glb   Quaternius, Universal Animation Library (CC0), the in-place file
+ * In (git-ignored, recorded in ASSETS.md with its SHA-256, which this script checks):
+ *   crew-incoming/photographer-v2-animated.glb   the character with its two clips, exported by the
+ *                                                 owner from Blender (MPFB2 assets, CC0; the walk is
+ *                                                 Quaternius UAL "Walk_Loop", CC0, retargeted and
+ *                                                 tuned there; the idle is authored there)
  * Out:
- *   public/studio/crew/photographer-v2.glb   the character with smaller textures, opaque materials and
- *                                            two clips (idle, walk) retargeted onto his skeleton
+ *   public/studio/crew/photographer-v2.glb   one skinned mesh, one material, three small textures
  *   src/studio/crew/v2/meta.json             sizes, checksums and the walk clip's step timing
  *
- * What it changes, and nothing else:
- * - Textures are scaled down (TEXTURE_PX below) so the character fits the proposed GPU budget
- *   without a KTX2 encoder (ADR-005 §8). Meshes, skin weights and face shapes are untouched.
- * - Materials: Blender exported every one as alpha-blended and double-sided. Skin, clothes, shoes
- *   and eyes become opaque; hair, brows and lashes become alpha-tested cut-outs. No sorting, and
- *   the shirt no longer shows what is behind it.
- * - Clips are retargeted here, at build time, never in the browser (ADR-005 §4). Both skeletons
- *   use the same bone names. For each bone and each frame, the source bone's rotation away from
- *   its rest pose (in model space) is applied to the target bone's rest pose, after turning the
- *   target's rest direction onto the source's, so different rest poses (A-pose against A-pose
- *   with other angles) and different bone rolls do not matter. Rotations only: the pelvis's
- *   position and the legs are the footstep planner's at run time.
+ * What it does, and why:
+ * - **One mesh, one material** (R13: ≤ 5 draw calls). The ten meshes (body, eyes, brows, lashes,
+ *   hair, beard, glasses, shirt, trousers, boots) share one skeleton, so they are merged into one
+ *   primitive; their ten textures are packed into one colour atlas, with the UVs moved to match.
+ *   Parts exported as opaque get a solid alpha in the atlas; hair, beard, brows, lashes and the
+ *   glasses keep theirs and are cut out by one alpha test (the glasses' lenses, at 20 %, drop out).
+ *   Normal maps (beard, boots) go into a half-size normal atlas, flat elsewhere; each part's
+ *   roughness and metalness into a tiny metallic-roughness atlas.
+ * - **Twelve face shapes, not fifty-two** (ADR-005 §6): blinks, brows, smile, lip press, squint and
+ *   jaw, merged across every part that has them (a part without one gets no movement for it).
+ *   Shape normals are dropped. Stored sparse, so only the vertices that move are in the file.
+ * - **The two clips as exported**, rotations only, legs and root dropped: the footstep planner
+ *   owns the legs and the pelvis's place at run time (`rigV2.ts`). The walk's step timing is read
+ *   from the clip's own feet before the legs are dropped.
  *
- * Needs `cwebp` (libwebp) to scale the WebP textures. three.js is used for its maths only.
- * The output depends on cwebp's version: update meta.json and ASSETS.md when the bytes change.
+ * Needs `dwebp` and `cwebp` (libwebp) and ImageMagick 7 (`magick`). three.js is used for its maths
+ * only. The output depends on those tools' versions: update meta.json and ASSETS.md when it changes.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -36,315 +39,376 @@ import { fileURLToPath } from "node:url";
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const IN = {
-  character: { file: "crew-incoming/photographer-v2.glb", sha256: "8f23ad6a0c5ace0430f33dfbd4a3fe37251f562a719cc98a5df71c371b2749a8" },
-  clips: { file: "crew-incoming/ual/UAL1_Standard.glb", sha256: "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997" },
-};
+const IN = { file: "crew-incoming/photographer-v2-animated.glb", sha256: "abbb42d7ee2cb78fc71fda19b8bf1a0d645d9cfd528ffcc71f4ba18904844da8" };
 const OUT_GLB = "public/studio/crew/photographer-v2.glb";
 const OUT_META = "src/studio/crew/v2/meta.json";
 
-/** Longest side of each texture as served, by the image's name in the export. Anything not listed keeps its size. */
-const TEXTURE_PX = {
-  skin_male_african_middleage: 1024,
-  skin_male_african_middleage_NRM: 1024,
-  Polo_Base_Color: 1024,
-  Pants_wool: 512,
-  BootsAnkleM: 512,
-  "BootsAnkle-norm": 512,
-  male02_diffuse_black: 512,
-  brown_eye: 256,
-  eyebrow001: 256,
-  eyelashes01: 256,
-};
-/** Materials that keep a cut-out edge (alpha test). Every other material becomes opaque. */
-const CUTOUT = /hair|eyebrow|eyelash/i;
-/** Source clip name → the name it is served under. */
-const CLIPS = { Idle_Loop: "idle", Walk_Loop: "walk" };
-const FPS = 30;
+/** Face shapes kept (ADR-005 §6). */
+export const KEEP_SHAPES = [
+  "eyeBlinkLeft", "eyeBlinkRight", "browInnerUp", "browDownLeft", "browDownRight", "eyeSquintLeft", "eyeSquintRight",
+  "mouthSmileLeft", "mouthSmileRight", "mouthPressLeft", "mouthPressRight", "jawOpen",
+];
+/** Bones the clips may not drive: the planner owns them (as `PLANNER_BONES` in rigV2.ts, plus the root). */
+const PLANNER_BONES = new Set(["root", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]);
+
+/** The colour atlas, and where each part goes in it (pixels, top-left origin). Matched by material name. */
+const ATLAS = { w: 2048, h: 1536, gutter: 8 };
+const SLOTS = [
+  { part: "body", match: /^Human\.body$/, x: 0, y: 0, w: 1024, h: 1024, rough: 0.55, metal: 0 },
+  { part: "shirt", match: /polo/i, x: 1024, y: 0, w: 512, h: 512, rough: 0.85, metal: 0 },
+  { part: "eyes", match: /^makeskinmaterial$/, x: 1536, y: 0, w: 512, h: 512, rough: 0.15, metal: 0 },
+  { part: "beard", match: /beard/i, x: 1024, y: 512, w: 512, h: 512, rough: 0.95, metal: 0 },
+  { part: "trousers", match: /pants/i, x: 1536, y: 512, w: 512, h: 512, rough: 0.8, metal: 0 },
+  { part: "boots", match: /boots/i, x: 0, y: 1024, w: 512, h: 512, rough: 0.7, metal: 0 },
+  { part: "brows", match: /eyebrow/i, x: 512, y: 1024, w: 256, h: 256, rough: 0.6, metal: 0 },
+  { part: "lashes", match: /eyelash/i, x: 768, y: 1024, w: 256, h: 256, rough: 0.6, metal: 0 },
+  { part: "glasses", match: /glasses/i, x: 512, y: 1280, w: 64, h: 64, rough: 0.35, metal: 0.8 },
+  { part: "hair", match: /short01|hair/i, x: 1024, y: 1024, w: 1024, h: 512, rough: 0.7, metal: 0 },
+];
+const ALPHA_CUTOFF = 0.35;
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 const pad4 = (n) => (n + 3) & ~3;
+const tmp = mkdtempSync(path.join(os.tmpdir(), "crew-"));
+const run = (cmd, args) => execFileSync(cmd, args, { stdio: ["ignore", "ignore", "inherit"] });
 
-/* ---------- GLB in and out ---------- */
+/* ---------- reading the GLB ---------- */
 
-function readGlb(rel, expect) {
-  const buf = readFileSync(path.join(ROOT, rel));
-  const got = sha256(buf);
-  if (got !== expect) throw new Error(`${rel}: SHA-256 is ${got}, not the recorded ${expect}`);
-  if (buf.toString("ascii", 0, 4) !== "glTF" || buf.readUInt32LE(4) !== 2) throw new Error(`${rel}: not a glTF 2 binary`);
-  const jsonLen = buf.readUInt32LE(12);
-  const json = JSON.parse(buf.toString("utf8", 20, 20 + jsonLen));
-  const binStart = 20 + jsonLen + 8;
-  const bin = buf.subarray(binStart, binStart + buf.readUInt32LE(20 + jsonLen));
-  if (json.buffers.length !== 1 || json.buffers[0].uri) throw new Error(`${rel}: expected one embedded buffer`);
-  return { json, bin, bytes: buf.length };
-}
+const buf = readFileSync(path.join(ROOT, IN.file));
+if (sha256(buf) !== IN.sha256) throw new Error(`${IN.file}: SHA-256 is ${sha256(buf)}, not the recorded ${IN.sha256}`);
+if (buf.toString("ascii", 0, 4) !== "glTF" || buf.readUInt32LE(4) !== 2) throw new Error("not a glTF 2 binary");
+const jsonLen = buf.readUInt32LE(12);
+const src = JSON.parse(buf.toString("utf8", 20, 20 + jsonLen));
+const bin = buf.subarray(20 + jsonLen + 8, 20 + jsonLen + 8 + buf.readUInt32LE(20 + jsonLen));
 
-/** Lay the buffer views out again (each a Buffer in `views`, in bufferView order) and write the file. */
-function writeGlb(rel, json, views) {
-  let offset = 0;
-  const parts = [];
-  views.forEach((data, i) => {
-    json.bufferViews[i].byteOffset = offset;
-    json.bufferViews[i].byteLength = data.length;
-    parts.push(data);
-    const fill = pad4(data.length) - data.length;
-    if (fill) parts.push(Buffer.alloc(fill));
-    offset += data.length + fill;
-  });
-  json.buffers[0].byteLength = offset;
-  const bin = Buffer.concat(parts);
-  let text = Buffer.from(JSON.stringify(json), "utf8");
-  text = Buffer.concat([text, Buffer.alloc(pad4(text.length) - text.length, 0x20)]);
-  const head = Buffer.alloc(12);
-  head.write("glTF", 0, "ascii");
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(12 + 8 + text.length + 8 + bin.length, 8);
-  const jh = Buffer.alloc(8), bh = Buffer.alloc(8);
-  jh.writeUInt32LE(text.length, 0);
-  jh.write("JSON", 4, "ascii");
-  bh.writeUInt32LE(bin.length, 0);
-  bh.write("BIN\0", 4, "ascii");
-  const out = Buffer.concat([head, jh, text, bh, bin]);
-  mkdirSync(path.dirname(path.join(ROOT, rel)), { recursive: true });
-  writeFileSync(path.join(ROOT, rel), out);
-  return out;
-}
-
-const COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
-/** A float accessor's values, as one flat array. */
-function floats({ json, bin }, index) {
-  const a = json.accessors[index];
-  if (a.componentType !== 5126 || a.sparse) throw new Error("only plain float accessors are read");
-  const v = json.bufferViews[a.bufferView];
-  const n = COMPONENTS[a.type], stride = v.byteStride ?? n * 4, start = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
-  const out = new Float32Array(a.count * n);
-  for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) out[i * n + k] = bin.readFloatLE(start + i * stride + k * 4);
-  return out;
-}
-
-/* ---------- skeletons ---------- */
-
-/** The node tree as plain arrays: names, parents, rest translation, rotation and scale. */
-function skeleton(glb) {
-  const N = glb.json.nodes;
-  const parent = new Array(N.length).fill(-1);
-  N.forEach((n, i) => (n.children ?? []).forEach((c) => (parent[c] = i)));
-  const order = [];
-  const visit = (i) => {
-    order.push(i);
-    (N[i].children ?? []).forEach(visit);
-  };
-  glb.json.scenes[glb.json.scene ?? 0].nodes.forEach(visit);
-  const rest = N.map((n) => {
-    if (n.matrix) throw new Error("a node with a matrix: expected translation, rotation and scale");
-    return { t: new Vector3(...(n.translation ?? [0, 0, 0])), r: new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), s: new Vector3(...(n.scale ?? [1, 1, 1])) };
-  });
-  const byName = new Map(N.map((n, i) => [String(n.name ?? "").toLowerCase(), i]));
-  return { N, parent, order, rest, byName };
-}
-
-/** Model-space rotation and position of every node, for local rotations `rot` (rest where absent). */
-function pose(sk, rot) {
-  const world = sk.N.map(() => new Matrix4());
-  const wq = sk.N.map(() => new Quaternion());
-  const wp = sk.N.map(() => new Vector3());
-  const m = new Matrix4(), s = new Vector3();
-  for (const i of sk.order) {
-    const r = sk.rest[i];
-    m.compose(r.t, rot?.[i] ?? r.r, r.s);
-    if (sk.parent[i] >= 0) world[i].multiplyMatrices(world[sk.parent[i]], m);
-    else world[i].copy(m);
-    world[i].decompose(wp[i], wq[i], s);
-  }
-  return { wq, wp };
-}
-
-/** The bone each bone points along, for lining rest directions up. Bones not listed copy the rotation as it is. */
-function aimChild(name) {
-  const m = name.match(/^(.*?)(_[lr])?$/);
-  const base = m[1], side = m[2] ?? "";
-  const next = {
-    thigh: "calf", calf: "foot", foot: "ball", clavicle: "upperarm", upperarm: "lowerarm", lowerarm: "hand", hand: "middle_01",
-    spine_01: "spine_02", spine_02: "spine_03", spine_03: "neck_01", neck_01: "head",
-  }[base];
-  if (next) return next + side;
-  const finger = base.match(/^(index|middle|ring|pinky|thumb)_0([12])$/);
-  return finger ? `${finger[1]}_0${Number(finger[2]) + 1}${side}` : null;
-}
-
-/** Slerp-sampled local rotations of a clip at time t: node index → Quaternion (only animated nodes). */
-function sampler(glb, anim) {
-  const tracks = [];
-  for (const ch of anim.channels) {
-    if (ch.target.path !== "rotation") continue;
-    const s = anim.samplers[ch.sampler];
-    if ((s.interpolation ?? "LINEAR") === "CUBICSPLINE") throw new Error("cubic spline clips are not handled");
-    tracks.push({ node: ch.target.node, times: floats(glb, s.input), values: floats(glb, s.output), step: s.interpolation === "STEP" });
-  }
-  const a = new Quaternion(), b = new Quaternion();
-  return (t, out) => {
-    for (const tr of tracks) {
-      const n = tr.times.length;
-      let k = 0;
-      while (k < n - 2 && tr.times[k + 1] <= t) k++;
-      const t0 = tr.times[k], t1 = tr.times[Math.min(n - 1, k + 1)];
-      const u = tr.step || t1 <= t0 ? 0 : Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
-      a.fromArray(tr.values, k * 4);
-      b.fromArray(tr.values, Math.min(n - 1, k + 1) * 4);
-      (out[tr.node] ??= new Quaternion()).copy(a).slerp(b, u);
-    }
-    return out;
-  };
-}
-
-/* ---------- the build ---------- */
-
-const character = readGlb(IN.character.file, IN.character.sha256);
-const library = readGlb(IN.clips.file, IN.clips.sha256);
-const tgt = skeleton(character), src = skeleton(library);
-const tgtRest = pose(tgt), srcRest = pose(src);
-
-// both must stand the same way round: feet pointing the same way, left on the same side
-const facing = (sk, p) => {
-  const at = (n) => p.wp[sk.byName.get(n)];
-  const fwd = new Vector3().subVectors(at("ball_l"), at("foot_l")).setY(0).normalize();
-  const left = new Vector3().subVectors(at("thigh_l"), at("thigh_r")).setY(0).normalize();
-  return { fwd, left };
+const N_COMP = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+const READ = {
+  5120: [1, (o) => bin.readInt8(o), 127],
+  5121: [1, (o) => bin.readUInt8(o), 255],
+  5122: [2, (o) => bin.readInt16LE(o), 32767],
+  5123: [2, (o) => bin.readUInt16LE(o), 65535],
+  5125: [4, (o) => bin.readUInt32LE(o), 0],
+  5126: [4, (o) => bin.readFloatLE(o), 0],
 };
-const fs = facing(src, srcRest), ft = facing(tgt, tgtRest);
-if (fs.fwd.dot(ft.fwd) < 0.9 || fs.left.dot(ft.left) < 0.9) throw new Error("the two skeletons do not face the same way");
-
-// the bones that move: every joint of the character's skin that the library also has, but not the root
-const joints = character.json.skins[0].joints;
-const pairs = [];
-for (const j of joints) {
-  const name = String(tgt.N[j].name).toLowerCase();
-  if (name === "root") continue;
-  const s = src.byName.get(name);
-  if (s === undefined) throw new Error(`the library has no bone called ${name}`);
-  // turn the target's rest direction onto the source's, where the bone has one clear direction
-  const child = aimChild(name);
-  const align = new Quaternion();
-  if (child && tgt.byName.has(child) && src.byName.has(child)) {
-    const dt = new Vector3().subVectors(tgtRest.wp[tgt.byName.get(child)], tgtRest.wp[j]).normalize();
-    const ds = new Vector3().subVectors(srcRest.wp[src.byName.get(child)], srcRest.wp[s]).normalize();
-    align.setFromUnitVectors(dt, ds);
+/** An accessor's values as one flat Float64Array, sparse and normalized accessors included. */
+function read(index) {
+  const a = src.accessors[index];
+  const n = N_COMP[a.type], [size, get, max] = READ[a.componentType];
+  const out = new Float64Array(a.count * n);
+  const scale = a.normalized ? 1 / max : 1;
+  if (a.bufferView !== undefined) {
+    const v = src.bufferViews[a.bufferView];
+    const start = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), stride = v.byteStride ?? n * size;
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) out[i * n + k] = get(start + i * stride + k * size) * scale;
   }
-  pairs.push({ name, t: j, s, base: align.multiply(tgtRest.wq[j]), srcRestInv: srcRest.wq[s].clone().invert() });
+  if (a.sparse) {
+    const s = a.sparse, iv = src.bufferViews[s.indices.bufferView], vv = src.bufferViews[s.values.bufferView];
+    const [isz, iget] = READ[s.indices.componentType];
+    const io = (iv.byteOffset ?? 0) + (s.indices.byteOffset ?? 0), vo = (vv.byteOffset ?? 0) + (s.values.byteOffset ?? 0);
+    for (let i = 0; i < s.count; i++) {
+      const at = iget(io + i * isz);
+      for (let k = 0; k < n; k++) out[at * n + k] = get(vo + (i * n + k) * size) * scale;
+    }
+  }
+  return out;
 }
-// parents before children, so a bone's parent is already posed when it is made local
-pairs.sort((a, b) => tgt.order.indexOf(a.t) - tgt.order.indexOf(b.t));
+function imageBytes(i) {
+  const v = src.bufferViews[src.images[i].bufferView];
+  return bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
+}
+const texImage = (t) => (t === undefined ? null : src.textures[t].extensions?.EXT_texture_webp?.source ?? src.textures[t].source);
 
-const views = character.json.bufferViews.map((v) => Buffer.from(character.bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)));
-const addAccessor = (data, type, extra = {}) => {
-  views.push(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
-  character.json.bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: data.byteLength });
-  character.json.accessors.push({ bufferView: character.json.bufferViews.length - 1, componentType: 5126, count: data.length / COMPONENTS[type], type, ...extra });
-  return character.json.accessors.length - 1;
+/* ---------- the skeleton, for reading the clips' feet ---------- */
+
+const nodes = src.nodes;
+const parent = new Array(nodes.length).fill(-1);
+nodes.forEach((n, i) => (n.children ?? []).forEach((c) => (parent[c] = i)));
+const order = [];
+const visit = (i) => {
+  order.push(i);
+  (nodes[i].children ?? []).forEach(visit);
+};
+src.scenes[src.scene ?? 0].nodes.forEach(visit);
+const rest = nodes.map((n) => ({ t: new Vector3(...(n.translation ?? [0, 0, 0])), r: new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), s: new Vector3(...(n.scale ?? [1, 1, 1])) }));
+const byName = new Map(nodes.map((n, i) => [String(n.name ?? "").toLowerCase(), i]));
+function worldPositions(rot) {
+  const world = nodes.map(() => new Matrix4()), m = new Matrix4();
+  for (const i of order) {
+    m.compose(rest[i].t, rot[i] ?? rest[i].r, rest[i].s);
+    if (parent[i] >= 0) world[i].multiplyMatrices(world[parent[i]], m);
+    else world[i].copy(m);
+  }
+  return world.map((w) => new Vector3().setFromMatrixPosition(w));
+}
+
+/* ---------- the clips ---------- */
+
+const out = { accessors: [], bufferViews: [], parts: [] };
+function addView(data) {
+  const b = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  out.parts.push(b);
+  out.bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: b.length });
+  return out.bufferViews.length - 1;
+}
+function addAccessor(data, type, componentType, extra = {}) {
+  out.accessors.push({ bufferView: addView(data), componentType, count: data.length / N_COMP[type], type, ...extra });
+  return out.accessors.length - 1;
+}
+const minMax = (f, n) => {
+  const min = new Array(n).fill(Infinity), max = new Array(n).fill(-Infinity);
+  for (let i = 0; i < f.length; i += n) for (let k = 0; k < n; k++) {
+    min[k] = Math.min(min[k], f[i + k]);
+    max[k] = Math.max(max[k], f[i + k]);
+  }
+  return { min, max };
 };
 
 const meta = { clips: {} };
-character.json.animations = [];
-for (const [from, to] of Object.entries(CLIPS)) {
-  const anim = library.json.animations.find((a) => a.name === from);
-  if (!anim) throw new Error(`the library has no clip called ${from}`);
-  const duration = Math.max(...anim.samplers.map((s) => library.json.accessors[s.input].max[0]));
-  const frames = Math.round(duration * FPS) + 1;
-  const times = new Float32Array(frames);
-  const out = new Map(pairs.map((p) => [p.t, new Float32Array(frames * 4)]));
-  const sample = sampler(library, anim);
-  const local = {}, footZ = [new Float32Array(frames), new Float32Array(frames)];
-  const tq = tgt.N.map(() => new Quaternion());
-  const q = new Quaternion(), inv = new Quaternion(), prev = new Map();
-  for (let f = 0; f < frames; f++) {
-    const t = (f / (frames - 1)) * duration;
-    times[f] = t;
-    const sp = pose(src, sample(t, local));
-    // un-animated ancestors (the armature, the root) keep their rest rotation
-    for (const i of tgt.order) tq[i].copy(tgtRest.wq[i]);
-    for (const p of pairs) {
-      // model-space rotation: (source now · source rest⁻¹) · aligned target rest
-      tq[p.t].copy(sp.wq[p.s]).multiply(p.srcRestInv).multiply(p.base);
-      q.copy(inv.copy(tq[tgt.parent[p.t]]).invert()).multiply(tq[p.t]).normalize();
-      // keep each track on one side of the sphere, so linear interpolation takes the short way
-      const last = prev.get(p.t);
-      if (last && last.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
-      (last ?? prev.set(p.t, new Quaternion()).get(p.t)).copy(q);
-      q.toArray(out.get(p.t), f * 4);
+const animations = [];
+for (const name of ["idle", "walk"]) {
+  const anim = src.animations.find((a) => a.name === name);
+  if (!anim) throw new Error(`no clip called ${name}`);
+  const tracks = new Map();
+  for (const ch of anim.channels) {
+    if (ch.target.path !== "rotation") continue;
+    const s = anim.samplers[ch.sampler];
+    tracks.set(ch.target.node, { times: read(s.input), values: read(s.output), interpolation: s.interpolation ?? "LINEAR" });
+  }
+  const duration = Math.max(...[...tracks.values()].map((t) => t.times[t.times.length - 1]));
+  // the walk's step timing: where each foot is along the way he faces, relative to the pelvis
+  const keys = [...tracks.values()].reduce((a, t) => (t.times.length > a.length ? t.times : a), new Float64Array(0));
+  const footZ = [[], []];
+  for (const t of keys) {
+    const rot = [];
+    for (const [node, tr] of tracks) {
+      let k = 0;
+      while (k < tr.times.length - 2 && tr.times[k + 1] <= t) k++;
+      const t0 = tr.times[k], t1 = tr.times[Math.min(tr.times.length - 1, k + 1)];
+      const u = tr.interpolation === "STEP" || t1 <= t0 ? 0 : Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+      const a = new Quaternion(...tr.values.subarray(k * 4, k * 4 + 4)), b = new Quaternion(...tr.values.subarray(Math.min(tr.times.length - 1, k + 1) * 4, Math.min(tr.times.length - 1, k + 1) * 4 + 4));
+      rot[node] = a.slerp(b, u);
     }
-    // where each foot is along the way he faces, relative to the pelvis: for the walk's step timing
-    const pelvis = sp.wp[src.byName.get("pelvis")];
-    ["foot_l", "foot_r"].forEach((n, k) => (footZ[k][f] = new Vector3().subVectors(sp.wp[src.byName.get(n)], pelvis).dot(fs.fwd)));
+    const wp = worldPositions(rot), pelvis = wp[byName.get("pelvis")];
+    ["foot_l", "foot_r"].forEach((n, i) => footZ[i].push(wp[byName.get(n)].z - pelvis.z));
   }
-  const input = addAccessor(times, "SCALAR", { min: [0], max: [duration] });
-  const a = { name: to, samplers: [], channels: [] };
-  for (const p of pairs) {
-    a.samplers.push({ input, output: addAccessor(out.get(p.t), "VEC4"), interpolation: "LINEAR" });
-    a.channels.push({ sampler: a.samplers.length - 1, target: { node: p.t, path: "rotation" } });
+  const back = (zs) => zs.slice(0, -1).reduce((best, z, i, a) => (z < a[best] ? i : best), 0) / (keys.length - 1);
+  const channels = [], samplers = [];
+  for (const [node, tr] of tracks) {
+    if (PLANNER_BONES.has(String(nodes[node].name).toLowerCase())) continue;
+    samplers.push({
+      input: addAccessor(new Float32Array(tr.times), "SCALAR", 5126, { min: [tr.times[0]], max: [tr.times[tr.times.length - 1]] }),
+      output: addAccessor(new Float32Array(tr.values), "VEC4", 5126),
+      interpolation: tr.interpolation,
+    });
+    channels.push({ sampler: samplers.length - 1, target: { node, path: "rotation" } });
   }
-  character.json.animations.push(a);
-  // the moment the left foot is furthest back: its swing starts there
-  let back = 0;
-  for (let f = 1; f < frames - 1; f++) if (footZ[0][f] < footZ[0][back]) back = f;
-  let backR = 0;
-  for (let f = 1; f < frames - 1; f++) if (footZ[1][f] < footZ[1][backR]) backR = f;
-  meta.clips[to] = { from, duration: Math.round(duration * 1e4) / 1e4, frames, bones: pairs.length, leftSwingStart: Math.round((back / (frames - 1)) * 1e4) / 1e4, rightSwingStart: Math.round((backR / (frames - 1)) * 1e4) / 1e4 };
+  animations.push({ name, channels, samplers });
+  meta.clips[name] = { duration: Math.round(duration * 1e4) / 1e4, keys: keys.length, bones: channels.length, leftSwingStart: Math.round(back(footZ[0]) * 1e4) / 1e4, rightSwingStart: Math.round(back(footZ[1]) * 1e4) / 1e4 };
 }
 
-// materials: opaque, or a cut-out for hair, brows and lashes
-for (const m of character.json.materials) {
-  if (CUTOUT.test(m.name)) {
-    m.alphaMode = "MASK";
-    m.alphaCutoff = 0.5;
-    m.doubleSided = true;
-  } else {
-    delete m.alphaMode;
-    delete m.alphaCutoff;
-    m.doubleSided = false;
-  }
+/* ---------- the atlases ---------- */
+
+const G = ATLAS.gutter;
+const slotFor = (matName) => {
+  const s = SLOTS.find((x) => x.match.test(matName));
+  if (!s) throw new Error(`no atlas slot for material ${matName}`);
+  return s;
+};
+/**
+ * Decode, resize into the slot less its gutter, extend the edges into the gutter. Writes a PNG; returns its path.
+ * `mode`: "keep" keeps the alpha (cut-outs); "opaque" makes it solid; "normal" lays the map over a flat normal,
+ * so a transparent area never becomes an invalid black normal.
+ */
+function slotImage(webp, w, h, gutter, mode, name) {
+  const a = path.join(tmp, `${name}.webp`), p = path.join(tmp, `${name}.png`), o = path.join(tmp, `${name}-slot.png`);
+  writeFileSync(a, webp);
+  run("dwebp", ["-quiet", a, "-o", p]);
+  const args = [p];
+  if (mode === "keep") args.push("-alpha", "set");
+  else if (mode === "normal") args.push("-background", "rgb(128,128,255)", "-alpha", "remove", "-alpha", "set");
+  else args.push("-alpha", "off", "-alpha", "set");
+  args.push("-resize", `${w - 2 * gutter}x${h - 2 * gutter}!`, "-virtual-pixel", "edge", "-set", "option:distort:viewport", `${w}x${h}-${gutter}-${gutter}`, "-distort", "SRT", "0", "+repage", o);
+  run("magick", args);
+  return o;
 }
+const prims = src.meshes.map((m, mi) => {
+  if (m.primitives.length !== 1) throw new Error(`mesh ${m.name}: expected one primitive`);
+  const p = m.primitives[0], mat = src.materials[p.material];
+  return { mesh: m, p, mat, slot: slotFor(mat.name), names: m.extras?.targetNames ?? [], index: mi };
+});
+const used = new Set(prims.map((x) => x.slot.part));
+if (used.size !== prims.length) throw new Error("two meshes would share one atlas slot");
 
-// textures: scale down with cwebp (it reads WebP), keeping alpha
-const tmp = mkdtempSync(path.join(os.tmpdir(), "crew-"));
-const textures = [];
-try {
-  for (const img of character.json.images) {
-    const px = TEXTURE_PX[img.name];
-    const before = views[img.bufferView];
-    if (img.mimeType !== "image/webp") throw new Error(`${img.name}: expected WebP`);
-    let data = before;
-    if (px) {
-      const a = path.join(tmp, "in.webp"), b = path.join(tmp, "out.webp");
-      writeFileSync(a, before);
-      const normal = /norm|nrm/i.test(img.name);
-      execFileSync("cwebp", ["-quiet", "-q", normal ? "92" : "84", "-alpha_q", "95", "-m", "6", "-sharp_yuv", "-resize", String(px), String(px), a, "-o", b]);
-      data = readFileSync(b);
-      views[img.bufferView] = data;
-    }
-    textures.push({ name: img.name, px: px ?? null, bytesBefore: before.length, bytes: data.length });
-  }
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
+const colour = [], normal = [], mr = [];
+const flatNormal = path.join(tmp, "flat.png");
+run("magick", ["-size", `${ATLAS.w / 2}x${ATLAS.h / 2}`, "xc:rgb(128,128,255)", flatNormal]);
+for (const x of prims) {
+  const s = x.slot, pbr = x.mat.pbrMetallicRoughness ?? {};
+  const base = texImage(pbr.baseColorTexture?.index);
+  if (base === null) throw new Error(`${x.mat.name}: no colour texture`);
+  const opaque = (x.mat.alphaMode ?? "OPAQUE") === "OPAQUE";
+  colour.push([slotImage(imageBytes(base), s.w, s.h, G, opaque ? "opaque" : "keep", `c-${s.part}`), s.x, s.y]);
+  const nrm = texImage(x.mat.normalTexture?.index);
+  if (nrm !== null) normal.push([slotImage(imageBytes(nrm), s.w / 2, s.h / 2, G / 2, "normal", `n-${s.part}`), s.x / 2, s.y / 2]);
+  mr.push([`rgb(255,${Math.round(s.rough * 255)},${Math.round(s.metal * 255)})`, s]);
 }
+const atlasColour = path.join(tmp, "atlas-colour.png"), atlasNormal = path.join(tmp, "atlas-normal.png"), atlasMr = path.join(tmp, "atlas-mr.png");
+run("magick", ["-size", `${ATLAS.w}x${ATLAS.h}`, "xc:none", ...colour.flatMap(([f, x, y]) => [f, "-geometry", `+${x}+${y}`, "-composite"]), atlasColour]);
+run("magick", [flatNormal, ...normal.flatMap(([f, x, y]) => [f, "-geometry", `+${x}+${y}`, "-composite"]), atlasNormal]);
+const MR_SCALE = 8;
+run("magick", ["-size", `${ATLAS.w / MR_SCALE}x${ATLAS.h / MR_SCALE}`, "xc:rgb(255,178,0)", ...mr.flatMap(([c, s]) => ["-fill", c, "-draw", `rectangle ${s.x / MR_SCALE},${s.y / MR_SCALE} ${(s.x + s.w) / MR_SCALE - 1},${(s.y + s.h) / MR_SCALE - 1}`]), atlasMr]);
+const webp = (png, q, extra = []) => {
+  const o = png.replace(/\.png$/, ".webp");
+  run("cwebp", ["-quiet", "-q", String(q), "-m", "6", "-sharp_yuv", ...extra, png, "-o", o]);
+  return readFileSync(o);
+};
+const images = [
+  { name: "photographer-colour", data: webp(atlasColour, 86, ["-alpha_q", "100", "-exact"]) },
+  { name: "photographer-normal", data: webp(atlasNormal, 92) },
+  { name: "photographer-roughness", data: webp(atlasMr, 95, ["-lossless"]) },
+];
 
-character.json.asset.extras = { note: "Built by scripts/crew-build.mjs from an MPFB2 character (CC0) and Quaternius UAL clips (CC0). See ASSETS.md." };
-const out = writeGlb(OUT_GLB, character.json, views);
+/* ---------- one mesh ---------- */
 
-const tris = character.json.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + character.json.accessors[p.indices].count / 3, 0), 0);
+const total = prims.reduce((n, x) => n + src.accessors[x.p.attributes.POSITION].count, 0);
+if (total > 65535) throw new Error("too many vertices for 16-bit indices");
+const P = new Float32Array(total * 3), Nn = new Float32Array(total * 3), UV = new Float32Array(total * 2);
+const J = new Uint8Array(total * 4), W = new Float32Array(total * 4);
+const shapes = KEEP_SHAPES.map(() => new Float32Array(total * 3));
+const idx = [];
+let base = 0;
+for (const x of prims) {
+  const a = x.p.attributes, n = src.accessors[a.POSITION].count, s = x.slot;
+  P.set(read(a.POSITION), base * 3);
+  Nn.set(read(a.NORMAL), base * 3);
+  const uv = read(a.TEXCOORD_0);
+  for (let i = 0; i < n; i++) {
+    UV[(base + i) * 2] = (s.x + G + uv[i * 2] * (s.w - 2 * G)) / ATLAS.w;
+    UV[(base + i) * 2 + 1] = (s.y + G + uv[i * 2 + 1] * (s.h - 2 * G)) / ATLAS.h;
+  }
+  const j = read(a.JOINTS_0), w = read(a.WEIGHTS_0);
+  for (let i = 0; i < n * 4; i++) {
+    if (j[i] > 255) throw new Error("joint index over 255");
+    J[base * 4 + i] = j[i];
+    W[base * 4 + i] = w[i];
+  }
+  for (const v of read(x.p.indices)) idx.push(v + base);
+  (x.p.targets ?? []).forEach((t, ti) => {
+    const k = KEEP_SHAPES.indexOf(x.names[ti]);
+    if (k >= 0) shapes[k].set(read(t.POSITION), base * 3);
+  });
+  base += n;
+}
+const attributes = {
+  POSITION: addAccessor(P, "VEC3", 5126, minMax(P, 3)),
+  NORMAL: addAccessor(Nn, "VEC3", 5126),
+  TEXCOORD_0: addAccessor(UV, "VEC2", 5126),
+  JOINTS_0: addAccessor(J, "VEC4", 5121),
+  WEIGHTS_0: addAccessor(W, "VEC4", 5126),
+};
+const targets = shapes.map((d) => {
+  // sparse: only the vertices this shape moves
+  const at = [];
+  for (let i = 0; i < total; i++) if (Math.abs(d[i * 3]) + Math.abs(d[i * 3 + 1]) + Math.abs(d[i * 3 + 2]) > 1e-7) at.push(i);
+  const vals = new Float32Array(at.length * 3);
+  at.forEach((i, k) => vals.set(d.subarray(i * 3, i * 3 + 3), k * 3));
+  const { min, max } = at.length ? minMax(d, 3) : { min: [0, 0, 0], max: [0, 0, 0] };
+  out.accessors.push({
+    componentType: 5126, count: total, type: "VEC3", min, max,
+    ...(at.length ? { sparse: { count: at.length, indices: { bufferView: addView(new Uint16Array(at)), componentType: 5123 }, values: { bufferView: addView(vals) } } } : {}),
+  });
+  return { POSITION: out.accessors.length - 1, moved: at.length };
+});
+const indices = addAccessor(new Uint16Array(idx), "SCALAR", 5123);
+
+/* ---------- the new document ---------- */
+
+// keep every node but the ten mesh nodes, then add one
+const meshNodes = new Set(nodes.map((n, i) => ("mesh" in n ? i : -1)).filter((i) => i >= 0));
+const keep = nodes.map((_, i) => i).filter((i) => !meshNodes.has(i));
+const remap = new Map(keep.map((old, i) => [old, i]));
+const newNodes = keep.map((i) => {
+  const n = { ...nodes[i] };
+  if (n.children) n.children = n.children.filter((c) => remap.has(c)).map((c) => remap.get(c));
+  if (n.children && !n.children.length) delete n.children;
+  return n;
+});
+const skin = src.skins[0];
+const ibm = read(skin.inverseBindMatrices);
+const meshNode = newNodes.length;
+newNodes.push({ name: "photographer", mesh: 0, skin: 0 });
+const sceneRoots = src.scenes[src.scene ?? 0].nodes.filter((i) => remap.has(i)).map((i) => remap.get(i));
+const doc = {
+  asset: { version: "2.0", generator: "three-lab scripts/crew-build.mjs", extras: { note: "From an MPFB2 character (CC0) and clips made from Quaternius UAL (CC0) and by hand; see ASSETS.md." } },
+  extensionsUsed: ["EXT_texture_webp"],
+  extensionsRequired: ["EXT_texture_webp"],
+  scene: 0,
+  scenes: [{ nodes: [...sceneRoots, meshNode] }],
+  nodes: newNodes,
+  skins: [{ name: "photographer", joints: skin.joints.map((j) => remap.get(j)), inverseBindMatrices: addAccessor(new Float32Array(ibm), "MAT4", 5126), skeleton: remap.get(skin.skeleton ?? skin.joints[0]) }],
+  meshes: [{ name: "photographer", primitives: [{ attributes, indices, material: 0, targets: targets.map((t) => ({ POSITION: t.POSITION })) }], weights: KEEP_SHAPES.map(() => 0), extras: { targetNames: KEEP_SHAPES } }],
+  materials: [{
+    name: "photographer",
+    pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 2 }, metallicFactor: 1, roughnessFactor: 1 },
+    normalTexture: { index: 1 },
+    alphaMode: "MASK",
+    alphaCutoff: ALPHA_CUTOFF,
+    doubleSided: true,
+  }],
+  samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+  textures: images.map((_, i) => ({ sampler: 0, extensions: { EXT_texture_webp: { source: i } } })),
+  images: images.map((im) => ({ name: im.name, mimeType: "image/webp", bufferView: addView(new Uint8Array(im.data)) })),
+  animations: animations.map((a) => ({ ...a, channels: a.channels.map((c) => ({ ...c, target: { ...c.target, node: remap.get(c.target.node) } })) })),
+  accessors: out.accessors,
+  bufferViews: out.bufferViews,
+  buffers: [{ byteLength: 0 }],
+};
+if (doc.skins[0].joints.some((j) => j === undefined)) throw new Error("a joint was a mesh node");
+
+// lay the binary out, every view on a 4-byte boundary
+let offset = 0;
+const parts = [];
+out.parts.forEach((b, i) => {
+  doc.bufferViews[i].byteOffset = offset;
+  parts.push(b);
+  const fill = pad4(b.length) - b.length;
+  if (fill) parts.push(Buffer.alloc(fill));
+  offset += b.length + fill;
+});
+doc.buffers[0].byteLength = offset;
+const binOut = Buffer.concat(parts);
+let text = Buffer.from(JSON.stringify(doc), "utf8");
+text = Buffer.concat([text, Buffer.alloc(pad4(text.length) - text.length, 0x20)]);
+const head = Buffer.alloc(12), jh = Buffer.alloc(8), bh = Buffer.alloc(8);
+head.write("glTF", 0, "ascii");
+head.writeUInt32LE(2, 4);
+head.writeUInt32LE(12 + 8 + text.length + 8 + binOut.length, 8);
+jh.writeUInt32LE(text.length, 0);
+jh.write("JSON", 4, "ascii");
+bh.writeUInt32LE(binOut.length, 0);
+bh.write("BIN\0", 4, "ascii");
+const glb = Buffer.concat([head, jh, text, bh, binOut]);
+mkdirSync(path.dirname(path.join(ROOT, OUT_GLB)), { recursive: true });
+writeFileSync(path.join(ROOT, OUT_GLB), glb);
+rmSync(tmp, { recursive: true, force: true });
+
 Object.assign(meta, {
   file: path.basename(OUT_GLB),
-  bytes: out.length,
-  sha256: sha256(out),
-  from: { character: IN.character.sha256, clips: IN.clips.sha256 },
-  triangles: tris,
-  bones: joints.length,
-  meshes: character.json.meshes.length,
-  materials: character.json.materials.map((m) => ({ name: m.name, alpha: m.alphaMode ?? "OPAQUE" })),
-  textures,
+  bytes: glb.length,
+  sha256: sha256(glb),
+  from: { character: IN.sha256 },
+  triangles: idx.length / 3,
+  vertices: total,
+  bones: skin.joints.length,
+  meshes: 1,
+  materials: 1,
+  alphaCutoff: ALPHA_CUTOFF,
+  parts: prims.map((x) => ({ part: x.slot.part, material: x.mat.name, triangles: src.accessors[x.p.indices].count / 3, alpha: x.mat.alphaMode ?? "OPAQUE" })),
+  atlas: { colour: [ATLAS.w, ATLAS.h], normal: [ATLAS.w / 2, ATLAS.h / 2], roughness: [ATLAS.w / MR_SCALE, ATLAS.h / MR_SCALE], bytes: images.map((im) => im.data.length) },
+  shapes: KEEP_SHAPES.map((s, i) => ({ name: s, vertices: targets[i].moved })),
 });
-mkdirSync(path.dirname(path.join(ROOT, OUT_META)), { recursive: true });
 writeFileSync(path.join(ROOT, OUT_META), JSON.stringify(meta, null, 1) + "\n");
-console.log(`${OUT_GLB}: ${(out.length / 1e6).toFixed(2)} MB (was ${(character.bytes / 1e6).toFixed(2)} MB), ${tris} triangles, ${joints.length} bones, sha256 ${meta.sha256}`);
-for (const [k, c] of Object.entries(meta.clips)) console.log(`  clip ${k}: ${c.duration} s, ${c.frames} frames, ${c.bones} bones; left swing starts at ${c.leftSwingStart}, right at ${c.rightSwingStart}`);
-console.log(`  textures: ${textures.map((t) => `${t.name} ${t.px ?? "as is"}`).join(", ")}`);
+console.log(`${OUT_GLB}: ${(glb.length / 1e6).toFixed(2)} MB, ${meta.triangles} triangles, ${total} vertices, ${meta.bones} bones, 1 mesh, 1 material, sha256 ${meta.sha256}`);
+for (const [k, c] of Object.entries(meta.clips)) console.log(`  clip ${k}: ${c.duration} s, ${c.keys} keys, ${c.bones} bones; left swing at ${c.leftSwingStart}, right at ${c.rightSwingStart}`);
+console.log(`  shapes: ${meta.shapes.map((s) => `${s.name} ${s.vertices}`).join(", ")}`);
+console.log(`  atlas bytes: ${meta.atlas.bytes.join(", ")}`);
