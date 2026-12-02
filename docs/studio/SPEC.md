@@ -79,6 +79,9 @@ The front wall carries the gallery, opposite the set and more than 10 m from bot
 | `src/studio/render/plan.ts` | **[Phase 8b]** Scene document → what is traced: camera, one area light per softbox that is on, and the things on the set by role. Plain data, unit-tested |
 | `src/studio/render/tracedSet.ts`, `productParts.ts` | **[Phase 8b]** Builds the traced scene from the plan and nothing else; the product rebuilt from the live products' own geometry builders, with the material library's traced counterparts |
 | `src/studio/render/session.ts`, `pathtracer.d.ts` | **[Phase 8b]** One Render: WebGPU tracer first, WebGL fallback, the stop rule, Stop, and freeing everything when it ends |
+| `src/studio/video/plan.ts`, `support.ts` | **[Phase 13]** A video before anything is drawn: sizes, H.264 levels and bitrates, the turntable's frames and times, the file name, the look matched to the viewfinder (plain, unit-tested in `video.test.ts`); which sizes the browser can encode (asks WebCodecs; loads no encoder library) |
+| `src/studio/video/VideoDriver.tsx`, `hold.ts` | **[Phase 13]** Inside the canvas: takes it over for a recording (frame loop `never`, the video's size, the viewfinder's view offset, the grain from 0), draws one frame at an exact time, and puts everything back; the turntable's recording angle |
+| `src/studio/video/recorder.ts`, `src/components/video/VideoDialog.tsx` | **[Phase 13]** The encoder and the file (WebCodecs H.264 through Mediabunny; loaded only when Record is pressed); the Video dialog (loaded when "Video…" is pressed) |
 | `src/components/render/RenderDialog.tsx`, `src/studio/render/render.test.ts` | **[Phase 8b]** The dialog (lazy; with the four files above it is the Render's own chunk), and the Render's tests |
 | `src/studio/cycGeometry.ts` | **[Phase 8b]** The cyc's sweep and end caps as plain geometry, shared by the live backdrop and the Render |
 | `scripts/play-references.mjs` | **[Phase 6]** Dev only: renders the analyser's reference images and masks (with `next dev` running) |
@@ -346,6 +349,17 @@ Respect rules: RULES.md §1.5a.
 - **The name [2026-12-01].** Sankofa, "Looking back to see forward." One constant, `GALLERY_NAME` in `works.ts`, the only source file that writes it (tested). Shown on the title plate (the first row of the plaques' texture, so part of their mesh), as the view's label, over the Walk card's list and in "Privacy and credits". Meaning and sources: ADR-013 "Named 2026-12-01".
 - **Not part of.** The scene document, share links, a Render (RULES 28g; tested), the analyser. No collision proxy: inside the walls' 0.25 m band.
 - **Cost.** PRD-002 "Gallery results"; ADR-013 "Cost".
+
+## 9f. Video [stage 1 built 2026-12-02; PRD-007, ADR-014]
+
+- **What.** In Camera view, "Video…" (beside Render…) records **one full turn** of the turntable as an MP4: 6, 8, 12 or 16 s; 30 or 60 fps; 1080p, 1440p or 4K by the short side, in the setup's aspect (16:9 1080p is 1920 × 1080; 4:5 is 1080 × 1350). It starts where the turntable is and loops. No sound.
+- **How a frame is made.** The canvas is taken over (`VideoDriver.tsx`): R3F's frame loop `never`, the drawing buffer at the video's size and pixel ratio 1, the shooting camera's `setViewOffset` to the viewfinder's box (so the framing is a still's), the effects' time at 0. Frame *i* is drawn by `advance(i ÷ fps)` with the turntable at start + 2π · i ÷ N (`subject.tsx` reads `videoHold`). The canvas is hidden behind the dialog meanwhile. Undo and redo are ignored.
+- **Quality.** The Cinema tier is held for the recording (`qualityRuntime.hold`, not a document change), except the turntable's mirror and see-through glass, which keep the live setting (ADR-014 "Stage 1 as built"). Depth of field's resolution, bloom's levels and the vignette's darkness are set so the video looks like the viewfinder at its own size (`recordingLook`). The contact shadow is baked on every frame drawn, and once more at the end.
+- **Encoding.** WebCodecs H.264 High, the lowest level that fits (`avcLevels`; 4.0 for 1080p30, 5.2 for 2160p60), 0.15 bits per pixel per frame, a keyframe a second, through Mediabunny 1.66.5 (`ASSETS.md`). Saved straight to a file picked when Record is pressed (`showSaveFilePicker`, Chrome and Edge), with the index reserved at the front and the file kept only if the video finishes; elsewhere built in memory and downloaded.
+- **Afterwards** (finished, cancelled or failed): frame loop `demand`, the canvas's size and pixel ratio, the camera's view, the quality, the turntable's angle; a few frames asked for (RULES 23).
+- **File name.** `video-turntable-<product>-<aspect>-<size>-<fps>fps-<seconds>s.mp4`.
+- **Not part of.** The scene document, share links, the Journal, the analyser, a Render; never scored (RULES 28i).
+- **Cost.** ADR-014 "Stage 1 as built"; PRD-002 "Video results".
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 

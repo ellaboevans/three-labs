@@ -548,6 +548,26 @@ The owner reworked the character on their machine (modelled on themselves, at th
 - [x] **Looked at:** both moods, from the front at 2.6 m, the face at 0.85 m, the side, and 5 m; mid-walk; the v1 fallback with his file blocked. **Not looked at:** a blink by eye, first person, Low/High/Cinema.
 - [x] **Gates:** `tsc`, lint and tests clean; no console errors by type in any run; his one file is the only request he makes; a production build after stopping the dev server.
 
+## Phase 13 — Video (PRD-007): stage 1, the turntable
+
+**Goal.** Record the product turning on the turntable, in high resolution, as an MP4 made on this computer. **Not a phase of the original plan:** asked for by the owner on 2026-12-02 (colleagues suggested it). The owner read the research and recommendations the same day and said "your recommendations are fine". Decisions in ADR-014 (Proposed); product side in PRD-007.
+
+### Definition of Done (results 2026-12-02; evidence in `perf/video-2026-12-02-apple-m3/`)
+
+- [x] **Researched and decided:** frame-by-frame rendering against recording the screen, WebCodecs, Mediabunny against ffmpeg.wasm, saving large files (ADR-014, sources cited).
+- [x] **Measured before building:** encoder support and speed on the M3 at 1080p, 1440p and 4K; drawing cost and GPU memory per size; the colour round trip (within 3 levels); Mediabunny's 4K60 level (wrong; chosen here instead).
+- [x] **Recorded before the studio used it:** Mediabunny 1.66.5 in `ASSETS.md`, its MPL-2.0 licence read in full; pinned; a test fails if the register and `package.json` disagree.
+- [x] **Built:** the Video dialog, the in-canvas driver, the plan, the support check, the recorder; the turntable set frame by frame; the quality hold.
+- [x] **Looks like the viewfinder:** framing checked by eye in both moods; depth of field, bloom and vignette matched by formula (tested); grain reset so the same setup records the same video (179 of 180 frames bit-identical).
+- [x] **Every frame, and it loops:** 180 distinct frames at a constant rate and exact duration; the seam is a step like its neighbours.
+- [x] **Goes back:** GPU memory, canvas, turntable, quality and 0 frames a second at rest after every recording and after a cancel (measured). Two leaks found and avoided (ADR-014 "Stage 1 as built").
+- [x] **Cancel keeps nothing:** the picked file is saved only after a finish.
+- [x] **Gates.** G1: `tsc`, lint and tests clean (new: `video.test.ts`). G2: no console errors by type in any run, both moods. G3: above. G4: the live studio's counters are unchanged (nothing of video draws until Record); a recording is an on-demand job, its memory measured and stated (4K: 1.5 GB peak with the M3, Medium live). G5: no request leaves the site; the encoder loads only on Record (checked in the production build). G6: PRD-007, ADR-014, SPEC §9f, README, PRD-002, RULES 28i, `ASSETS.md`, this section. G7: "Not checked" in ADR-014. G8: production build made and run, with the dev server stopped first.
+
+**Found on the way, not fixed (older than this work).** Changing the quality by hand between a tier without the mirror (or with a smaller one) and Cinema, in Camera view, leaves about 100 MB of GPU memory behind each time: drei's reflector and three's per-camera glass buffer (PRD-002 "Video results").
+
+**Next, for the owner:** accept stage 1; then stage 2 (camera moves) and stage 3 (record my moves), and PRD-007's open questions.
+
 ## Order and dependencies
 
 ```

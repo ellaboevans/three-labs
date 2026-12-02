@@ -484,3 +484,14 @@ Written before anything was measured. The "Cost" column is how each feature cost
 - **Product variety.** User-imported models can blow the budget. Import validation (ADR-003, ADR-006) enforces caps, and the stats overlay shows when a product is the cause.
 - **Baking reduces flexibility.** See ADR-002.
 - **WebGPU would help, but isn't free.** See ADR-001.
+
+## Video results (2026-12-02; ADR-014, PRD-007)
+
+A recording is an on-demand job, like the Cinema tier: it has no frame-rate target, and the live studio's budgets do not change (nothing of video is drawn or loaded until Record is pressed; the dialog is 3.3 KB and the encoder 64 KB gzipped, each fetched only when needed). Measured on the Apple M3 (Chrome 158, headless on Metal), details in ADR-014 "Stage 1 as built":
+
+- **Time:** 180 frames at 1080p in 3–5 s; a 12 s 1080p turn (360 frames) in 9.2 s; 180 frames at 3840 × 2160 in 16.0 s (89 ms a frame) with the live tier on Medium.
+- **GPU memory at its peak:** 1,538 MB for 3840 × 2160 (Medium live, 188 MB at rest); 801 MB for 2160 × 2700 (High live, 256 MB at rest). Before any recording, Camera view at Cinema with a 3840 × 2160 canvas measured 1,690 MB, of which 760 MB is four-sample anti-aliasing buffers at full size.
+- **After a recording or a cancel, memory returns to where it was** (to 0.1 MB), and the canvas draws 0 frames a second at rest.
+- **Found, not fixed (older than this work): changing the quality by hand leaks about 100 MB when the turntable's mirror is rebuilt.** In Camera view, Medium → Cinema → Medium left +100 MB of 1024 px buffers: drei's `MeshReflectorMaterial` never frees its four render targets, and three keeps a glass (transmission) buffer for the reflector's own camera (RULES 23a). Every change of the mirror's size or switching it on rebuilds it. A recording avoids it by keeping the live mirror. A fix would mean a reflector that frees what it makes (drei's has no way to), which is a change of its own.
+- **Not measured:** any other machine; Low, High and Cinema as the live tier at 4K; 4K at 60 fps; power and heat.
+

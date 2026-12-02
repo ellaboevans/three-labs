@@ -15,6 +15,14 @@ This file was started on 2026-11-29 (Phase 7). Assets added before then were not
 
 Before adding one, read its licence (RULES 38) and add a row here: source URL, author, licence, date, and what it is used for.
 
+### Code for video (PRD-007, ADR-014)
+
+Installed on 2026-12-02 with `--save-exact` for the measurements in ADR-014 (the colour round trip and the H.264 level check, in scratch pages outside the studio), and recorded here the same day, before the studio's own code used it. npm checked the tarball against the registry's hash on install. The licence was read in full from the file in the installed package.
+
+| Asset | Source | Author | Licence | Added | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Mediabunny 1.66.5 (`mediabunny@1.66.5`) | npm; https://github.com/Vanilagy/mediabunny | Vanilagy and contributors | **MPL-2.0** (`LICENSE` in the package, read in full; every one of its 73 module files carries the MPL-2.0 header, and no other licence or "ported from" notice was found in them) | 2026-12-02 | Writes the MP4 from the browser's video encoder (ADR-014 §3). Loaded only when Record is pressed. **Used unmodified:** MPL-2.0 is copyleft per file, so a change to one of its files would have to be published under MPL-2.0; using it as it is puts no terms on this project's own files. Tarball `sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==`. Credited in "Privacy and credits" with its licence and where its source is (`video/credit.ts`; MPL-2.0 §3.2 asks for that when it ships in a built site, and the build strips its notice from the file). Its two dependencies are type definitions only, not shipped: `@types/dom-webcodecs` 0.1.13 and `@types/dom-mediacapture-transform` 0.1.12, both **MIT** (© Microsoft Corporation; `LICENSE` read). |
+
 ### Code for the path-traced Render (Phase 8b)
 
 Recorded on 2026-11-29, **before any of it was installed**. Versions are exact pins (`--save-exact`). Each licence was read in full from the file inside the published npm tarball, and each tarball was checked against the registry's hash.

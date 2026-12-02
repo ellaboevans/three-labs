@@ -7,16 +7,31 @@ import type { Group } from "three";
 import { Plastic } from "./materialsLib";
 import { TURNTABLE_RADIUS, TURNTABLE_TOP, type SubjectState } from "./products/catalog";
 import { ProductView } from "./products/ProductView";
+import { videoHold } from "./video/hold";
 
 /** The product on a mirror-like acrylic turntable. Every product stands on it the same way. */
 export function Subject({
   subject, spin, mirror, mirrorSize = 512, transmission = true,
 }: { subject: SubjectState; spin: boolean; mirror: boolean; mirrorSize?: number; transmission?: boolean }) {
   const turntable = useRef<Group>(null);
+  // where the turntable was when a video recording took it over, to put it back afterwards
+  const restAngle = useRef<number | null>(null);
   useFrame((state, dt) => {
-    if (!spin || !turntable.current) return;
+    const t = turntable.current;
+    if (!t) return;
+    // a video recording sets the angle frame by frame (ADR-014 §1), from where it was
+    if (videoHold.active) {
+      if (restAngle.current === null) restAngle.current = t.rotation.y;
+      t.rotation.y = restAngle.current + videoHold.turn;
+      return;
+    }
+    if (restAngle.current !== null) {
+      t.rotation.y = restAngle.current;
+      restAngle.current = null;
+    }
+    if (!spin) return;
     // dt is clamped: after an idle spell (on-demand rendering) the first delta can be seconds long.
-    turntable.current.rotation.y += Math.min(dt, 0.1) * 0.5;
+    t.rotation.y += Math.min(dt, 0.1) * 0.5;
     // The canvas renders on demand; a spinning turntable needs the next frame.
     state.invalidate();
   });

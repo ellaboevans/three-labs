@@ -11,7 +11,7 @@ import {
   PerspectiveCamera,
 } from "@react-three/drei";
 import { Bloom, DepthOfField, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect } from "postprocessing";
+import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect, type EffectComposer as EffectComposerImpl } from "postprocessing";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import {
   BACKDROPS,
@@ -100,6 +100,9 @@ import { probeRender, type LiveGl } from "@/studio/render/probe";
 import { PreviewRender } from "@/studio/workstation/PreviewRender";
 import { RENDER_LABEL, type Availability, type RenderInfo } from "@/studio/render/rules";
 import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
+import { VideoDriverBridge, type VideoDriver } from "@/studio/video/VideoDriver";
+import { frameTime, recordingLook, turntableAngle, turntableFrames, VIGNETTE, videoDims, type RecordingLook } from "@/studio/video/plan";
+import type { RunVideo } from "./video/VideoDialog";
 // Photographer v2 spike (ADR-005 "Photographer v2", PHASES "Phase 12"): development only, and only with ?crew=v2.
 // It is not in production builds, and without the switch nothing of it is loaded.
 // the photographer (ADR-005 "Photographer v2 adopted"): loaded after the room; v1 stands in meanwhile, and `?crew=v1` keeps v1
@@ -120,6 +123,8 @@ const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("
 // The path-traced Render (Phase 8b): its dialog, the traced set and both tracers are one lazy chunk,
 // fetched only when Render is pressed. The live view never loads or runs any of it.
 const RenderDialog = lazy(() => import("./render/RenderDialog"));
+// the Video dialog (PRD-007): loads when "Video…" is pressed; its encoder only when Record is pressed
+const VideoDialog = lazy(() => import("./video/VideoDialog"));
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
 RectAreaLightUniformsLib.init();
@@ -222,7 +227,7 @@ interface CaptureBridge {
 }
 
 function Stage({
-  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying, tracing,
+  doc, room, lights, sel, pose, start, dest, tour, dragging, walking, masksRef, crew, carrying, tracing, videoRef, videoLook, videoShadow,
   onSelect, onMove, onDrag, onTourStop, onWalkStatus, onWalkPaused, onGalleryOpen,
 }: {
   doc: StudioDoc;
@@ -254,6 +259,12 @@ function Stage({
   carrying: boolean;
   /** The Render dialog is open: the turntable rests, so the live canvas is idle and the GPU is the tracer's. */
   tracing: boolean;
+  /** Filled in here so a video recording, outside the canvas, can draw it frame by frame (ADR-014). */
+  videoRef: RefObject<VideoDriver | null>;
+  /** While a video is recorded: the effects' settings that make it look like the viewfinder at its size. */
+  videoLook: RecordingLook | null;
+  /** Contact-shadow bakes owed to video recordings: a recording bakes it on every frame it draws. */
+  videoShadow: number;
 }) {
   const camMode = doc.camera.mode === "camera";
   // the v2 spike's development switch, read once
@@ -358,6 +369,7 @@ function Stage({
   // Both cameras stay mounted. three.js keeps a transmission buffer per camera object and never
   // frees it, so re-creating the camera on every mode switch leaked one buffer each time.
   const studioCam = useRef<PerspectiveCameraImpl>(null);
+  const composer = useRef<EffectComposerImpl>(null);
   useLayoutEffect(() => {
     if (!camMode) studioCam.current?.position.set(...start.pos);
   }, [camMode, start]);
@@ -420,7 +432,8 @@ function Stage({
         </Suspense>
       )}
       {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}
-      <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={shadowBake.frames} />
+      {/* a video recording bakes it on every frame, so it turns with the product (ADR-014 §2) */}
+      <ContactShadows position={[0, 0.082, 0]} opacity={0.4} scale={3.2} blur={2.2} far={1.2} resolution={512} frames={shadowBake.frames + videoShadow} />
 
       {LIGHT_IDS.map((id) => (
         <SoftBox
@@ -445,11 +458,12 @@ function Stage({
         </Suspense>
       )}
 
-      <EffectComposer multisampling={spec.msaa}>
-        {dof ? <DepthOfField ref={dofRef} focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} /> : <></>}
-        {bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
+      <VideoDriverBridge driverRef={videoRef} composerRef={composer} />
+      <EffectComposer ref={composer} multisampling={spec.msaa}>
+        {dof ? <DepthOfField ref={dofRef} focusDistance={focusDist} focusRange={focusRange} bokehScale={bokeh} resolutionScale={videoLook?.dofResolutionScale} /> : <></>}
+        {bloom ? <Bloom intensity={0.3} luminanceThreshold={1.2} luminanceSmoothing={0.2} mipmapBlur levels={videoLook?.bloomLevels} /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        {camMode ? <Vignette offset={0.28} darkness={0.55} /> : <></>}
+        {camMode ? <Vignette offset={VIGNETTE.offset} darkness={videoLook?.vignetteDarkness ?? VIGNETTE.darkness} /> : <></>}
         {camMode ? <Noise opacity={0.045} blendFunction={BlendFunction.SOFT_LIGHT} /> : <></>}
       </EffectComposer>
     </EnvContext.Provider>
@@ -620,6 +634,15 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   // The path-traced Render (Phase 8b). `renderAvail` is null until Camera view is first opened.
   const [renderAvail, setRenderAvail] = useState<Availability | null>(null);
   const [rendering, setRendering] = useState<{ doc: StudioDoc; frameShare: number } | null>(null);
+  // Video (PRD-007, ADR-014): the dialog, the recording's look while one runs, and the contact-shadow bakes owed
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoLook, setVideoLook] = useState<RecordingLook | null>(null);
+  const [videoShadow, setVideoShadow] = useState(0);
+  const videoShadowNow = useRef(0);
+  /** A recording owns the canvas: nothing else may change the setup meanwhile (read by the undo keys). */
+  const videoBusy = useRef(false);
+  const [videoHidden, setVideoHidden] = useState(false);
+  const videoDriver = useRef<VideoDriver | null>(null);
   /** Where the Studio-view camera starts when entering Studio view. */
   const [start, setStart] = useState<RoomView>(() => viewOf(doc.camera.view));
 
@@ -883,6 +906,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type === "text") || el?.isContentEditable) return;
       const mod = e.metaKey || e.ctrlKey;
       if (!mod || e.altKey) return;
+      // a video is being recorded from this setup: it must not change under it
+      if (videoBusy.current) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) keys.current.undo();
       else if ((k === "z" && e.shiftKey) || (k === "y" && e.ctrlKey)) keys.current.redo();
@@ -1241,6 +1266,68 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       live = false;
     };
   }, [camMode, renderAvail]);
+  /**
+   * Record a turntable video (PRD-007, ADR-014): take the canvas over at the video's size, framed as
+   * the viewfinder is, draw each frame at its exact time, encode it, and put everything back,
+   * finished, cancelled or failed.
+   */
+  const runVideo: RunVideo = async ({ options, codec, file, signal, onFrame }) => {
+    const canvas = box.current?.querySelector("canvas");
+    const f = frame.current;
+    const driver = videoDriver.current;
+    if (!canvas || !f || !driver || store.get().history.present.camera.mode !== "camera") throw new Error("the studio is not ready to record (open Camera view).");
+    // a light still in the photographer's hands: put it down first, as a capture does
+    if (crew.getStatus().pending) crew.skip();
+    const c = canvas.getBoundingClientRect();
+    const r = f.getBoundingClientRect();
+    const viewfinder = { canvas: { width: c.width, height: c.height }, frame: { left: r.left - c.left, top: r.top - c.top, width: r.width, height: r.height }, dpr: qualityRuntime.get().rung.dpr };
+    const { width, height } = videoDims(store.get().history.present.camera.aspect, options.size);
+    const n = turntableFrames(options);
+    // frames drawn and thrown away first: the effects settle at the new size
+    const WARM = 3;
+    const shadowBefore = videoShadowNow.current;
+    const owe = (v: number) => {
+      videoShadowNow.current = v;
+      setVideoShadow(v);
+    };
+    videoBusy.current = true;
+    try {
+      // the encoder and the file writer load now, before the canvas is taken over
+      const { recordVideo } = await import("@/studio/video/recorder");
+      // Cinema quality, the recording's look and the contact shadow's bakes are in place before the first frame
+      driver.prepare();
+      setVideoLook(recordingLook(viewfinder, { width, height }));
+      owe(shadowBefore + WARM + n);
+      setVideoHidden(true);
+      await animationFrames(3);
+      const out = driver.begin({ width, height, viewfinder });
+      for (let k = 0; k < WARM; k++) driver.draw(0, 0);
+      return await recordVideo({
+        canvas: out,
+        fps: options.fps,
+        frames: n,
+        codec: codec.codec,
+        bitrate: codec.bitrate,
+        draw: (i) => driver.draw(frameTime(i, options.fps), turntableAngle(0, i, n)),
+        check: () => {
+          if (driver.lost()) throw new Error("the graphics card ran out of room (the WebGL context was lost).");
+        },
+        onFrame: (done, elapsedMs) => onFrame(done, elapsedMs, out),
+        signal,
+        file,
+      });
+    } finally {
+      const drawn = driver.end();
+      setVideoLook(null);
+      // exactly the bakes it drew, and one more at the turntable's own angle
+      owe(shadowBefore + drawn + 1);
+      setVideoHidden(false);
+      videoBusy.current = false;
+      await animationFrames(2);
+      await maskFn.current?.redraw();
+    }
+  };
+
   const openRender = () => {
     if (!renderAvail?.ok) return;
     // a light still in the photographer's hands: put it down first, so the Render matches the setup
@@ -1383,6 +1470,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       }}
     >
       <Canvas
+        // hidden while a video is recorded: its drawing buffer is the video's shape, not the window's
+        style={videoHidden ? { visibility: "hidden" } : undefined}
         frameloop="demand"
         shadows="variance"
         // The canvas re-applies this on every render, so it must be the current rung's, not the first.
@@ -1414,6 +1503,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           crew={crew}
           carrying={crewStatus.carrying}
           tracing={rendering !== null}
+          videoRef={videoDriver}
+          videoLook={videoLook}
+          videoShadow={videoShadow}
         />
       </Canvas>
 
@@ -2063,6 +2155,16 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           >
             Render…
           </Button>
+          {/* a video of the product turning, recorded frame by frame (PRD-007). Never scored. */}
+          <Button
+            type="button"
+            variant="glass"
+            onClick={() => setVideoOpen(true)}
+            title="A turntable video: one full turn, recorded frame by frame at Cinema quality. It is not scored."
+            className="h-11 rounded-full px-4 text-sm"
+          >
+            Video…
+          </Button>
           </div>
           </div>
           </div>
@@ -2109,6 +2211,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             onKeep={keepRender}
             onClose={() => setRendering(null)}
           />
+        </Suspense>
+      )}
+      </Presence>
+      <Presence>
+      {videoOpen && (
+        <Suspense fallback={null}>
+          <VideoDialog aspect={aspect} product={product.name} run={runVideo} onDownload={downloadBlob} onClose={() => setVideoOpen(false)} />
         </Suspense>
       )}
       </Presence>
@@ -2279,6 +2388,14 @@ function makeThumb(src: HTMLCanvasElement): Promise<Blob | null> {
   g.drawImage(src, 0, 0, t.width, t.height);
   return toBlob(t, "image/jpeg", 0.85);
 }
+/** Resolves after `n` animation frames: time for React to commit and the canvas to draw. */
+function animationFrames(n: number): Promise<void> {
+  return new Promise((resolve) => {
+    const step = (k: number) => (k <= 0 ? resolve() : requestAnimationFrame(() => step(k - 1)));
+    step(n);
+  });
+}
+
 function downloadBlob(blob: Blob, name: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { addAfterEffect, addEffect, useThree } from "@react-three/fiber";
-import { AutoQuality, buildLadder, startIndex, TIERS, type AutoEvent, type QualitySetting, type Rung, type TierSpec } from "./quality";
+import { AutoQuality, buildLadder, startIndex, TIERS, type AutoEvent, type QualitySetting, type Rung, type Tier, type TierSpec } from "./quality";
 
 /**
  * The quality the studio is rendering at right now (ADR-009): the chosen setting, the rung Auto
@@ -49,6 +49,8 @@ let controllerStartedAt = 0;
 let fixedResolution = false;
 let fixedVersion = 0;
 const fixedListeners = new Set<() => void>();
+/** A video recording holds one tier for its length (ADR-014); what to go back to afterwards. */
+let held: { rung: Rung; spec: TierSpec; transmissionScale: number } | null = null;
 
 export const qualityRuntime = {
   get: () => state,
@@ -65,6 +67,35 @@ export const qualityRuntime = {
     gpuTimer: state.gpuTimer,
     events: (controller?.events ?? []).map((e) => ({ ...e, atMs: Math.round(controllerStartedAt + e.t) })),
   }),
+  /**
+   * Hold `tier`'s effects for a video recording, or let go (`null`) and return to the rung before
+   * (ADR-014 §1). Not a change to the scene document, and the pixel ratio is not touched: the
+   * recording sets the drawing buffer's size itself. Auto does not move while held.
+   *
+   * Two things keep the live setting, because switching them on for a recording leaves memory
+   * behind that nothing can free (measured on 2026-12-02), and so the video matches the viewfinder:
+   * - the turntable's mirror (on or off, and its size): drei's reflector never frees its four
+   *   buffers, and three keeps a glass buffer for the reflector's own camera (RULES 23a), about
+   *   100 MB a rebuild;
+   * - whether glass is see-through: three keeps a glass buffer for the shooting camera once it has
+   *   drawn glass, at the size it last drew it (87 MB after a 1080p recording on Low, where glass is
+   *   opaque live). Its resolution does go to the held tier's.
+   */
+  hold(tier: Tier | null, gl: { transmissionResolutionScale: number }) {
+    if (tier) {
+      if (!held) held = { rung: state.rung, spec: state.spec, transmissionScale: gl.transmissionResolutionScale };
+      const t = TIERS[tier];
+      const live = held.spec.camera;
+      const spec: TierSpec = { ...t, camera: { ...t.camera, mirror: live.mirror, mirrorSize: live.mirrorSize, transmission: live.transmission } };
+      gl.transmissionResolutionScale = t.camera.transmissionScale;
+      set({ rung: { tier, dpr: held.rung.dpr }, spec });
+    } else if (held) {
+      gl.transmissionResolutionScale = held.transmissionScale;
+      set({ rung: held.rung, spec: held.spec });
+      held = null;
+    }
+  },
+  isHeld: () => held !== null,
   setFixedResolution(v: boolean) {
     if (v === fixedResolution) return;
     fixedResolution = v;
@@ -191,7 +222,8 @@ export function QualityDirector({ setting, context }: { setting: QualitySetting;
       const interval = last >= 0 ? now - last : Infinity;
       last = now;
       const c = ctl.current;
-      if (!c) return;
+      // a recording holds the tier: Auto neither measures nor moves meanwhile
+      if (!c || held) return;
       if (c.sample(now, interval, gpu)) {
         const rung = c.rung;
         set({ rung, spec: TIERS[rung.tier] });
