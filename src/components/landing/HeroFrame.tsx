@@ -50,10 +50,10 @@ export function HeroFrame({ readout }: { readout: string }) {
         size="lg"
         onClick={press}
         aria-busy={started && !playing ? true : undefined}
-        className="absolute bottom-6 left-6 z-10 h-10 rounded-full px-4 text-sm sm:bottom-9 sm:left-9 sm:h-11 sm:px-5 transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+        className="absolute bottom-6 left-6 z-10 h-10 max-w-[calc(100%-3rem)] rounded-full px-4 text-sm sm:bottom-9 sm:left-9 sm:h-11 sm:px-5 transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
       >
         {playing ? <PauseIcon size={16} weight="fill" aria-hidden /> : <PlayIcon size={16} weight="fill" aria-hidden />}
-        {label}
+        <span className="max-[240px]:sr-only">{label}</span>
       </Button>
     </div>
   );

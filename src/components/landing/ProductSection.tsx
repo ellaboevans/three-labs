@@ -48,8 +48,8 @@ export function ProductSection() {
           </li>
         ))}
       </ul>
-      <p className="mt-16 font-mono text-xs uppercase tracking-[0.14em] text-[var(--lp-muted)]">Bring your own</p>
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
+      <p id="product-own" className="mt-16 font-mono text-xs uppercase tracking-[0.14em] text-[var(--lp-muted)]">Bring your own</p>
+      <div role="group" aria-labelledby="product-own" className="mt-5 grid gap-3 md:grid-cols-3">
         <FeatureCard icon="cutout" title="A cut-out PNG" art={<CutoutArt />} i={0}>
           Flat things stand up as a card. Round things, like bottles and jars, are <Em>spun into a solid from their outline.</Em>
         </FeatureCard>

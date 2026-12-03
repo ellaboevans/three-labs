@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 export const OPEN_STUDIO = { href: "/studio", label: "Open the studio" } as const;
 
 const PRESS =
-  "transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100";
+  "transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:ring-[3px] focus-visible:ring-ring";
 
 export function OpenStudio({ variant }: { variant: "primary" | "text" }) {
   return variant === "primary" ? (

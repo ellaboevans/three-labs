@@ -34,7 +34,7 @@ export function VideoSection() {
                 width={CLIP.width}
                 height={CLIP.height}
                 aria-label={CLIP.label}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--lp-brass)]"
               >
                 <source src={`/landing/${CLIP.file}`} type="video/mp4" />
                 Your browser cannot play this video.

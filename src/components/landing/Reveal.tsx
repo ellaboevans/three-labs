@@ -12,8 +12,9 @@ import { useEffect, useRef, type ReactNode } from "react";
  * Anything inside marked `data-part` (the artwork's pieces) then rises in one after another, 50 ms apart, a beat after the
  * card, so a card arrives and then draws itself.
  *
- * Without script the cell is simply visible: the server renders it hidden and `globals.css` shows `[data-reveal]` under
- * `<noscript>` (page.tsx) and for `prefers-reduced-motion`. With reduced motion this does nothing at all.
+ * The cell is visible in the page the server sends. Only when this runs, and only for a cell that is below the fold, is it
+ * hidden and then lifted as it scrolls in: so without script, or if script fails, nothing is ever left invisible, and a cell
+ * already on screen (or above it, after a reload or a jump to a link) is never touched. With reduced motion this does nothing.
  */
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -23,11 +24,10 @@ export function Reveal({ i = 0, className, children }: { i?: number; className?:
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.style.opacity = "1";
-      el.style.transform = "none";
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return; // already on screen, or above it
+    el.style.opacity = "0";
+    el.style.transform = "translateY(22px)";
     const delay = Math.min(i, 5) * 0.06;
     const stop = inView(
       el,
@@ -44,7 +44,7 @@ export function Reveal({ i = 0, className, children }: { i?: number; className?:
   }, [i]);
 
   return (
-    <div ref={ref} data-reveal className={`h-full ${className ?? ""}`} style={{ opacity: 0, transform: "translateY(22px)" }}>
+    <div ref={ref} data-reveal className={`h-full ${className ?? ""}`}>
       {children}
     </div>
   );

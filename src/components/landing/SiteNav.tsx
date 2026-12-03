@@ -19,9 +19,9 @@ export function SiteNav() {
     <header className="sticky top-0 z-40 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
       <nav
         aria-label="Sections"
-        className="mx-auto flex max-w-[1220px] items-center gap-3 rounded-full border border-[var(--lp-line)] bg-[color-mix(in_oklab,var(--lp-bg)_78%,transparent)] py-1.5 pr-1.5 pl-5 backdrop-blur-xl"
+        className="lp-nav mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[1.75rem] border border-[var(--lp-line)] bg-[color-mix(in_oklab,var(--lp-bg)_78%,transparent)] py-1.5 pr-1.5 pl-5 backdrop-blur-xl"
       >
-        <a href="#top" className="min-w-0 truncate rounded text-sm font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a href="#top" className="-my-1.5 shrink-0 rounded py-1.5 text-sm font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Big Studio
         </a>
         <ul className="ml-auto hidden items-center gap-0.5 md:flex">

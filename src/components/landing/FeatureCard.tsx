@@ -27,11 +27,11 @@ export function FeatureCard({
     <Reveal i={i} className={span}>
       <article className="lp-card lp-feature">
         <div className="px-6 pt-6">
-          <h3 className="flex items-center gap-2.5 text-[0.95rem] font-medium">
+          <h3 className="flex items-center gap-2.5 text-base font-medium">
             <CardIcon name={icon} />
             {title}
           </h3>
-          <p className="mt-3 max-w-[46ch] text-pretty text-sm leading-relaxed text-[var(--lp-muted)]">{children}</p>
+          <p className="mt-3 max-w-[46ch] text-pretty text-[0.9375rem] leading-relaxed text-[var(--lp-muted)]">{children}</p>
         </div>
         {art ? (
           <div aria-hidden className="lp-art relative mt-6 min-h-[210px] flex-1">

@@ -14,10 +14,10 @@ export function SiteFooter() {
           <p className="mt-2 max-w-[44ch] text-sm text-[var(--lp-muted)]">A portfolio project. Everything you do here stays on your device.</p>
         </div>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--lp-muted)]">
+          <ul className="-my-1.5 flex flex-wrap gap-x-4 text-sm text-[var(--lp-muted)]">
             {NAV.map((n) => (
               <li key={n.id}>
-                <a href={`#${n.id}`} className="rounded outline-none transition-colors duration-150 hover:text-[var(--lp-text)] focus-visible:ring-2 focus-visible:ring-ring">
+                <a href={`#${n.id}`} className="inline-block rounded px-1 py-2 outline-none transition-colors duration-150 hover:text-[var(--lp-text)] focus-visible:ring-2 focus-visible:ring-ring">
                   {n.label}
                 </a>
               </li>
