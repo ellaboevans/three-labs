@@ -3,8 +3,9 @@
 /**
  * The editor's side panels (PRD-008 stages B and C; ADR-015 "A modern editor").
  *
- * - **The library, on the left:** media and logos, audio, text, stickers, transitions, effects,
- *   filters and adjust; things to add or apply with one click. Its rail of icons stands apart.
+ * - **The library, on the left:** media and logos, templates, audio (music, other sounds, a
+ *   voice-over), text, stickers, transitions, effects, filters and adjust; things to add or apply
+ *   with one click. Its rail of icons stands apart.
  * - **The properties, on the right:** whatever is selected, in tabs and soft cards; exact values,
  *   which can be scrubbed, and keyframes.
  *
@@ -26,10 +27,16 @@ import {
   ImageSquareIcon,
   InfoIcon,
   IntersectIcon,
+  MagicWandIcon,
+  MicrophoneIcon,
   MonitorPlayIcon,
   MusicNotesIcon,
   PaletteIcon,
+  PictureInPictureIcon,
   PlusIcon,
+  RecordIcon,
+  StopIcon,
+  WaveformIcon,
   SlidersHorizontalIcon,
   SparkleIcon,
   StackPlusIcon,
@@ -42,9 +49,16 @@ import {
 import { LOOK_NAME, TITLE_HEX } from "@/studio/edit/compose";
 import type { PreviewAsk, PreviewKind } from "@/studio/edit/preview";
 import {
+  CLIP_AMOUNTS,
   clipDuration,
+  CROPS,
   EDIT_LIMITS,
   IDENTITY,
+  RAMPS,
+  TITLE_ANIMS,
+  type Ramp,
+  type TitleAnim,
+  type VideoMedia,
   itemOf,
   keyIndexAt,
   keyOnTimeline,
@@ -76,7 +90,8 @@ import {
   type TransitionKind,
 } from "@/studio/edit/project";
 import { drawSticker, STICKER_DEFS, STICKER_GROUP_NAME, STICKER_GROUPS, STICKER_HEX } from "@/studio/edit/stickers";
-import { useClock, type Clock } from "./clock";
+import { TEMPLATES } from "@/studio/edit/templates";
+import { useClock, useSignal, type Clock, type Signal } from "./clock";
 import { formatTime, timecode, type ClipPictures, type Selection } from "./Timeline";
 import { ClipLook, TransitionLook } from "./previews";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -89,6 +104,7 @@ export type Apply = (cmd: EditCommand, mergeKey?: string, sticky?: boolean) => v
 
 export const LIBRARY_TABS = [
   { id: "media", name: "Media", Icon: FilmStripIcon },
+  { id: "templates", name: "Templates", Icon: MagicWandIcon },
   { id: "audio", name: "Audio", Icon: MusicNotesIcon },
   { id: "text", name: "Text", Icon: TextTIcon },
   { id: "stickers", name: "Stickers", Icon: StickerIcon },
@@ -161,6 +177,8 @@ const MOTION_NAME: Record<Motion, string> = {
   pulse: "Pulse",
   shake: "Shake",
 };
+export const RAMP_NAME: Record<Ramp, string> = { none: "None (even)", speedUp: "Speed up", slowDown: "Slow down", hero: "Hero (fast, slow, fast)", surge: "Surge (slow, fast, slow)" };
+export const TITLE_ANIM_NAME: Record<TitleAnim, string> = { none: "None", fade: "Fade", slideUp: "Slide up", slideDown: "Slide down", slideLeft: "Slide left", slideRight: "Slide right", pop: "Pop", zoom: "Zoom", blur: "Focus", type: "Typewriter" };
 export const FRAME_NAME: Record<FrameShape, string> = { auto: "Original", "16:9": "16:9", "9:16": "9:16", "1:1": "1:1", "4:5": "4:5" };
 
 export const TITLE_PRESETS: { name: string; hint: string; preset: TitlePreset }[] = [
@@ -168,7 +186,35 @@ export const TITLE_PRESETS: { name: string; hint: string; preset: TitlePreset }[
   { name: "Subtitle", hint: "Medium sans, at the bottom", preset: { text: "A line about it", style: "sans", size: "m", place: "bottom", box: false } },
   { name: "Lower third", hint: "Small sans in a box", preset: { text: "Name · detail", style: "sans", size: "s", place: "bottom", box: true } },
   { name: "Headline", hint: "Medium serif, at the top", preset: { text: "Now available", style: "serif", size: "m", place: "top", box: false } },
+  { name: "Pop title", hint: "Large sans, pops in", preset: { text: "Big news", style: "sans", size: "l", place: "middle", box: false, animIn: "pop", animOut: "zoom" } },
+  { name: "Typewriter", hint: "Typed out, letter by letter", preset: { text: "Made in the studio", style: "sans", size: "m", place: "bottom", box: false, animIn: "type", animOut: "fade" } },
+  { name: "Slide-in caption", hint: "Slides up, in a box", preset: { text: "Name \u00b7 detail", style: "sans", size: "s", place: "bottom", box: true, animIn: "slideUp", animOut: "slideDown" } },
+  { name: "Soft focus", hint: "Comes into focus", preset: { text: "The collection", style: "serif", size: "m", place: "middle", box: false, animIn: "blur", animOut: "blur" } },
 ];
+
+/** A voice-over being recorded: what the Audio tab shows of it. */
+export interface VoiceState {
+  /** Not recording; asking for the microphone; recording. */
+  state: "idle" | "starting" | "recording";
+  /** Whether this browser can record a microphone at all. */
+  can: boolean;
+  /** How loud it is now (0 to 1), and how long it has run, seconds: they change many times a second, so they stay out of React state. */
+  level: Signal<number>;
+  seconds: Signal<number>;
+}
+
+/** The microphone's level and the time so far, while a voice-over is recorded: the only part that redraws as it goes. */
+function VoiceMeter({ voice }: { voice: VoiceState }) {
+  const level = useSignal(voice.level), seconds = useSignal(voice.seconds);
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2.5" data-voice-meter>
+      <span className={cx(mono, "w-10 shrink-0 text-[12px] text-[var(--ed-text)]")}>{formatTime(seconds)}</span>
+      <span className="block h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--ed-line-2)]" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
+        <span className="block h-full origin-left rounded-full bg-[var(--ed-danger)]" style={{ transform: `scaleX(${Math.min(1, level * 1.6)})` }} />
+      </span>
+    </span>
+  );
+}
 
 const checker = "bg-[repeating-conic-gradient(#1c1c20_0_25%,#16161a_0_50%)] bg-[length:12px_12px]";
 
@@ -471,7 +517,12 @@ export interface LibraryProps {
   onAddMusic: () => void;
   onAddTitle: (preset: TitlePreset) => void;
   /** A logo or a sticker, at the playhead. */
-  onAddOverlay: (o: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId }) => void;
+  onAddOverlay: (o: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId } | { kind: "video"; media: string; info: VideoMedia }) => void;
+  /** Choose another song or sound from this computer, to add beside the music at the playhead. */
+  onAddSound: () => void;
+  /** A voice-over: its state, and starting, stopping (keeping it) or cancelling it. */
+  voice: VoiceState;
+  onVoice: (what: "start" | "stop" | "cancel") => void;
   /** Choose a picture from this computer for a logo. */
   onImportPicture: () => void;
   /** Small decoded logos, for the Media tab. */
@@ -481,6 +532,10 @@ export interface LibraryProps {
   onSelect: (s: Selection) => void;
   disabled: boolean;
 }
+
+const overlaysFullOf = (p: EditProject) => p.overlays.length >= EDIT_LIMITS.overlays;
+/** Every effect amount, off: a template's picture starts from a clean clip. */
+const NO_AMOUNTS = Object.fromEntries(CLIP_AMOUNTS.map((k) => [k, 0])) as Record<ClipAmount, number>;
 
 /** Which clip a one-click tile applies to, said in one line. */
 function Target({ clip, project }: { clip: Clip | undefined; project: EditProject }) {
@@ -503,7 +558,9 @@ function Target({ clip, project }: { clip: Clip | undefined; project: EditProjec
 export function Library(p: LibraryProps) {
   const { project, clip, cut, apply } = p;
   const noClip = project.clips.length === 0;
-  const videos = Object.entries(project.media).filter(([, m]) => m.kind === "video");
+  const videos = Object.entries(project.media).filter((e): e is [string, VideoMedia] => e[1].kind === "video");
+  const videoLayersFull = overlaysFullOf(project) || project.overlays.filter((o) => o.kind === "video").length >= EDIT_LIMITS.videoOverlays;
+  const soundsFull = project.sounds.length >= EDIT_LIMITS.sounds;
   const images = Object.entries(project.media).filter((e): e is [string, ImageMedia] => e[1].kind === "image");
   const overlaysFull = project.overlays.length >= EDIT_LIMITS.overlays;
   const music = project.music;
@@ -540,13 +597,28 @@ export function Library(p: LibraryProps) {
               ) : (
                 <div className={grid2}>
                   {videos.map(([key, m]) => (
-                    <Tile key={key} onClick={() => m.kind === "video" && apply({ type: "addClip", media: key, info: m })} tip="Add to the end of the timeline" name={m.name} meta={m.kind === "video" ? `${m.width}×${m.height} · ${Math.round(m.fps)} fps` : ""} badge={m.kind === "video" ? <Chip>{formatTime(m.duration)}</Chip> : null}>
+                    <Tile key={key} onClick={() => apply({ type: "addClip", media: key, info: m })} tip="Add to the end of the timeline" name={m.name} meta={`${m.width}×${m.height} · ${Math.round(m.fps)} fps`} badge={<Chip>{formatTime(m.duration)}</Chip>}>
                       <SheetThumb thumbs={p.thumbs[key]} at={0.1} className={cx(wide, "object-contain")} />
                     </Tile>
                   ))}
                 </div>
               )}
             </div>
+            {videos.length ? (
+              <div className="flex flex-col gap-3" data-video-layers>
+                <Label>Second video layer</Label>
+                <div className={grid2}>
+                  {videos.map(([key, m]) => (
+                    <Tile key={key} onClick={() => p.onAddOverlay({ kind: "video", media: key, info: m })} disabled={videoLayersFull} tip="Lay it over the picture, from the playhead" name={m.name} meta="Picture in picture" badge={<Chip>{formatTime(m.duration)}</Chip>}>
+                      <span className={cx("relative block bg-[radial-gradient(ellipse_at_30%_20%,#26262e,#0d0d10)]", wide)}>
+                        <SheetThumb thumbs={p.thumbs[key]} at={0.1} className="absolute bottom-2 right-2 h-11 w-auto rounded-[4px] object-contain shadow-[0_4px_12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.18)]" />
+                      </span>
+                    </Tile>
+                  ))}
+                </div>
+                <Hint>A recording over the picture, small, in a corner: drag it, size it, or animate it like a logo. Up to {EDIT_LIMITS.videoOverlays} in a video.</Hint>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-3">
               <Label>Logos</Label>
               <div className={grid2}>
@@ -558,6 +630,33 @@ export function Library(p: LibraryProps) {
               </div>
               <AddTile icon={UploadSimpleIcon} title="Import a logo" detail="PNG, JPEG or WebP, up to 25 MB · or drop it here" onClick={p.onImportPicture} disabled={overlaysFull} data-import-tile />
               <Hint>Use only logos and pictures you have the right to use. They stay on this computer.</Hint>
+            </div>
+          </div>
+        ) : null}
+
+        {p.tab === "templates" ? (
+          <div className="flex flex-col gap-3" data-templates>
+            {noClip ? <Hint>Add a clip first: a template dresses the clips that are there.</Hint> : <Hint>A whole look in one step. Hold the pointer over one to see it on your video; click to apply it. Your cuts, speed, overlays and sound are kept, and its titles are added only if you have none. Undo takes it all back.</Hint>}
+            <div className={grid2}>
+              {TEMPLATES.map((t) => {
+                const ask = (): PreviewAsk | null => (project.clips.length ? { label: t.name, cmd: { type: "applyTemplate", template: t }, clipId: project.clips[0].id, kind: "all" } : null);
+                return (
+                  <Tile
+                    key={t.id}
+                    add={false}
+                    disabled={noClip}
+                    name={t.name}
+                    meta={t.hint}
+                    onHover={(on) => p.onPreview(on ? ask() : null)}
+                    onClick={() => {
+                      const a = ask();
+                      if (a) p.onCommit(a);
+                    }}
+                  >
+                    {(hover) => (sample ? <ClipLook thumbs={sampleThumbs} clip={{ ...sample, ...NO_AMOUNTS, ...t.amounts, ...t.adjust, look: t.look, motion: t.motions[0] }} moving={hover && t.motions[0] !== "none"} rest={0.5} className={wide} /> : <span className={cx("block bg-black", wide)} />)}
+                  </Tile>
+                );
+              })}
             </div>
           </div>
         ) : null}
@@ -597,6 +696,40 @@ export function Library(p: LibraryProps) {
             ) : null}
             <AddTile icon={MusicNotesIcon} title={music ? "Replace the music" : "Add music"} detail="MP3, M4A, WAV or FLAC, up to 60 MB · or drop it here" onClick={p.onAddMusic} />
             <Hint>It must be yours to use: platforms may mute or claim a video with music you do not have the rights to.</Hint>
+
+            <Label className="mt-2">Voice-over</Label>
+            {p.voice.state === "recording" ? (
+              <div className="flex items-center gap-2.5 rounded-[12px] bg-[color-mix(in_srgb,var(--ed-danger)_12%,var(--ed-panel-2))] p-3" role="status" data-voice-recording>
+                <RecordIcon size={16} weight="fill" className="shrink-0 animate-pulse text-[var(--ed-danger)] motion-reduce:animate-none" aria-hidden="true" />
+                <VoiceMeter voice={p.voice} />
+                <IconButton small icon={StopIcon} onClick={() => p.onVoice("stop")} tip="Stop and keep it" data-voice-stop />
+                <IconButton small icon={TrashIcon} onClick={() => p.onVoice("cancel")} tip="Stop and throw it away" data-voice-cancel />
+              </div>
+            ) : (
+              <AddTile icon={MicrophoneIcon} title={p.voice.state === "starting" ? "Waiting for the microphone…" : "Record a voice-over"} detail={`From the playhead, up to ${Math.round(EDIT_LIMITS.voiceSeconds / 60)} minutes · the video plays silently while you speak`} onClick={() => p.onVoice("start")} disabled={!p.voice.can || soundsFull || noClip || p.voice.state === "starting"} data-voice-start />
+            )}
+            <Hint>{p.voice.can ? "Your browser asks to use the microphone. What you record stays on this computer: it is never uploaded." : "This browser cannot record a microphone. You can still add a recording of your voice as a sound, below."}</Hint>
+
+            <Label className="mt-2">Other sounds</Label>
+            {project.sounds.map((x) => {
+              const info = project.media[x.media];
+              return (
+                <button key={x.id} type="button" onClick={() => p.onSelect({ kind: "sound", id: x.id })} className="flex items-center gap-3 rounded-[12px] bg-[var(--ed-panel-2)] p-2.5 text-left transition-colors hover:bg-[var(--ed-raised)]" data-sound-row={x.id}>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_srgb,var(--ed-info)_20%,#101418)] text-[var(--ed-info)]">
+                    {x.kind === "voice" ? <MicrophoneIcon size={16} weight="fill" aria-hidden="true" /> : <WaveformIcon size={16} weight="bold" aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-medium text-[var(--ed-text)]">{info?.name ?? "Sound"}</span>
+                    <span className={cx(mono, "block text-[11px] leading-4 text-[var(--ed-text-3)]")}>
+                      {formatTime(x.start)} to {formatTime(x.end)} · {Math.round(x.volume * 100)}%
+                    </span>
+                  </span>
+                  <CaretRightIcon size={14} className="text-[var(--ed-text-3)]" aria-hidden="true" />
+                </button>
+              );
+            })}
+            <AddTile icon={WaveformIcon} title="Add a sound" detail="Another song, a sound or a recorded voice · placed at the playhead" onClick={p.onAddSound} disabled={soundsFull} data-add-sound />
+            <Hint>Up to {EDIT_LIMITS.sounds} sounds play with the music, each from where you put it. The same rule holds: only what is yours to use.</Hint>
           </div>
         ) : null}
 
@@ -966,6 +1099,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 type ClipTab = "basic" | "colour" | "effects" | "transition";
+const CROP_NAME: Record<(typeof CROPS)[number], string> = { cropL: "Left", cropR: "Right", cropT: "Top", cropB: "Bottom" };
 type ItemTab = "style" | "animate";
 
 export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek }: InspectorProps) {
@@ -1021,14 +1155,23 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
           ? body(
               "basic",
               <>
-                <Card title="Trim">
+                <Card title={clip.hold > 0 ? "Freeze frame" : "Trim"}>
                   <p className={cx(mono, "mb-1 text-[11px] leading-4 text-[var(--ed-text-3)]")}>
                     {info?.kind === "video" ? `${info.width}×${info.height} · ${Math.round(info.fps)} fps · ` : ""}
                     {formatTime(clipDuration(clip))}
-                    {clip.speed !== 1 ? ` (${formatTime(clip.out - clip.in)} of the recording)` : ""}
+                    {clip.hold > 0 ? ` (the picture at ${formatTime(clip.in)})` : clip.speed !== 1 ? ` (${formatTime(clip.out - clip.in)} of the recording)` : ""}
                   </p>
-                  <PropRow label="In point" value={clip.in} spec={pointSpec} slider={false} onChange={(v) => apply({ type: "trim", id: clip.id, in: v, out: clip.out }, `trim-in-${clip.id}`)} field="trim-in" hint="Where the clip starts in its recording" />
-                  <PropRow label="Out point" value={clip.out} spec={pointSpec} slider={false} onChange={(v) => apply({ type: "trim", id: clip.id, in: clip.in, out: v }, `trim-out-${clip.id}`)} field="trim-out" hint="Where it ends in its recording" />
+                  {clip.hold > 0 ? (
+                    <>
+                      <PropRow label="Hold for" value={clip.hold} spec={{ min: EDIT_LIMITS.minClip, max: EDIT_LIMITS.holdMax, step: 0.1, decimals: 1, unit: " s" }} onChange={(v) => set({ hold: v }, "hold")} field="hold" />
+                      <Hint>One picture of the recording, held still. Drag its edges on the timeline, or set its length here.</Hint>
+                    </>
+                  ) : (
+                    <>
+                      <PropRow label="In point" value={clip.in} spec={pointSpec} slider={false} onChange={(v) => apply({ type: "trim", id: clip.id, in: v, out: clip.out }, `trim-in-${clip.id}`)} field="trim-in" hint="Where the clip starts in its recording" />
+                      <PropRow label="Out point" value={clip.out} spec={pointSpec} slider={false} onChange={(v) => apply({ type: "trim", id: clip.id, in: clip.in, out: v }, `trim-out-${clip.id}`)} field="trim-out" hint="Where it ends in its recording" />
+                    </>
+                  )}
                   <div className="mt-2 grid grid-cols-3 gap-1.5">
                     <Button icon={ArrowLeftIcon} disabled={i <= 0} onClick={() => apply({ type: "moveClip", id: clip.id, to: i - 1 })} tip="Move one place earlier">
                       Earlier
@@ -1041,10 +1184,28 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
                     </Button>
                   </div>
                 </Card>
-                <Card title="Speed">
-                  <PropRow label="Speed" value={clip.speed} spec={{ min: EDIT_LIMITS.speedMin, max: EDIT_LIMITS.speedMax, step: 0.05, decimals: 2, unit: "×" }} onChange={(v) => set({ speed: v }, "speed")} field="speed" />
-                  <Segmented className="mt-1" label="Speed presets" value={[0.5, 1, 1.5, 2].includes(clip.speed) ? clip.speed : null} options={[0.5, 1, 1.5, 2].map((v) => ({ value: v, label: `${v}×` }))} onChange={(v) => set({ speed: v })} />
-                </Card>
+                {clip.hold > 0 ? null : (
+                  <Card title="Speed">
+                    <PropRow label="Speed" value={clip.speed} spec={{ min: EDIT_LIMITS.speedMin, max: EDIT_LIMITS.speedMax, step: 0.05, decimals: 2, unit: "×" }} onChange={(v) => set({ speed: v }, "speed")} field="speed" />
+                    <Segmented className="mt-1" label="Speed presets" value={[0.5, 1, 1.5, 2].includes(clip.speed) ? clip.speed : null} options={[0.5, 1, 1.5, 2].map((v) => ({ value: v, label: `${v}×` }))} onChange={(v) => set({ speed: v })} />
+                    <Row label="Ramp">
+                      <Select label="Speed ramp" value={clip.ramp} options={RAMPS.map((r) => ({ value: r, label: RAMP_NAME[r] }))} onChange={(r) => set({ ramp: r })} data-ramp />
+                    </Row>
+                    <Row label="Direction">
+                      <Segmented
+                        label="Direction"
+                        value={clip.reverse ? "back" : "on"}
+                        options={[
+                          { value: "on", label: "Forwards" },
+                          { value: "back", label: "Reverse", tip: "Play the clip backwards" },
+                        ]}
+                        onChange={(v) => set({ reverse: v === "back" })}
+                        data-direction
+                      />
+                    </Row>
+                    {clip.ramp !== "none" ? <Hint>A ramp changes the speed along the clip; its length stays the same. A ramped clip cannot be split: set the ramp to None first.</Hint> : null}
+                  </Card>
+                )}
                 <Card title="Frame">
                   <Segmented
                     label="Fit or fill"
@@ -1055,6 +1216,19 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
                     ]}
                     onChange={(v) => set({ fit: v })}
                   />
+                </Card>
+                <Card
+                  title="Crop"
+                  action={
+                    clip.cropL || clip.cropR || clip.cropT || clip.cropB ? (
+                      <IconButton small icon={ArrowCounterClockwiseIcon} onClick={() => set({ cropL: 0, cropR: 0, cropT: 0, cropB: 0 })} tip="Show the whole picture again" data-crop-reset />
+                    ) : undefined
+                  }
+                >
+                  {CROPS.map((k) => (
+                    <PropRow key={k} label={CROP_NAME[k]} value={Math.round(clip[k] * 1000) / 10} spec={{ min: 0, max: EDIT_LIMITS.cropMax * 100, step: 0.5, decimals: 1, unit: "%" }} onChange={(v) => set({ [k]: v / 100 }, k)} field={k} />
+                  ))}
+                  <Hint>Cuts the edges off the recording&apos;s picture. What is left is fitted to the frame (or fills it).</Hint>
                 </Card>
                 <TransformCard project={project} target={{ kind: "clip", id: clip.id }} clock={clock} apply={apply} seek={seek} />
               </>,
@@ -1182,25 +1356,40 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
                 <TimingCard start={title.start} end={title.end} fps={fps} total={total} clock={clock} set={set} />
               </>,
             )
-          : body("animate", <TransformCard project={project} target={{ kind: "title", id: title.id }} clock={clock} apply={apply} seek={seek} />)}
+          : body(
+              "animate",
+              <>
+                <Card title="In and out">
+                  <Row label="Comes in">
+                    <Select label="How the title comes in" value={title.animIn} options={TITLE_ANIMS.map((a) => ({ value: a, label: TITLE_ANIM_NAME[a] }))} onChange={(a) => set({ animIn: a })} data-anim-in />
+                  </Row>
+                  <Row label="Goes out">
+                    <Select label="How the title goes out" value={title.animOut} options={TITLE_ANIMS.map((a) => ({ value: a, label: TITLE_ANIM_NAME[a] }))} onChange={(a) => set({ animOut: a })} data-anim-out />
+                  </Row>
+                  <Hint>Over its first and last half second. Move the playhead to the start of the title and press Play to see it.</Hint>
+                </Card>
+                <TransformCard project={project} target={{ kind: "title", id: title.id }} clock={clock} apply={apply} seek={seek} />
+              </>,
+            )}
       </div>
     );
   }
 
   if (overlay) {
-    const set = (patch: { start?: number; end?: number; color?: TitleColor }, key?: string) => apply({ type: "overlay", id: overlay.id, patch }, key ? `overlay-${key}-${overlay.id}` : undefined);
+    const set = (patch: { start?: number; end?: number; color?: TitleColor; in?: number }, key?: string) => apply({ type: "overlay", id: overlay.id, patch }, key ? `overlay-${key}-${overlay.id}` : undefined);
     const info = overlay.media ? project.media[overlay.media] : undefined;
     const sticker = overlay.kind === "sticker" && overlay.sticker ? overlay.sticker : null;
+    const video = overlay.kind === "video" && info?.kind === "video" ? info : null;
     const tab = tabs.overlay;
     return (
       <div data-inspector="overlay">
-        <PanelHeader icon={sticker ? StickerIcon : ImageSquareIcon} title={sticker ? "Sticker" : "Logo"} sub={sticker ? STICKER_DEFS[sticker].name : info?.name} />
+        <PanelHeader icon={sticker ? StickerIcon : video ? PictureInPictureIcon : ImageSquareIcon} title={sticker ? "Sticker" : video ? "Video layer" : "Logo"} sub={sticker ? STICKER_DEFS[sticker].name : info?.name} />
         {many}
         <Tabs
           label="Overlay properties"
           value={tab}
           options={[
-            { value: "style", label: sticker ? "Style" : "Picture" },
+            { value: "style", label: sticker ? "Style" : video ? "Video" : "Picture" },
             { value: "animate", label: "Animate" },
           ]}
           onChange={(v) => setTabs((t) => ({ ...t, overlay: v }))}
@@ -1209,11 +1398,19 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
           ? body(
               "style",
               <>
-                <Card title={sticker ? "Sticker" : "Picture"}>
+                <Card title={sticker ? "Sticker" : video ? "Recording" : "Picture"}>
                   {sticker ? (
                     <Row label="Colour">
                       <Swatches label="Colour" value={overlay.color} options={TITLE_COLORS} hex={STICKER_HEX} onChange={(c) => set({ color: c })} />
                     </Row>
+                  ) : video ? (
+                    <>
+                      <p className={cx(mono, "mb-1 text-[11px] leading-4 text-[var(--ed-text-3)]")}>
+                        {video.width}×{video.height} · {Math.round(video.fps)} fps · {formatTime(video.duration)}
+                      </p>
+                      <PropRow label="Starts at" value={overlay.in} spec={{ min: 0, max: Math.max(0, video.duration - EDIT_LIMITS.minClip), step: 1 / video.fps, decimals: 2, unit: " s" }} slider={false} onChange={(v) => set({ in: v }, "in")} field="overlay-in" hint="How far into the recording this layer begins" />
+                      <Hint>A recording over the picture. Drag it on the picture, size it by its corners, or animate it under Animate. It cannot last longer than what is left of the recording.</Hint>
+                    </>
                   ) : (
                     <>
                       {info?.kind === "image" ? (
@@ -1229,6 +1426,36 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
               </>,
             )
           : body("animate", <TransformCard project={project} target={{ kind: "overlay", id: overlay.id }} clock={clock} apply={apply} seek={seek} />)}
+      </div>
+    );
+  }
+
+  const sound = sel?.kind === "sound" ? project.sounds.find((x) => x.id === sel.id) : undefined;
+  const soundInfo = sound ? project.media[sound.media] : undefined;
+  if (sound && soundInfo?.kind === "audio") {
+    const set = (patch: { start?: number; end?: number; offset?: number; volume?: number; fadeIn?: number; fadeOut?: number }, key?: string) => apply({ type: "sound", id: sound.id, patch }, key ? `sound-${key}-${sound.id}` : undefined);
+    return (
+      <div data-inspector="sound">
+        <PanelHeader icon={sound.kind === "voice" ? MicrophoneIcon : WaveformIcon} title={sound.kind === "voice" ? "Voice-over" : "Sound"} sub={`${soundInfo.name} · ${formatTime(soundInfo.duration)}`} />
+        {many}
+        {body(
+          "sound",
+          <>
+            <Card title="Sound">
+              <PropRow label="Volume" value={Math.round(sound.volume * 100)} spec={PCT0} onChange={(v) => set({ volume: v / 100 }, "volume")} field="sound-volume" />
+              <PropRow label="Starts at" value={sound.offset} spec={{ min: 0, max: Math.max(0, soundInfo.duration - EDIT_LIMITS.minClip), step: 0.1, decimals: 1, unit: " s" }} onChange={(v) => set({ offset: v }, "offset")} field="sound-offset" hint="How far into the file it begins" />
+            </Card>
+            <Card title="Fades">
+              <PropRow label="Fade in" value={sound.fadeIn} spec={SECS(EDIT_LIMITS.fadeMax)} onChange={(v) => set({ fadeIn: v }, "fadeIn")} field="sound-fadeIn" />
+              <PropRow label="Fade out" value={sound.fadeOut} spec={SECS(EDIT_LIMITS.fadeMax)} onChange={(v) => set({ fadeOut: v }, "fadeOut")} field="sound-fadeOut" />
+            </Card>
+            <TimingCard start={sound.start} end={sound.end} fps={fps} total={total} clock={clock} set={set} />
+            <Hint>{sound.kind === "voice" ? "Recorded here; it stays on this computer." : "It must be yours to use, like the music."} It plays with the music, and stops where the video ends.</Hint>
+            <Button icon={TrashIcon} onClick={() => apply({ type: "removeSound", id: sound.id })} className="self-start" data-remove-sound>
+              Remove this sound
+            </Button>
+          </>,
+        )}
       </div>
     );
   }
@@ -1289,6 +1516,18 @@ export function Inspector({ project, sel, count, clock, fps, apply, onTab, seek 
             <Segmented label="Shape" value={project.frame} options={FRAMES.map((f) => ({ value: f, label: FRAME_NAME[f] }))} onChange={(f) => apply({ type: "frame", frame: f })} />
             <Hint className="mt-1.5">Original is the first clip&apos;s shape. A clip of another shape is fitted whole, or set to Fill in its properties.</Hint>
           </Card>
+          {project.markers.length ? (
+            <Card title="Markers" action={<IconButton small icon={TrashIcon} onClick={() => apply({ type: "clearMarkers" })} tip="Remove every marker" data-clear-markers />}>
+              <div className="flex flex-wrap gap-1.5">
+                {project.markers.map((m) => (
+                  <Button key={m} onClick={() => seek(m)} tip="Go to this marker" className={cx(mono, "h-7 px-2 text-[11.5px]")}>
+                    {formatTime(m)}
+                  </Button>
+                ))}
+              </div>
+              <Hint className="mt-1.5">Dragged things stop at markers when snapping is on. Double-click a marker on the ruler to remove it.</Hint>
+            </Card>
+          ) : null}
           <div className="mt-4 flex flex-col items-center gap-2 px-6 text-center">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ed-panel-2)] text-[var(--ed-text-3)]">
               <CursorClickIcon size={18} aria-hidden="true" />
@@ -1307,6 +1546,10 @@ export const SHORTCUTS: [string, string[]][] = [
   ["One frame back or on", ["←", "→"]],
   ["Start or end", ["Home", "End"]],
   ["Split at the playhead", ["S"]],
+  ["Freeze the frame at the playhead", ["F"]],
+  ["Marker at the playhead, on or off", ["M"]],
+  ["Previous or next marker", ["⇧←", "⇧→"]],
+  ["Snapping on or off", ["N"]],
   ["Delete the selection", ["⌫"]],
   ["Copy, cut, paste", ["⌘C", "⌘X", "⌘V"]],
   ["Undo, redo", ["⌘Z", "⇧⌘Z"]],

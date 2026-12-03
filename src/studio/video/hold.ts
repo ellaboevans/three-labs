@@ -8,4 +8,6 @@ export const videoHold = {
   active: false,
   /** How far the turntable has turned since the recording began, radians. */
   turn: 0,
+  /** The live turntable's angle, radians, as it spins (written by the turntable; read while the user's moves are recorded). */
+  live: 0,
 };

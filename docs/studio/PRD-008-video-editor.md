@@ -25,6 +25,7 @@ The same people as the recordings: someone shooting a product in the browser, wh
 | **A. Essentials** (CapCut's basics) | A timeline of studio recordings: trim, split, delete, reorder. One music track: volume, fade in and out, where the song starts. Titles: text, serif or sans, three sizes, three positions, timed. Undo and redo. A preview that plays with the music. Export to MP4 (H.264, AAC sound). The project kept in the browser between visits, and in a project file on request | **Built 2026-12-02** |
 | **B. A standard editor** | A standard layout (library, player, properties, labelled tracks). Transitions (cross-dissolve, dips to black and white, wipe, slide); speed; filters; brightness, contrast, saturation; effects (vignette, blur, grain, fades, zoom, pan); the frame's shape (16:9, 9:16, 1:1, 4:5); fit or fill; duplicate; title presets, colours and a box; export sizes | **Built 2026-12-03** |
 | **C. Closer to After Effects** | Keyframed position, size, turn and opacity on clips, titles and overlays; logos (the user's own pictures) and stickers drawn in code on an overlay track; moving, sizing and turning on the picture; selecting several; copy, cut and paste | **Built 2026-12-03** |
+| **D. Timeline tools, layers, output, templates** | Reverse, freeze frame, speed ramp, crop, markers, snapping; a second video layer; a voice-over and other sounds beside the music; title animations; WebM, GIF and a still; templates | **Built 2026-12-03** |
 
 ## Requirements (stage A)
 
@@ -69,7 +70,7 @@ The same people as the recordings: someone shooting a product in the browser, wh
 - **Motion tracking, masks, green screen:** much work for little gain on studio footage.
 - **Stock music:** Pixabay, YouTube Audio Library, Mixkit and Uppbeat forbid redistributing tracks inside an app, or are unclear.
 - **The user's own videos** on the timeline: the owner chose studio recordings only. *(Photos: since 2026-12-03 the user's own pictures may be added as logos on the overlay track, at the owner's request, checked like product pictures; never as clips.)*
-- **Recording a voice; more than one music track; GIF export.**
+- ~~Recording a voice; more than one music track; GIF export.~~ *The owner asked for all three on 2026-12-03; they are built (stage D).*
 - **Phones.**
 
 ## Success measures
@@ -86,6 +87,20 @@ The same people as the recordings: someone shooting a product in the browser, wh
 3. ~~Stage C (keyframes), and the user's own pictures for logos and stickers: wanted?~~ Yes ("let's try logos and stickers and the keyframes next", 2026-12-03); built.
 
 ## Built
+
+**Stage D, 2026-12-03, awaiting the owner's acceptance.**
+- Timeline: reverse, freeze frame, speed ramp, crop, markers, snapping to clip edges.
+- Layers and sound: a recording over the picture; a voice-over recorded here; up to eight sounds beside the music.
+- Titles: ten ways in and out.
+- Output: WebM, GIF and a still, beside MP4.
+- Templates: eight, each applied in one step.
+- Details, measurements and what was not built: ADR-015 "Stage D".
+
+**Toasts and type, 2026-12-03, awaiting the owner's acceptance.**
+- The editor's messages are Sileo toasts, the package the owner chose: a pill that opens into a card, one variant for each kind of message, a short title and a detail.
+- An export's toast shows its progress and can cancel it; a made video's can download it.
+- The whole app, not only the editor, is now set in Geist.
+- Details: ADR-017.
 
 **More presets, 2026-12-03, awaiting the owner's acceptance.**
 - 28 transitions (5 before), 21 effects (9), 19 filters (7) and 50 stickers (12), in families in the library.

@@ -5,6 +5,7 @@
  * unit-tested (`video.test.ts`).
  */
 import { ASPECTS, type Aspect } from "../doc";
+import type { CamPose } from "../shots";
 
 /** Sizes, named by the picture's short side. */
 export const VIDEO_SIZES = ["1080p", "1440p", "2160p"] as const;
@@ -88,6 +89,92 @@ export const estimateBytes = (bitrate: number, seconds: number) => Math.round((b
 export function videoFileName(o: TurntableOptions & { product: string; aspect: Aspect }): string {
   const product = o.product.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-") || "product";
   return `video-turntable-${product}-${o.aspect.replace(":", "x")}-${o.size}-${o.fps}fps-${o.seconds}s.mp4`;
+}
+
+/* ---------- stage 2: camera moves ---------- */
+
+/** What kind of video: the turntable's turn, the camera gliding through shots, or the user's own moves played back. */
+export const VIDEO_KINDS = ["turntable", "move", "moves"] as const;
+export type VideoKind = (typeof VIDEO_KINDS)[number];
+
+/** How long the camera rests on each shot, seconds (0: it glides straight through), and how long a glide takes. */
+export const MOVE_HOLDS = [0, 0.5, 1, 2] as const;
+export const MOVE_GLIDES = [1.5, 2.5, 4] as const;
+/** A move goes through at least two shots, and no more than this many. */
+export const MOVE_SHOTS_MAX = 6;
+
+export interface MoveOptions {
+  size: VideoSize;
+  fps: FrameRate;
+  /** The shots to go through, by key, in order (one may come twice). */
+  shots: string[];
+  hold: number;
+  glide: number;
+  /** The turntable makes one whole turn over the video, or rests. */
+  turn: boolean;
+}
+export const DEFAULT_MOVE: MoveOptions = { size: "1080p", fps: 30, shots: ["hero", "front", "low"], hold: 1, glide: 2.5, turn: false };
+
+/** How long a move through `n` shots lasts, seconds: a rest on each, a glide between each two. */
+export const moveSeconds = (n: number, hold: number, glide: number) => (n < 1 ? 0 : n * hold + (n - 1) * glide);
+
+/** The studio's own glide: slow out of one shot, slow into the next (the curve the live camera uses). */
+export const glideEase = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** A pose between two, `e` of the way from `a` to `b`: round the subject the short way. */
+export function mixPose(a: CamPose, b: CamPose, e: number): CamPose {
+  const dAz = ((b.az - a.az + 540) % 360) - 180;
+  const mix = (x: number, y: number) => x + (y - x) * e;
+  return { az: a.az + dAz * e, h: mix(a.h, b.h), dist: mix(a.dist, b.dist), focal: mix(a.focal, b.focal), aperture: mix(a.aperture, b.aperture), ty: mix(a.ty, b.ty) };
+}
+
+/** Where the camera is `t` seconds into a move: resting on a shot, or gliding to the next. */
+export function movePose(stops: readonly CamPose[], hold: number, glide: number, t: number): CamPose {
+  const n = stops.length;
+  if (n === 1 || t <= 0) return stops[0];
+  const leg = hold + glide;
+  const i = Math.min(n - 1, Math.floor(t / leg));
+  const into = t - i * leg;
+  if (i >= n - 1 || into <= hold || glide <= 0) return stops[i];
+  return mixPose(stops[i], stops[i + 1], glideEase(Math.min(1, (into - hold) / glide)));
+}
+
+/* ---------- stage 3: the user's own moves ---------- */
+
+/** The longest performance that is recorded, seconds; and the shortest worth making a video of. */
+export const MOVES_MAX_SECONDS = 60;
+export const MOVES_MIN_SECONDS = 1;
+
+/** What the user did at one moment: where the camera was, and how far the turntable had turned since they began (radians). */
+export interface MoveSample {
+  t: number;
+  pose: CamPose;
+  turn: number;
+}
+
+/** The camera and the turntable `t` seconds into a performance: between the two samples either side (held before the first and after the last). */
+export function movesAt(samples: readonly MoveSample[], t: number): { pose: CamPose; turn: number } {
+  const first = samples[0], last = samples[samples.length - 1];
+  if (t <= first.t) return { pose: first.pose, turn: first.turn };
+  if (t >= last.t) return { pose: last.pose, turn: last.turn };
+  let lo = 0, hi = samples.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = samples[lo], b = samples[hi];
+  const e = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+  return { pose: mixPose(a.pose, b.pose, e), turn: a.turn + (b.turn - a.turn) * e };
+}
+
+/** How long a performance lasts, seconds, on whole frames at `fps`. */
+export const movesFrames = (samples: readonly MoveSample[], fps: number) => (samples.length ? Math.max(1, Math.round((samples[samples.length - 1].t - samples[0].t) * fps)) : 0);
+
+/** The name of a camera move's file, or of a performance's: what it is, and nothing that is not in the setup. */
+export function moveFileName(o: { kind: "move" | "moves"; size: VideoSize; fps: FrameRate; seconds: number; product: string; aspect: Aspect }): string {
+  const product = o.product.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-") || "product";
+  return `video-${o.kind === "move" ? "camera-move" : "my-moves"}-${product}-${o.aspect.replace(":", "x")}-${o.size}-${o.fps}fps-${Math.round(o.seconds * 10) / 10}s.mp4`;
 }
 
 /* ---------- framing and look: the viewfinder's, at the video's resolution ---------- */

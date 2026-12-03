@@ -122,10 +122,21 @@ At the owner's request the dock's sliders, checkboxes, tabs and choice rows are 
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Component variants |
 | `clsx`, `tailwind-merge` | 2.1.1, 3.7.1 | MIT | `src/lib/utils.ts` (`cn`) |
 | `tw-animate-css` | 1.4.0 | MIT | Imported by `globals.css` (the shadcn setup) |
-| `sonner` | 2.0.8 | MIT (`node_modules/sonner/LICENSE.md`, read 2026-12-03; © 2023 Emil Kowalski; SHA-256 `da9201378c36ffd81f51ad0b305f3f0981e90bc558789210ad65d1161eec3b7d`) | The video editor's toasts (shadcn/ui's Sonner). Pinned. Its template's `next-themes` is not installed |
+| `sonner` | 2.0.8 | MIT (`node_modules/sonner/LICENSE.md`, read 2026-12-03; © 2023 Emil Kowalski; SHA-256 `da9201378c36ffd81f51ad0b305f3f0981e90bc558789210ad65d1161eec3b7d`) | ~~The video editor's toasts (shadcn/ui's Sonner)~~ **Removed 2026-12-03**: the toasts are Sileo now (below; ADR-017) |
 | `shadcn` (dev only) | 4.23.1 | MIT | The CLI, and `shadcn/tailwind.css` |
 
 **Added 2026-12-03 for the video editor** (same CLI, same preset; MIT, generated code): tooltip, popover, dropdown-menu, context-menu, dialog, select, input, separator, scroll-area, card, kbd, progress, skeleton, spinner, label, sonner. Edited: `cn` from `@/lib/utils`, icons through `ui/icons.ts`, portals to the container from `ui/portal.tsx`, Sonner without `next-themes`; the slider gained a small size. They use `radix-ui` (already listed).
+
+### Toasts: Sileo (ADR-017), at the owner's request, 2026-12-03
+
+The owner chose this package for the app's toasts and asked for it by name. Recorded on 2026-12-03, before it was used. Only `src/components/ui/toast.tsx` imports it (tested).
+
+| Package | Version | Licence | Used for |
+| --- | --- | --- | --- |
+| `sileo` | 0.1.6 (pinned) | **MIT, as declared by its author in `package.json`** (`"license": "MIT"`; SHA-256 of that file `944d6010366174ef4d1820cffdf5815e07112acda6a68ac84a844c74a09f2e6c`). **No licence text is published with it:** neither the npm package nor the repository (https://github.com/hiaaryan/sileo, read 2026-12-03) has a LICENSE file, and GitHub reports no licence for the repository. So the MIT terms rest on the author's one-line declaration; there is no copyright line to reproduce. Author: Aaryan (`hiaaryan`). Tarball SHA-256 `597e8a054cd31c2446bc6454dcb9215b816e5bc1e3de193423029c11adb0f57b` | The editor's toasts. Its own icons are never drawn (the app's are passed in, RULES 16a). It makes no network request and stores nothing (its build was searched for `fetch`, `XMLHttpRequest`, `sendBeacon`, `localStorage`: none); it adds its stylesheet to the page itself |
+| `motion` | 12.43.0 (pinned; with `framer-motion`, `motion-dom` 12.43.0 and `motion-utils` 12.39.0, which it brings) | MIT (`node_modules/motion/LICENSE.md`, read 2026-12-03; © 2024 Motion B.V.; SHA-256 `1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1`; `framer-motion/LICENSE.md` © 2018 Framer B.V., SHA-256 `5ff46083b88563822b0560dd6221ab89d2f74bc97a52d4c97a75020fd62c6f32`) | Sileo's springs (its one dependency). Named in `package.json` because `ui/toast.tsx` uses its `MotionConfig` to skip them when less motion is asked for |
+
+**The typeface (ADR-017).** No new font: the whole app is now set in Geist and Geist Mono, which it has loaded through `next/font/google` since it was created (Geist is recorded under "Fonts for the video editor's titles"; **Geist Mono**, `next/font/google` `Geist_Mono`, Latin subset, is the same project and authors under its own copy of the **SIL Open Font License 1.1**: https://github.com/google/fonts/tree/main/ofl/geistmono, `OFL.txt` read 2026-12-03, © 2024 The Geist Project Authors, no Reserved Font Name declared, SHA-256 `1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f`). Inter, DM Sans, IBM Plex Sans and Manrope were looked at in a test browser only, on 2026-12-03; none was added to the app.
 
 The shadcn CLI's own template pulled in a small package named `cn`; it was removed in favour of `clsx` and `tailwind-merge`. The 3D-lab pages (Data viz, Shader) keep their native controls for now; only the studio was changed.
 

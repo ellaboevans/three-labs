@@ -23,6 +23,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  FlagIcon,
+  MagnetIcon,
+  RewindIcon,
+  SnowflakeIcon,
   ArrowLeftIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
@@ -37,6 +41,7 @@ import {
   EyeIcon,
   DownloadSimpleIcon,
   ExportIcon,
+  SpinnerIcon,
   FilmStripIcon,
   FloppyDiskIcon,
   FolderOpenIcon,
@@ -68,7 +73,8 @@ import { clearIncoming, peekIncoming, STUDIO_PATH } from "@/studio/edit/handoff"
 import { dropKind } from "@/studio/edit/dropped";
 import { previewPlan, type PreviewAsk } from "@/studio/edit/preview";
 import { Player } from "@/studio/edit/player";
-import { chooseSound, exportEdit, ExportCancelled, type ExportResult, type SoundCodec } from "@/studio/edit/exporter";
+import { chooseSound, chooseWebm, EXPORT_FORMATS, exportEdit, ExportCancelled, FORMAT_INFO, GIF_FPS, GIF_MAX_SECONDS, GIF_SIDES, type ExportFormat, type ExportResult, type SoundCodec } from "@/studio/edit/exporter";
+import { canRecordVoice, recordVoice, type VoiceTake } from "@/studio/edit/voice";
 import {
   applyEdit,
   clipboardMedia,
@@ -93,15 +99,16 @@ import {
   type ImageMedia,
   type ItemRef,
   type StickerId,
+  type VideoMedia,
   type EditHistory,
   type EditProject,
   type TitlePreset,
 } from "@/studio/edit/project";
 import { formatTime, HEADER_W, sameSel, timecode, Timeline, type ClipPictures, type Selection } from "./Timeline";
 import { CanvasHandles, type Drawn } from "./CanvasHandles";
-import { createClock, createSignal, useClock, type Clock } from "./clock";
-import { FRAME_NAME, Inspector, Library, LibraryRail, SHORTCUTS, ShortcutRow, type LibraryTab } from "./panels";
-import { rootClass, rootStyle } from "./theme";
+import { createClock, createSignal, useClock, useSignal, type Clock, type Signal } from "./clock";
+import { FRAME_NAME, Inspector, Library, LibraryRail, SHORTCUTS, ShortcutRow, type LibraryTab, type VoiceState } from "./panels";
+import { rootClass, rootStyle, T } from "./theme";
 import { Button as UIButton } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -111,10 +118,42 @@ import { PortalContainerProvider } from "@/components/ui/portal";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Toaster } from "@/components/ui/sonner";
+import { toast, Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { toast } from "sonner";
 import { Button, cx, fadeIn, Hint, IconButton, mono, PrimaryButton, Range, Select, Spinner, Splitter, Tip, ToolButton } from "./ui";
+
+/**
+ * Something to tell the user, shown as a toast (ADR-017): a few words, and the rest under them.
+ * `success` it was done; `info` something to know; `warning` it was not done, and why; `error` it failed.
+ */
+interface Notice {
+  tone: "success" | "info" | "warning" | "error";
+  title: string;
+  detail?: string;
+}
+const say = (tone: Notice["tone"], title: string, detail?: string): Notice => ({ tone, title, detail });
+/** Something that failed: what was being done, and the reason it gave. */
+const failed = (title: string, e: unknown): Notice => say("error", title, e instanceof Error ? e.message : String(e));
+
+/** How far an export has got, for its toast: it redraws alone, so the toast is shown once and not once a frame. */
+type ExportProgress = { done: number; total: number };
+function ExportProgressLine({ at }: { at: Signal<ExportProgress> }) {
+  const p = useSignal(at);
+  const k = p.total > 0 ? Math.min(1, p.done / p.total) : 0;
+  return (
+    <span className="flex flex-col gap-2" data-export-toast>
+      <span className={cx(mono, "flex justify-between text-[12px]")}>
+        <span>
+          Frame {p.done} of {p.total}
+        </span>
+        <span>{Math.round(k * 100)}%</span>
+      </span>
+      <span className="block h-1 overflow-hidden rounded-full bg-[var(--ed-line-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k * 100)} aria-label="Export progress">
+        <span className="block h-full origin-left rounded-full bg-[var(--ed-accent)]" style={{ transform: `scaleX(${k})` }} />
+      </span>
+    </span>
+  );
+}
 
 const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
 
@@ -184,6 +223,7 @@ interface DevApi {
   url: () => string | null;
   time: () => number;
   playing: () => boolean;
+  /** The last thing said in a toast: its title and its detail. */
   notice: () => string | null;
   seek: (t: number) => void;
   /** Apply a command as the panels do. */
@@ -192,6 +232,10 @@ interface DevApi {
   selected: () => Selection[];
   /** Whether a change from the library is being looked at. */
   previewing: () => boolean;
+  /** Say something in a toast, or show an export's state, as the editor would (to look at the toasts). */
+  say: (n: Notice | null) => void;
+  working: (what: string | null) => void;
+  showExport: (p: ExportPhase) => void;
   /** Add a recording as "Edit video…" does (checked by `probeRecording` the same way). */
   addRecording: (blob: Blob, name: string) => Promise<void>;
 }
@@ -219,9 +263,16 @@ function Timecode({ clock, total, fps }: { clock: Clock; total: number; fps: num
 /** Whether the playhead is far enough inside a clip to split it there. */
 function canSplitAt(project: EditProject, t: number): boolean {
   const here = locate(project, t);
-  const min = here ? EDIT_LIMITS.minClip * here.clip.speed : 0;
-  return !!here && here.src - here.clip.in >= min && here.clip.out - here.src >= min;
+  if (!here) return false;
+  // a freeze frame splits into two shorter ones; a ramped clip does not split (its ramp runs over the whole of it)
+  if (here.clip.hold > 0) return here.local >= EDIT_LIMITS.minClip && here.duration - here.local >= EDIT_LIMITS.minClip;
+  if (here.clip.ramp !== "none") return false;
+  const min = EDIT_LIMITS.minClip * here.clip.speed;
+  return here.src - here.clip.in >= min && here.clip.out - here.src >= min;
 }
+
+/** What an export makes, in a word, for its messages. */
+const MADE: Record<ExportFormat, string> = { mp4: "Video", webm: "Video", gif: "GIF", png: "Still" };
 
 /** Split is offered where the playhead is far enough inside a clip. */
 function SplitButton({ clock, project, disabled, onSplit }: { clock: Clock; project: EditProject; disabled: boolean; onSplit: () => void }) {
@@ -260,7 +311,7 @@ export default function EditorPage() {
   const [store, setStore] = useState<MediaStore | null>(null);
   const [history, setHistory] = useState<EditHistory>(() => historyOf(emptyProject()));
   const [ready, setReady] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   /** Everything selected (Shift- or ⌘-click adds more); the last is the one the properties show. */
   const [selected, setSelected] = useState<NonNullable<Selection>[]>([]);
@@ -281,6 +332,20 @@ export default function EditorPage() {
   const [tab, setTab] = useState<LibraryTab>("media");
   /** The exported picture's short side; 0 is the edit's own size. */
   const [side, setSide] = useState(0);
+  /** What is exported: a video (MP4 or WebM), a GIF, or the frame at the playhead. A GIF has its own size and rate. */
+  const [format, setFormat] = useState<ExportFormat>("mp4");
+  const [gifSide, setGifSide] = useState<number>(GIF_SIDES[1]);
+  const [gifFps, setGifFps] = useState<number>(GIF_FPS[1]);
+  /** The WebM codec this browser can make for this size (undefined: not asked yet; null: none). */
+  const [webm, setWebm] = useState<"vp9" | "vp8" | null | undefined>(undefined);
+  /** Whether dragged things stop at edges, markers and the playhead. */
+  const [snapping, setSnapping] = useState(true);
+  /** A voice-over being recorded. Its level and time change many times a second: signals, not state. */
+  const [voiceState, setVoiceState] = useState<VoiceState["state"]>("idle");
+  const [voiceLevel] = useState(() => createSignal(0));
+  const [voiceSeconds] = useState(() => createSignal(0));
+  const [canVoice] = useState(canRecordVoice);
+  const take = useRef<{ take: VoiceTake; at: number; raf: number } | null>(null);
   const [thumbs, setThumbs] = useState<Record<string, ClipPictures>>({});
   const [peaks, setPeaks] = useState<{ key: string; peaks: Peaks } | null>(null);
   const [phase, setPhase] = useState<ExportPhase>({ kind: "idle" });
@@ -320,6 +385,7 @@ export default function EditorPage() {
   const abort = useRef<AbortController | null>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
+  const soundInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const timelineBox = useRef<HTMLDivElement>(null);
   const merge = useRef<{ key: string; at: number } | null>(null);
@@ -328,6 +394,8 @@ export default function EditorPage() {
 
   /** Apply a command as one undo step; a run of quick changes to the same control (`mergeKey`) is one step (`sticky`: however slow, as in one drag). */
   const apply = useCallback((cmd: EditCommand, mergeKey?: string, sticky = false) => {
+    // a change just made may still be playing once: another change puts that away, so the edit shows as it is
+    if (once.current && player.current?.previewing) player.current.endPreview();
     const now = performance.now();
     const m = merge.current;
     const join = !!mergeKey && m?.key === mergeKey && (sticky || now - m.at < 1200);
@@ -372,7 +440,7 @@ export default function EditorPage() {
       setHistory(h);
       setFamilies(f);
       setSound(codec);
-      setNotice(notes.join(" ") || null);
+      setNotice(notes.length ? say("warning", "Worth knowing", notes.join(" ")) : null);
       setPhase({ kind: "idle" });
       setBusy(null);
       setReady(true);
@@ -519,57 +587,95 @@ export default function EditorPage() {
   }, []);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void viewer.current?.requestFullscreen().catch(() => setNotice("This browser would not show the viewer full screen."));
+    else void viewer.current?.requestFullscreen().catch(() => setNotice(say("warning", "Full screen is not available", "This browser would not show the viewer full screen.")));
   };
 
   // a selection that no longer exists (after undo or delete) is dropped
   const exists = (s: NonNullable<Selection>) =>
-    s.kind === "clip" ? project.clips.some((c) => c.id === s.id) : s.kind === "title" ? project.titles.some((t) => t.id === s.id) : s.kind === "overlay" ? project.overlays.some((o) => o.id === s.id) : !!project.music;
+    s.kind === "clip" ? project.clips.some((c) => c.id === s.id) : s.kind === "title" ? project.titles.some((t) => t.id === s.id) : s.kind === "overlay" ? project.overlays.some((o) => o.id === s.id) : s.kind === "sound" ? project.sounds.some((x) => x.id === s.id) : !!project.music;
   const live = selected.filter(exists);
   const sel: Selection = live.length ? live[live.length - 1] : null;
-  const refs: ItemRef[] = live.flatMap((s) => (s.kind === "music" ? [] : [{ kind: s.kind, id: s.id }]));
+  // what can be copied and transformed: clips, titles and overlays (not the music or a sound)
+  const refs: ItemRef[] = live.flatMap((s) => (s.kind === "music" || s.kind === "sound" ? [] : [{ kind: s.kind, id: s.id }]));
+  const soundIds = live.flatMap((s) => (s.kind === "sound" ? [s.id] : []));
 
-  const seek = useCallback((t: number) => void player.current?.seek(t), []);
+  /** Move the playhead (the timeline, the keys, the transport). A change being looked at is put away first: it would go on playing over the move. */
+  const seek = useCallback((t: number) => {
+    const pl = player.current;
+    if (pl?.previewing) pl.endPreview();
+    void pl?.seek(t);
+  }, []);
   const togglePlay = useCallback(() => {
     const p = player.current;
     if (!p) return;
     if (p.isPlaying) p.pause();
     else void p.play();
   }, []);
-  const split = useCallback(() => apply({ type: "split", at: player.current?.time ?? 0 }), [apply]);
+  const split = useCallback(() => {
+    const at = player.current?.time ?? 0;
+    const hit = locate(historyRef.current.present, at);
+    if (hit && hit.clip.hold <= 0 && hit.clip.ramp !== "none") return setNotice(say("info", "A ramped clip cannot be split", "A speed ramp runs over the whole clip. Set its ramp to None, split it, then ramp the parts."));
+    apply({ type: "split", at });
+  }, [apply]);
+  /** Hold the picture at the playhead: the clip is cut there and a still put in the cut. */
+  const freeze = useCallback(() => {
+    const p = historyRef.current.present;
+    const at = player.current?.time ?? 0;
+    const cmd: EditCommand = { type: "freeze", at };
+    const next = applyEdit(p, cmd);
+    if (next === p) {
+      const hit = locate(p, at);
+      if (!hit) return setNotice(say("info", "Nothing to freeze", "Move the playhead onto a clip first."));
+      if (hit.clip.hold > 0) return setNotice(say("info", "Already a freeze frame", "Drag its edges on the timeline to make it longer or shorter."));
+      if (hit.clip.ramp !== "none") return setNotice(say("info", "A ramped clip cannot be frozen", "A speed ramp runs over the whole clip. Set its ramp to None first."));
+      return setNotice(say("warning", "The project is full", "A freeze frame adds clips: 60 clips and 10 minutes at most."));
+    }
+    apply(cmd);
+    const still = next.clips.find((c) => c.hold > 0 && !p.clips.some((o) => o.id === c.id));
+    if (still) setSelected([{ kind: "clip", id: still.id }]);
+  }, [apply]);
+  /** A marker at the playhead: put one there, or take away the one that is. */
+  const mark = useCallback(() => apply({ type: "marker", at: player.current?.time ?? 0, op: "toggle" }), [apply]);
+  /** The marker before or after the playhead. */
+  const toMarker = useCallback((dir: -1 | 1) => {
+    const t = player.current?.time ?? 0;
+    const ms = historyRef.current.present.markers;
+    const to = dir < 0 ? [...ms].reverse().find((m) => m < t - 1e-3) : ms.find((m) => m > t + 1e-3);
+    if (to !== undefined) void player.current?.seek(to);
+  }, []);
   const musicSelected = live.some((s) => s.kind === "music");
   const remove = useCallback(() => {
-    if (!refs.length && !musicSelected) return;
-    apply({ type: "removeMany", refs, music: musicSelected });
+    if (!refs.length && !musicSelected && !soundIds.length) return;
+    apply({ type: "removeMany", refs, music: musicSelected, sounds: soundIds });
     setSelected([]);
-  }, [apply, refs, musicSelected]);
+  }, [apply, refs, musicSelected, soundIds]);
 
   /* ---------- copy, cut and paste: in this page only ---------- */
   const copy = useCallback(() => {
     const c = copyItems(project, refs);
-    if (!c) return setNotice("Select a clip, a title, a logo or a sticker to copy. (The music is not copied.)");
+    if (!c) return setNotice(say("info", "Nothing to copy", "Select a clip, a title, a logo or a sticker first. The music is not copied."));
     setClipboard(c);
     const n = c.clips.length + c.titles.length + c.overlays.length;
-    setNotice(`Copied ${n} item${n === 1 ? "" : "s"}. ⌘V pastes at the playhead.`);
+    setNotice(say("success", `Copied ${n} item${n === 1 ? "" : "s"}`, "⌘V pastes at the playhead."));
   }, [project, refs]);
   const cutItems = useCallback(() => {
     const c = copyItems(project, refs);
-    if (!c) return setNotice("Select a clip, a title, a logo or a sticker to cut.");
+    if (!c) return setNotice(say("info", "Nothing to cut", "Select a clip, a title, a logo or a sticker first."));
     setClipboard(c);
     apply({ type: "removeMany", refs });
     setSelected([]);
     const n = c.clips.length + c.titles.length + c.overlays.length;
-    setNotice(`Cut ${n} item${n === 1 ? "" : "s"}. ⌘V pastes at the playhead.`);
+    setNotice(say("success", `Cut ${n} item${n === 1 ? "" : "s"}`, "⌘V pastes at the playhead."));
   }, [project, refs, apply]);
   const paste = useCallback(async () => {
     const c = getClipboard();
-    if (!c) return setNotice("Nothing has been copied yet.");
+    if (!c) return setNotice(say("info", "Nothing to paste", "Nothing has been copied yet."));
     // the files the items use must still be in this browser
-    if (store) for (const k of clipboardMedia(c)) if (!(await store.get(k))) return setNotice("What was copied uses a recording or picture that is no longer in this browser.");
+    if (store) for (const k of clipboardMedia(c)) if (!(await store.get(k))) return setNotice(say("warning", "That cannot be pasted", "What was copied uses a recording or picture that is no longer in this browser."));
     const at = player.current?.time ?? 0;
     const cmd: EditCommand = { type: "paste", at, items: c };
     const next = applyEdit(project, cmd);
-    if (next === project) return setNotice("That cannot be pasted here: the project is at its limit (60 clips, 20 titles, 30 overlays, 10 minutes).");
+    if (next === project) return setNotice(say("warning", "The project is full", "That cannot be pasted here: 60 clips, 20 titles, 30 overlays and 10 minutes at most."));
     apply(cmd);
     // select what was pasted: new ids follow on from the project's next id, clips first
     let id = project.nextId;
@@ -624,9 +730,10 @@ export default function EditorPage() {
 
   /* ---------- logos and stickers ---------- */
   const addOverlay = useCallback(
-    (o: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId }) => {
+    (o: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId } | { kind: "video"; media: string; info: VideoMedia }) => {
       const cmd: EditCommand = { type: "addOverlay", at: player.current?.time ?? 0, overlay: o };
-      if (applyEdit(project, cmd) === project) return setNotice("No more overlays fit in this project (30 at most).");
+      if (applyEdit(project, cmd) === project)
+        return setNotice(o.kind === "video" ? say("warning", "No more video layers fit", `A video holds ${EDIT_LIMITS.videoOverlays} recordings over the picture at most.`) : say("warning", "No more overlays fit", "A project holds 30 logos, stickers and video layers at most."));
       const id = project.nextId;
       apply(cmd);
       setSelection({ kind: "overlay", id });
@@ -642,7 +749,7 @@ export default function EditorPage() {
       addOverlay({ kind: "image", media: key, info });
       setNotice(null);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      setNotice(failed("That picture cannot be used", e));
     } finally {
       setBusy(null);
     }
@@ -658,9 +765,10 @@ export default function EditorPage() {
 
   // keys, while the editor is open: not while typing, not while exporting
   const openKeys = useCallback(() => setKeysOpen(true), []);
-  const keys = useRef({ togglePlay, split, remove, seek, fps, total, apply, copy, cutItems, paste, openKeys, selectedCount: live.length });
+  const toggleSnap = useCallback(() => setSnapping((v) => !v), []);
+  const keys = useRef({ togglePlay, split, freeze, mark, toMarker, toggleSnap, remove, seek, fps, total, apply, copy, cutItems, paste, openKeys, selectedCount: live.length });
   useEffect(() => {
-    keys.current = { togglePlay, split, remove, seek, fps, total, apply, copy, cutItems, paste, openKeys, selectedCount: live.length };
+    keys.current = { togglePlay, split, freeze, mark, toMarker, toggleSnap, remove, seek, fps, total, apply, copy, cutItems, paste, openKeys, selectedCount: live.length };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -683,7 +791,12 @@ export default function EditorPage() {
       else if (e.key === "Escape" && k.selectedCount) setSelected([]);
       else if (e.key === " ") k.togglePlay();
       else if (key === "s") k.split();
+      else if (key === "f") k.freeze();
+      else if (key === "m") k.mark();
+      else if (key === "n") k.toggleSnap();
       else if (e.key === "Delete" || e.key === "Backspace") k.remove();
+      else if (e.key === "ArrowLeft" && e.shiftKey) k.toMarker(-1);
+      else if (e.key === "ArrowRight" && e.shiftKey) k.toMarker(1);
       else if (e.key === "ArrowLeft") k.seek((player.current?.time ?? 0) - 1 / k.fps);
       else if (e.key === "ArrowRight") k.seek((player.current?.time ?? 0) + 1 / k.fps);
       else if (e.key === "Home") k.seek(0);
@@ -707,11 +820,103 @@ export default function EditorPage() {
       setSelection({ kind: "music" });
       setNotice(null);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      setNotice(failed("That song cannot be used", e));
     } finally {
       setBusy(null);
     }
   };
+
+  /* ---------- other sounds, and a voice-over ---------- */
+  const addSound = async (file: File | undefined) => {
+    if (!file || !store) return;
+    setBusy("Reading the sound…");
+    try {
+      const info = await probeMusic(file, file.name);
+      const key = await store.put(file);
+      const p = historyRef.current.present;
+      const cmd: EditCommand = { type: "addSound", at: player.current?.time ?? 0, kind: "sound", media: key, info };
+      if (applyEdit(p, cmd) === p) return setNotice(say("warning", "No more sounds fit", `A video holds ${EDIT_LIMITS.sounds} sounds beside the music at most.`));
+      apply(cmd);
+      setSelection({ kind: "sound", id: p.nextId });
+      setNotice(null);
+    } catch (e) {
+      setNotice(failed("That sound cannot be used", e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  /** End a voice-over: keep it (it becomes a sound from where the recording began) or throw it away. */
+  const endVoice = async (keep: boolean) => {
+    const cur = take.current;
+    if (!cur) return;
+    take.current = null;
+    cancelAnimationFrame(cur.raf);
+    player.current?.pause();
+    setVoiceState("idle");
+    voiceLevel.set(0);
+    if (!keep || !store) return cur.take.cancel();
+    setBusy("Keeping the voice-over…");
+    try {
+      const blob = await cur.take.stop();
+      const p = historyRef.current.present;
+      // checked like a song the user brought, before it is used (RULES 28)
+      const info = await probeMusic(blob, `Voice-over ${p.sounds.filter((x) => x.kind === "voice").length + 1}`);
+      const key = await store.put(blob);
+      const cmd: EditCommand = { type: "addSound", at: cur.at, kind: "voice", media: key, info };
+      if (applyEdit(p, cmd) === p) return setNotice(say("warning", "The voice-over was not added", `A video holds ${EDIT_LIMITS.sounds} sounds beside the music at most.`));
+      apply(cmd);
+      setSelection({ kind: "sound", id: p.nextId });
+      void player.current?.seek(cur.at);
+      setNotice(say("success", "Voice-over added", `${formatTime(info.duration)}, from ${formatTime(cur.at)}. Press Play to hear it with the picture.`));
+    } catch (e) {
+      setNotice(failed("The voice-over could not be kept", e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const endVoiceRef = useRef(endVoice);
+  useEffect(() => {
+    endVoiceRef.current = endVoice;
+  });
+  const onVoice = async (what: "start" | "stop" | "cancel") => {
+    if (what !== "start") return endVoiceRef.current(what === "stop");
+    if (take.current || voiceState !== "idle" || !store) return;
+    setVoiceState("starting");
+    try {
+      const t = await recordVoice();
+      const t0 = performance.now();
+      const cur = { take: t, at: player.current?.time ?? 0, raf: 0 };
+      const tick = () => {
+        voiceLevel.set(t.level());
+        voiceSeconds.set((performance.now() - t0) / 1000);
+        cur.raf = requestAnimationFrame(tick);
+      };
+      take.current = cur;
+      voiceSeconds.set(0);
+      cur.raf = requestAnimationFrame(tick);
+      setVoiceState("recording");
+      // the picture plays while it is recorded, silently, so the microphone does not hear the edit
+      void player.current?.play({ silent: true });
+      // at its longest, or if the microphone is taken away: kept as it is
+      void t.ended.then(() => {
+        if (take.current === cur) void endVoiceRef.current(true);
+      });
+    } catch (e) {
+      setVoiceState("idle");
+      setNotice(failed("The voice-over could not start", e));
+    }
+  };
+  // leaving (or hiding) the page lets the microphone go
+  useEffect(
+    () => () => {
+      const cur = take.current;
+      take.current = null;
+      if (!cur) return;
+      cancelAnimationFrame(cur.raf);
+      cur.take.cancel();
+    },
+    [],
+  );
 
   /* ---------- the project file ---------- */
   const saveFile = async () => {
@@ -720,9 +925,9 @@ export default function EditorPage() {
     try {
       const blob = await writeProjectFile(project, (k) => store.get(k));
       downloadBlob(blob, `studio-edit-project${PROJECT_EXTENSION}`);
-      setNotice(`Project saved (${mb(blob.size)}): the edit and every clip, song and picture in it, in one file. Open it here again with Open.`);
+      setNotice(say("success", "Project saved", `${mb(blob.size)}: the edit and every clip, song and picture in it, in one file. Open it here again with Open.`));
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      setNotice(failed("The project could not be saved", e));
     } finally {
       setBusy(null);
     }
@@ -743,24 +948,33 @@ export default function EditorPage() {
       player.current?.pause();
       setHistory(historyOf(p));
       setSelection(null);
-      setNotice(`Opened ${file.name}.`);
+      setNotice(say("success", "Project opened", file.name));
       void player.current?.seek(0);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      setNotice(failed("That project cannot be opened", e));
     } finally {
       setBusy(null);
     }
   };
 
   /* ---------- export ---------- */
-  const name = editFileName(project, frame ? exportSize(frame, side) : undefined);
+  const fmt = FORMAT_INFO[format];
+  // a GIF is made small and at a lower rate; everything else at the size chosen
+  const gifRate = Math.min(gifFps, fps);
+  const outSide = format === "gif" ? gifSide : side;
+  const outFps = format === "gif" ? gifRate : fps;
+  // a still is named for its moment (worked out when it is made: the playhead's time is not in React state)
+  const stillName = (at: number) => editFileName(project, frame ? exportSize(frame, outSide) : undefined, fmt.ext).replace(/-\d+fps-[\d.]+s\./, `-at-${at.toFixed(2)}s.`);
+  const name = editFileName(project, frame ? exportSize(frame, outSide) : undefined, fmt.ext, outFps);
   const runExport = async () => {
     if (!store || !families || !frame) return;
+    const still = Math.min(player.current?.time ?? 0, Math.max(0, total - 1 / fps));
+    const made = format === "png" ? stillName(still) : name;
     let file: FileSystemFileHandle | null = null;
     const pick = savePicker();
     if (pick) {
       try {
-        file = await pick({ suggestedName: name, types: [{ description: "MP4 video", accept: { "video/mp4": [".mp4"] } }] });
+        file = await pick({ suggestedName: made, types: [{ description: fmt.name, accept: { [fmt.mime]: [`.${fmt.ext}`] } }] });
       } catch {
         return;
       }
@@ -768,7 +982,7 @@ export default function EditorPage() {
     player.current?.pause();
     const ctl = new AbortController();
     abort.current = ctl;
-    setPhase({ kind: "running", done: 0, total: Math.round(total * fps), ms: 0 });
+    setPhase({ kind: "running", done: 0, total: format === "png" ? 1 : Math.round(total * outFps), ms: 0 });
     let last = -Infinity;
     try {
       const result = await exportEdit({
@@ -776,7 +990,10 @@ export default function EditorPage() {
         media: (k) => store.get(k),
         families,
         file,
-        shortSide: side,
+        format,
+        shortSide: outSide,
+        gifFps: gifRate,
+        at: still,
         signal: ctl.signal,
         onProgress: (done, n, ms) => {
           if (ms - last > 200 || done === n) {
@@ -789,7 +1006,7 @@ export default function EditorPage() {
         if (devUrl.current) URL.revokeObjectURL(devUrl.current);
         devUrl.current = URL.createObjectURL(result.blob);
       }
-      setPhase({ kind: "done", result, name });
+      setPhase({ kind: "done", result, name: made });
     } catch (e) {
       if (ctl.signal.aborted || e instanceof ExportCancelled) setPhase({ kind: "cancelled" });
       else setPhase({ kind: "failed", reason: e instanceof Error ? e.message : String(e) });
@@ -797,6 +1014,16 @@ export default function EditorPage() {
       abort.current = null;
     }
   };
+  // whether a WebM of this size can be made here: asked when WebM is chosen
+  const webmW = frame ? exportSize(frame, side).width : 0, webmH = frame ? exportSize(frame, side).height : 0;
+  useEffect(() => {
+    if (format !== "webm" || !webmW) return;
+    let live = true;
+    void chooseWebm(webmW, webmH, fps).then((c) => live && setWebm(c ? c.codec : null));
+    return () => {
+      live = false;
+    };
+  }, [format, webmW, webmH, fps]);
 
   // development: what a browser check may read
   useEffect(() => {
@@ -808,11 +1035,14 @@ export default function EditorPage() {
       url: () => devUrl.current,
       time: () => player.current?.time ?? 0,
       playing: () => player.current?.isPlaying ?? false,
-      notice: () => notice,
-      seek: (t) => void player.current?.seek(t),
+      notice: () => (notice ? [notice.title, notice.detail].filter(Boolean).join(": ") : null),
+      seek,
       apply: (cmd) => apply(cmd),
       selected: () => live,
       previewing: () => player.current?.previewing ?? false,
+      say: (n) => setNotice(n ? { ...n } : null),
+      working: (what) => setBusy(what),
+      showExport: (p) => setPhase(p),
       addRecording: async (blob, name) => {
         if (!store) throw new Error("not ready");
         const info = await probeRecording(blob, name);
@@ -820,7 +1050,7 @@ export default function EditorPage() {
       },
     };
     return exposeDev(api);
-  }, [history, phase, notice, apply, live, store]);
+  }, [history, phase, notice, apply, live, store, seek]);
   // leaving (or hiding) the page stops an export and lets its file go
   useEffect(
     () => () => {
@@ -859,11 +1089,28 @@ export default function EditorPage() {
     return project.clips[best];
   };
   const outSize = frame ? exportSize(frame, side) : null;
-  const soundName = music ? (sound === "opus" ? "Opus sound" : sound === "aac" ? "AAC sound" : "sound") : "no sound";
+  // whether the edit has any sound at all: the music, or another sound that starts before the video ends
+  const hasSound = !!music || project.sounds.some((x) => x.start < total);
+  const soundName = hasSound ? (sound === "opus" ? "Opus sound" : sound === "aac" ? "AAC sound" : "sound") : "no sound";
   const soundNote = useMemo(
-    () => (sound === "opus" ? "This browser cannot make AAC sound, so the music is exported as Opus: it plays in browsers, but QuickTime and some apps may play the video silent. Chrome, Edge or Safari export AAC." : null),
+    () => (sound === "opus" ? "This browser cannot make AAC sound, so the sound is exported as Opus: it plays in browsers, but QuickTime and some apps may play the video silent. Chrome, Edge or Safari export AAC." : null),
     [sound],
   );
+  // what the export popover says of the format chosen, and whether it can be made
+  const gifTooLong = format === "gif" && total > GIF_MAX_SECONDS + 1e-6;
+  const formatLine =
+    format === "mp4"
+      ? `MP4 · H.264${hasSound ? ` + ${soundName}` : ", no sound"}`
+      : format === "webm"
+        ? webm === null
+          ? "This browser cannot make a WebM of this size"
+          : `WebM · ${webm === "vp8" ? "VP8" : "VP9"}${hasSound ? " + Opus sound" : ", no sound"}`
+        : format === "gif"
+          ? `GIF · ${gifRate} fps · 256 colours a frame, no sound`
+          : `PNG · the frame at ${timecode(Math.min(clock.get(), Math.max(0, total - 1 / fps)), fps)}`;
+  const outSize2 = frame ? exportSize(frame, outSide) : null;
+  const shownName = format === "png" ? stillName(Math.min(clock.get(), Math.max(0, total - 1 / fps))) : name;
+  const gifSideOptions = GIF_SIDES.filter((v) => !frame || v <= Math.min(frame.width, frame.height)).map((v) => ({ value: v as number, label: `${v}p` }));
   const resize = (k: keyof Layout, d: number) => setLayout((l) => fitLayout({ ...l, [k]: l[k] + d }));
   // a change being looked at is put away when the library shows something else, and its wait with the page
   useEffect(() => showPreview(null), [tab, showPreview]);
@@ -877,39 +1124,40 @@ export default function EditorPage() {
   const sizeOptions = EXPORT_SIDES.filter((v) => v === 0 || (frame && v < Math.min(frame.width, frame.height))).map((v) => ({ value: v, label: v === 0 ? `Full size${frame ? ` (${Math.min(frame.width, frame.height)}p)` : ""}` : `${v}p` }));
   const progress = phase.kind === "running" ? phase.done / Math.max(1, phase.total) : 0;
 
-  /* ---------- messages, as toasts (shadcn/ui Sonner) ---------- */
-  // the last notice: goes by itself after a while, or when dismissed
+  /* ---------- messages, as toasts (ADR-017; which tone says what is in components/ui/toast.tsx) ---------- */
+  // the last notice: a new one takes the place of the one before
   useEffect(() => {
-    if (!notice) {
-      toast.dismiss("notice");
-      return;
-    }
-    const clear = () => setNotice(null);
-    toast(notice, { id: "notice", duration: 9000, onDismiss: clear, onAutoClose: clear });
+    if (!notice) return toast.dismiss("notice");
+    toast.show({ id: "notice", tone: notice.tone, title: notice.title, detail: notice.detail });
   }, [notice]);
-  // work in hand stays until it is done
+  // work in hand stays, as a pill, until it is done
   useEffect(() => {
-    if (busy) toast.loading(busy, { id: "busy", duration: Infinity });
+    if (busy) toast.show({ id: "busy", tone: "loading", title: busy });
     else toast.dismiss("busy");
   }, [busy]);
-  // an export: its progress (with Cancel), then what was made (with Download), or why not
+  // an export: its progress (with Cancel), then what was made (with Download), or why not.
+  // While it runs the toast is shown once; its progress line redraws alone.
+  const [exportAt] = useState(() => createSignal<ExportProgress>({ done: 0, total: 0 }));
+  const exportShown = useRef<ExportPhase["kind"]>("idle");
   useEffect(() => {
-    if (phase.kind === "running") toast.loading(`Exporting · frame ${phase.done} of ${phase.total}`, { id: "export", duration: Infinity, cancel: { label: "Cancel", onClick: () => abort.current?.abort() } });
-    else if (phase.kind === "done") {
+    const was = exportShown.current;
+    exportShown.current = phase.kind;
+    if (phase.kind === "running") {
+      exportAt.set({ done: phase.done, total: phase.total });
+      if (was === "running") return;
+      toast.show({ id: "export", tone: "action", icon: SpinnerIcon, spin: true, title: "Exporting", detail: <ExportProgressLine at={exportAt} />, action: { label: "Cancel", onClick: () => abort.current?.abort() }, lasts: "stay", openFor: 5000 });
+    } else if (phase.kind === "done") {
       const r = phase.result;
-      toast.success(`${r.savedToFile ? "Saved" : "Made"} ${phase.name}`, {
-        id: "export",
-        description: `${mb(r.bytes)} in ${Math.max(1, Math.round(r.ms / 1000))} s${r.sound ? `, ${r.sound === "aac" ? "AAC" : "Opus"} sound` : ""}`,
-        duration: 12000,
-        cancel: undefined,
-        action: r.savedToFile ? undefined : { label: "Download", onClick: () => downloadBlob(r.blob, phase.name) },
-      });
-    } else if (phase.kind === "failed") toast.error("The video could not be exported", { id: "export", description: phase.reason, duration: Infinity, cancel: undefined });
-    else if (phase.kind === "cancelled") toast("Export cancelled. Nothing was saved.", { id: "export", duration: 5000, cancel: undefined });
+      const how = `${mb(r.bytes)} in ${Math.max(1, Math.round(r.ms / 1000))} s${r.sound ? `, ${r.sound === "aac" ? "AAC" : "Opus"} sound` : ""}`;
+      const what = MADE[r.format];
+      if (r.savedToFile) toast.show({ id: "export", tone: "success", title: `${what} saved`, detail: `${phase.name} · ${how}`, lasts: 12000 });
+      else toast.show({ id: "export", tone: "action", icon: DownloadSimpleIcon, title: `${what} ready`, detail: `${phase.name} · ${how}`, action: { label: "Download", onClick: () => downloadBlob(r.blob, phase.name) }, lasts: 20000 });
+    } else if (phase.kind === "failed") toast.show({ id: "export", tone: "error", title: "Export failed", detail: phase.reason });
+    else if (phase.kind === "cancelled") toast.show({ id: "export", tone: "info", title: "Export cancelled", detail: "Nothing was saved.", lasts: 5000 });
     else toast.dismiss("export");
-  }, [phase]);
+  }, [phase, exportAt]);
   // leaving (or hiding) the page takes its toasts with it
-  useEffect(() => () => void toast.dismiss(), []);
+  useEffect(() => () => toast.clear(), []);
 
   /* ---------- files dropped anywhere on the page: logos and music, checked as when they are chosen ---------- */
   const dropFiles = async (files: File[]) => {
@@ -923,7 +1171,7 @@ export default function EditorPage() {
         await addMusic(f);
       } else refused.push(f.name);
     }
-    if (refused.length) setNotice(`${refused.join(", ")}: only logos (PNG, JPEG or WebP) and music can be dropped here. Recordings come from the studio's Video dialog.`);
+    if (refused.length) setNotice(say("warning", refused.length === 1 ? "That file cannot be dropped here" : "Those files cannot be dropped here", `${refused.join(", ")}: only logos (PNG, JPEG or WebP) and music can be dropped here. Recordings come from the studio's Video dialog.`));
   };
   const drag = {
     onDragEnter: (e: ReactDragEvent) => {
@@ -1040,26 +1288,49 @@ export default function EditorPage() {
               </PopoverTrigger>
               <PopoverContent align="end" sideOffset={8} aria-label="Export video" className="w-[360px] gap-3 rounded-[14px] p-4" data-export-popover>
                 <div className="flex flex-col gap-0.5">
-                  <h2 className="text-[13.5px] leading-tight font-semibold text-foreground">Export video</h2>
-                  <p className="text-[11.5px] leading-tight text-[var(--ed-text-3)]">An MP4, made on this computer</p>
+                  <h2 className="text-[13.5px] leading-tight font-semibold text-foreground">Export</h2>
+                  <p className="text-[11.5px] leading-tight text-[var(--ed-text-3)]">A video, a GIF or a still, made on this computer</p>
                 </div>
                 <dl className="grid grid-cols-[76px_1fr] items-center gap-x-3 gap-y-2.5 rounded-[12px] bg-card p-3 text-[12.5px]">
+                  <dt className="text-muted-foreground">Format</dt>
+                  <dd>
+                    <Select label="Export format" value={format} options={EXPORT_FORMATS.map((f) => ({ value: f, label: FORMAT_INFO[f].name }))} onChange={setFormat} disabled={!frame || exporting} data-export-format />
+                  </dd>
                   <dt className="text-muted-foreground">Size</dt>
                   <dd>
-                    <Select label="Export size" value={side} options={sizeOptions} onChange={setSide} disabled={!frame || exporting} data-export-size />
+                    {format === "gif" ? (
+                      <Select label="GIF size" value={gifSideOptions.some((o) => o.value === gifSide) ? gifSide : (gifSideOptions[0]?.value ?? gifSide)} options={gifSideOptions} onChange={setGifSide} disabled={!frame || exporting} data-export-size />
+                    ) : (
+                      <Select label="Export size" value={side} options={sizeOptions} onChange={setSide} disabled={!frame || exporting} data-export-size />
+                    )}
                   </dd>
+                  {format === "gif" ? (
+                    <>
+                      <dt className="text-muted-foreground">Rate</dt>
+                      <dd>
+                        <Select label="GIF frames a second" value={gifFps} options={GIF_FPS.map((v) => ({ value: v as number, label: `${v} fps` }))} onChange={setGifFps} disabled={!frame || exporting} data-export-gif-fps />
+                      </dd>
+                    </>
+                  ) : null}
                   <dt className="text-muted-foreground">Picture</dt>
-                  <dd className={cx(mono, "text-[12px] text-foreground")}>{outSize && frame ? `${outSize.width} × ${outSize.height} · ${Math.round(frame.fps)} fps` : "–"}</dd>
-                  <dt className="text-muted-foreground">Length</dt>
-                  <dd className={cx(mono, "text-[12px] text-foreground")}>{timecode(total, fps)}</dd>
-                  <dt className="text-muted-foreground">Format</dt>
-                  <dd className="text-foreground">MP4 · H.264{music ? ` + ${soundName}` : ", no sound"}</dd>
+                  <dd className={cx(mono, "text-[12px] text-foreground")}>{outSize2 && frame ? `${outSize2.width} × ${outSize2.height}${format === "png" ? "" : ` · ${Math.round(outFps)} fps`}` : "–"}</dd>
+                  {format === "png" ? null : (
+                    <>
+                      <dt className="text-muted-foreground">Length</dt>
+                      <dd className={cx(mono, "text-[12px] text-foreground")}>{timecode(total, fps)}</dd>
+                    </>
+                  )}
+                  <dt className="text-muted-foreground">Made as</dt>
+                  <dd className="text-foreground" data-export-format-line>
+                    {formatLine}
+                  </dd>
                   <dt className="text-muted-foreground">File</dt>
-                  <Tip text={name}>
-                    <dd className={cx(mono, "truncate text-[11px] text-muted-foreground")}>{name}</dd>
+                  <Tip text={shownName}>
+                    <dd className={cx(mono, "truncate text-[11px] text-muted-foreground")}>{shownName}</dd>
                   </Tip>
                 </dl>
-                {soundNote && music ? <Hint className="text-[var(--ed-warn)]">{soundNote}</Hint> : null}
+                {format !== "mp4" ? <Hint>{gifTooLong ? `A GIF of more than ${GIF_MAX_SECONDS} seconds would be hundreds of megabytes: shorten the edit, or export a video.` : fmt.note}</Hint> : null}
+                {soundNote && hasSound && format === "mp4" ? <Hint className="text-[var(--ed-warn)]">{soundNote}</Hint> : null}
                 {phase.kind === "running" ? (
                   <div className="flex flex-col gap-2" role="status" aria-live="polite">
                     <Progress value={progress * 100} className="h-1.5 **:data-[slot=progress-indicator]:bg-[var(--ed-accent)]" />
@@ -1073,7 +1344,7 @@ export default function EditorPage() {
                   </p>
                 ) : phase.kind === "failed" ? (
                   <p className="text-[12px] leading-snug text-[var(--ed-warn)]" role="alert">
-                    The video could not be exported: {phase.reason}
+                    It could not be exported: {phase.reason}
                   </p>
                 ) : (
                   <Hint>Every frame is drawn as the viewer shows it. {savePicker() ? "You choose where the file goes, and it is written straight there." : "The file is downloaded when it is ready."} Nothing is uploaded.</Hint>
@@ -1089,7 +1360,7 @@ export default function EditorPage() {
                       Cancel export
                     </Button>
                   ) : (
-                    <PrimaryButton icon={ExportIcon} onClick={() => void runExport()} disabled={!frame || !ready || !!busy} className="h-9 flex-1" data-export>
+                    <PrimaryButton icon={ExportIcon} onClick={() => void runExport()} disabled={!frame || !ready || !!busy || gifTooLong || (format === "webm" && webm === null)} className="h-9 flex-1" data-export>
                       {phase.kind === "done" ? "Export again" : "Export"}
                     </PrimaryButton>
                   )}
@@ -1119,6 +1390,9 @@ export default function EditorPage() {
                 cutTarget={cutTarget}
                 apply={apply}
                 onAddMusic={() => musicInput.current?.click()}
+                onAddSound={() => soundInput.current?.click()}
+                voice={{ state: voiceState, can: canVoice, level: voiceLevel, seconds: voiceSeconds }}
+                onVoice={(what) => void onVoice(what)}
                 onAddTitle={addTitle}
                 onSelect={setSelection}
                 disabled={exporting}
@@ -1224,6 +1498,8 @@ export default function EditorPage() {
                 <SplitButton clock={clock} project={project} disabled={exporting} onSplit={split} />
                 <IconButton icon={TrashIcon} onClick={remove} disabled={!live.length || exporting} tip="Delete the selection" kbd="⌫" data-delete />
                 <IconButton icon={StackPlusIcon} onClick={() => selClip && apply({ type: "duplicateClip", id: selClip.id })} disabled={!selClip || exporting} tip="Duplicate the selected clip" data-duplicate />
+                <IconButton icon={SnowflakeIcon} onClick={freeze} disabled={exporting || !total} tip="Freeze the frame at the playhead" kbd="F" data-freeze />
+                <IconButton icon={FlagIcon} onClick={mark} disabled={exporting} tip="A marker at the playhead (again to remove it)" kbd="M" data-mark />
                 <Divider />
                 <IconButton icon={CopyIcon} onClick={copy} disabled={!refs.length || exporting} tip="Copy the selection" kbd="⌘C" data-copy />
                 <IconButton icon={ScissorsIcon} onClick={cutItems} disabled={!refs.length || exporting} tip="Cut the selection" kbd="⌘X" data-cut-items />
@@ -1237,7 +1513,9 @@ export default function EditorPage() {
                 </ToolButton>
                 <input ref={pictureInput} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => (void addPicture(e.target.files?.[0]), (e.target.value = ""))} data-picture-input />
                 <input ref={musicInput} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" className="hidden" onChange={(e) => (void addMusic(e.target.files?.[0]), (e.target.value = ""))} data-music-input />
+                <input ref={soundInput} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm" className="hidden" onChange={(e) => (void addSound(e.target.files?.[0]), (e.target.value = ""))} data-sound-input />
                 <span className="flex-1" />
+                <IconButton icon={MagnetIcon} active={snapping} onClick={toggleSnap} tip={snapping ? "Snapping is on: dragged things stop at edges and markers (hold Alt to pass)" : "Snapping is off"} kbd="N" data-snap />
                 <div className="flex h-8 items-center gap-1 rounded-[10px] bg-background px-1">
                   <IconButton small icon={MagnifyingGlassMinusIcon} onClick={() => zoomBy(1 / 1.5)} disabled={zoom <= 1} tip="Zoom out" />
                   <Range className="w-28" min={0} max={4} step={0.01} value={Math.log2(zoom)} onChange={(v) => setZoom(2 ** v)} label="Zoom the timeline" field="zoom" />
@@ -1260,8 +1538,11 @@ export default function EditorPage() {
                       onSeek={seek}
                       onSelect={select}
                       onTrim={(id, a, b) => apply({ type: "trim", id, in: a, out: b })}
+                      onHold={(id, hold) => apply({ type: "clip", id, patch: { hold } })}
                       onMove={(id, to) => apply({ type: "moveClip", id, to })}
-                      onSpanTimes={(item, id, start, end) => apply(item === "title" ? { type: "title", id, patch: { start, end } } : { type: "overlay", id, patch: { start, end } })}
+                      onSpanTimes={(item, id, start, end) => apply(item === "title" ? { type: "title", id, patch: { start, end } } : item === "overlay" ? { type: "overlay", id, patch: { start, end } } : { type: "sound", id, patch: { start, end } })}
+                      snapping={snapping}
+                      onMarker={(at) => apply({ type: "marker", at, op: "remove" })}
                       onAddMusic={() => musicInput.current?.click()}
                       onCut={(id) => {
                         setSelection({ kind: "clip", id });
@@ -1280,6 +1561,17 @@ export default function EditorPage() {
                         Split at the playhead
                         <ContextMenuShortcut>S</ContextMenuShortcut>
                       </ContextMenuItem>
+                      <ContextMenuItem className={menuItem} onSelect={freeze}>
+                        <SnowflakeIcon aria-hidden="true" />
+                        Freeze the frame at the playhead
+                        <ContextMenuShortcut>F</ContextMenuShortcut>
+                      </ContextMenuItem>
+                      {menuClip.hold > 0 ? null : (
+                        <ContextMenuItem className={menuItem} onSelect={() => apply({ type: "clip", id: menuClip.id, patch: { reverse: !menuClip.reverse } })}>
+                          <RewindIcon aria-hidden="true" />
+                          {menuClip.reverse ? "Play forwards" : "Reverse"}
+                        </ContextMenuItem>
+                      )}
                       <ContextMenuItem className={menuItem} onSelect={() => apply({ type: "duplicateClip", id: menuClip.id })}>
                         <StackPlusIcon aria-hidden="true" />
                         Duplicate
@@ -1298,7 +1590,7 @@ export default function EditorPage() {
                       <ContextMenuSeparator />
                     </>
                   ) : null}
-                  {menuTarget && menuTarget.kind !== "music" ? (
+                  {menuTarget && menuTarget.kind !== "music" && menuTarget.kind !== "sound" ? (
                     <>
                       <ContextMenuItem className={menuItem} onSelect={copy}>
                         <CopyIcon aria-hidden="true" />
@@ -1365,7 +1657,7 @@ export default function EditorPage() {
               It has no size and is fixed, so nothing in it can ever take room in the layout (a tooltip
               that did once pushed the whole page up each time it showed). */}
           <div ref={setLayer} className="fixed left-0 top-0 z-50 size-0 motion-reduce:**:animate-none!" data-editor-layer>
-            <Toaster position="top-center" offset={64} closeButton visibleToasts={3} />
+            <Toaster offset={52} fill={T.raised} />
           </div>
         </div>
       </TooltipProvider>

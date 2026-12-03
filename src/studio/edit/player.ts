@@ -16,8 +16,8 @@
  */
 import { drawFrame, dropScratch, fitContain, fitCover, MOTION_SCALE, type Box, type LayerImage, type Picture, type TitleFamilies } from "./compose";
 import { decodePicture, decodeSong, openFrames, type Frames } from "./media";
-import { clipStarts, gainAt, layersAt, musicGain, timelineFps, totalLength, type Clip, type EditProject, type TransitionKind } from "./project";
-import type { VideoSample } from "mediabunny";
+import { clipSrc, clipStarts, gainAt, layersAt, soundParts, timelineFps, totalLength, type Clip, type ClipTiming, type EditProject, type Overlay, type TransitionKind } from "./project";
+import type { VideoSample, WrappedCanvas } from "mediabunny";
 
 type Mix = { kind: TransitionKind; progress: number } | null;
 interface Held {
@@ -44,6 +44,119 @@ const pageClock = (t0: number) => {
   return () => t0 + (performance.now() - wall) / 1000;
 };
 
+/**
+ * One decoder's frames for something on screen while playing: brought up to a time in its
+ * recording, then drawn from. A decoded frame holds graphics memory until it is closed, so a stream
+ * closes every one it takes.
+ */
+interface Stream {
+  /** Its first frame, still on its way (awaited once before it is used). */
+  first: Promise<void> | null;
+  /** Bring it to the frame showing at `src`, skipping frames that are already late. */
+  to(src: number, alive: () => boolean): Promise<void>;
+  /** That frame, to draw now. */
+  image(): Picture | null;
+  shut(): void;
+}
+const drop = (s: VideoSample | null | undefined) => {
+  try {
+    s?.close();
+  } catch {
+    /* already closed */
+  }
+};
+/** Forwards: each frame drawn straight from the decoder (no copy in between, which matters at 4K). */
+function forward(frames: Frames, from: number, end: number): Stream {
+  const gen = frames.from(from, end);
+  let cur: VideoSample | null = null;
+  let done = false, closed = false;
+  const take = (r: IteratorResult<VideoSample, void>) => {
+    if (r.done) done = true;
+    else if (closed) drop(r.value);
+    else {
+      drop(cur);
+      cur = r.value;
+    }
+  };
+  const s: Stream = {
+    first: null,
+    async to(src, alive) {
+      while (!done && !closed && (!cur || cur.timestamp + cur.duration <= src + 1e-6)) {
+        take(await gen.next());
+        if (!alive()) break;
+      }
+    },
+    image: () => (cur ? { image: cur.toCanvasImageSource(), width: cur.displayWidth, height: cur.displayHeight } : null),
+    shut() {
+      closed = true;
+      drop(cur);
+      cur = null;
+      void gen.return();
+    },
+  };
+  s.first = gen.next().then(take);
+  s.first.catch(() => {});
+  return s;
+}
+/** Backwards (a reversed clip): frames come latest first, each a small canvas of its own. */
+function backward(frames: Frames, from: number, end: number): Stream {
+  const gen = frames.back(from, end);
+  let cur: WrappedCanvas | null = null;
+  let done = false, closed = false;
+  const take = (r: IteratorResult<WrappedCanvas, void>) => {
+    if (r.done) done = true;
+    else if (!closed) cur = r.value;
+  };
+  const s: Stream = {
+    first: null,
+    async to(src, alive) {
+      // the frame showing at `src` is the latest one that starts at or before it
+      while (!done && !closed && (!cur || cur.timestamp > src + 1e-6)) {
+        take(await gen.next());
+        if (!alive()) break;
+      }
+    },
+    image: () => (cur ? { image: cur.canvas, width: cur.canvas.width, height: cur.canvas.height } : null),
+    shut() {
+      closed = true;
+      cur = null;
+      void gen.return();
+    },
+  };
+  s.first = gen.next().then(take);
+  s.first.catch(() => {});
+  return s;
+}
+/** One picture, held (a freeze frame): read once and copied, since the reader's canvases are used again. */
+function still(frames: Frames, at: number): Stream {
+  let canvas: HTMLCanvasElement | null = null;
+  let closed = false;
+  const s: Stream = {
+    first: frames.at(at).then((f) => {
+      if (!f || closed) return;
+      const c = document.createElement("canvas");
+      c.width = f.canvas.width;
+      c.height = f.canvas.height;
+      c.getContext("2d")?.drawImage(f.canvas, 0, 0);
+      canvas = c;
+    }),
+    to: async () => {},
+    image: () => (canvas ? { image: canvas, width: canvas.width, height: canvas.height } : null),
+    shut() {
+      closed = true;
+      canvas = null;
+    },
+  };
+  s.first?.catch(() => {});
+  return s;
+}
+/** The stream for a clip, from `src` in its recording on: a held picture, backwards, or forwards. */
+const clipStream = (frames: Frames, c: ClipTiming, src: number): Stream => (c.hold > 0 ? still(frames, c.in) : c.reverse ? backward(frames, src, c.in) : forward(frames, src, c.out));
+
+/** A recording laid over the picture: whether it shows at `t`, and where in the recording it is then. */
+const showing = (o: Overlay, t: number) => o.kind === "video" && !!o.media && t >= o.start && t < o.end;
+const overSrc = (o: Overlay, t: number) => o.in + (t - o.start);
+
 /** A stretch of the edit played on its own: `from` to `to`, over and over or once. */
 interface Stretch {
   from: number;
@@ -64,14 +177,17 @@ export class Player {
   private want: number | null = null;
   /** The frames last read by a seek (two during a transition), kept so a title, filter or slider change redraws them without decoding. */
   private held: Held[] = [];
-  private sound: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  /** The same for recordings laid over the picture, by the overlay's id. */
+  private heldOver = new Map<number, Held>();
+  /** Everything sounding: the music and each other sound. */
+  private sound: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
   /** Decoded logos by media key, and the ones being decoded. */
   private pictures = new Map<string, Picture & { image: ImageBitmap }>();
   private decoding = new Set<string>();
   /** While a change is looked at: the edit to go back to, and the playhead's time then. */
   private real: { project: EditProject; t: number } | null = null;
   /** What was last drawn at rest (the frames are the held copies), to draw again at once after a resize. */
-  private lastPaint: { images: (LayerImage | null)[]; mix: Mix; t: number } | null = null;
+  private lastPaint: { images: (LayerImage | null)[]; mix: Mix; t: number; videos: Map<number, Picture> } | null = null;
 
   constructor(private canvas: HTMLCanvasElement, project: EditProject, private opts: PlayerOptions) {
     this.project = project;
@@ -80,7 +196,7 @@ export class Player {
 
   /** Decode the logos the edit uses that are not decoded yet; redraw when one arrives. */
   private ensurePictures() {
-    const want = new Set(this.project.overlays.flatMap((o) => (o.media ? [o.media] : [])));
+    const want = new Set(this.project.overlays.flatMap((o) => (o.kind === "image" && o.media ? [o.media] : [])));
     for (const [k, pic] of this.pictures) {
       if (want.has(k)) continue;
       pic.image.close();
@@ -148,7 +264,7 @@ export class Player {
     }
     c.width = W;
     c.height = H;
-    if (atRest && this.lastPaint) this.paint(this.lastPaint.images, this.lastPaint.mix, this.lastPaint.t);
+    if (atRest && this.lastPaint) this.paint(this.lastPaint.images, this.lastPaint.mix, this.lastPaint.t, this.lastPaint.videos);
     else if (copy) {
       const g = c.getContext("2d");
       if (g) {
@@ -168,6 +284,7 @@ export class Player {
     this.token++;
     this.closeFrames();
     this.held = [];
+    this.heldOver.clear();
     if (wasPlaying) void this.play();
     else void this.seek(this.t);
   }
@@ -230,18 +347,46 @@ export class Player {
       }
       // at most two frames are kept (a transition shows two clips)
       this.held = this.held.filter((x) => used.has(x));
-      this.paint(images, mix, t);
-      this.lastPaint = { images, mix, t };
+      // recordings laid over the picture: each one's frame for this moment, read (or kept) the same way
+      const videos = new Map<number, Picture>();
+      for (const o of this.project.overlays) {
+        if (!showing(o, t) || !o.media) continue;
+        const info = this.project.media[o.media];
+        const src = overSrc(o, t);
+        const id = `${o.media}@${this.canvas.width}x${this.canvas.height}#${Math.floor(src * (info?.kind === "video" ? info.fps : 30) + 1e-6)}`;
+        let h = this.heldOver.get(o.id);
+        if (!h || h.id !== id) {
+          const f = await (await this.framesFor(o.media)).at(src);
+          if (my !== this.token) return;
+          if (!h) {
+            h = { id: "", canvas: document.createElement("canvas") };
+            this.heldOver.set(o.id, h);
+          }
+          h.id = "";
+          if (f) {
+            if (h.canvas.width !== f.canvas.width || h.canvas.height !== f.canvas.height) {
+              h.canvas.width = f.canvas.width;
+              h.canvas.height = f.canvas.height;
+            }
+            h.canvas.getContext("2d")?.drawImage(f.canvas, 0, 0);
+            h.id = id;
+          }
+        }
+        if (h.id) videos.set(o.id, { image: h.canvas, width: h.canvas.width, height: h.canvas.height });
+      }
+      for (const k of [...this.heldOver.keys()]) if (!videos.has(k)) this.heldOver.delete(k);
+      this.paint(images, mix, t, videos);
+      this.lastPaint = { images, mix, t, videos };
     } catch (e) {
       // the frames were closed under it (a resize, playing, closing the editor): the newer work draws instead
       if (my === this.token) console.warn("The editor's preview could not read a frame.", e);
     }
   }
 
-  private paint(images: readonly (LayerImage | null)[], mix: Mix, t: number) {
+  private paint(images: readonly (LayerImage | null)[], mix: Mix, t: number, videos?: ReadonlyMap<number, Picture>) {
     const g = this.canvas.getContext("2d");
     if (!g) return;
-    this.lastBoxes = drawFrame(g, this.canvas.width, this.canvas.height, { layers: images, mix, titles: this.project.titles, overlays: this.project.overlays, pictures: this.pictures, t, families: this.opts.families });
+    this.lastBoxes = drawFrame(g, this.canvas.width, this.canvas.height, { layers: images, mix, titles: this.project.titles, overlays: this.project.overlays, pictures: this.pictures, videos, t, families: this.opts.families });
     // only at rest: while playing, nothing shows the handles
     if (!this.playing) this.reportBoxes();
   }
@@ -252,8 +397,12 @@ export class Player {
     this.opts.onBoxes?.(this.lastBoxes, k);
   }
 
-  /** Play from the playhead to the end, with the music. A change being looked at is put away first. */
-  async play() {
+  /**
+   * Play from the playhead to the end, with the music and the sounds. A change being looked at is
+   * put away first. `silent`: the picture only (while a voice-over is recorded, so the microphone
+   * does not hear the edit).
+   */
+  async play(how: { silent?: boolean } = {}) {
     if (this.playing) return;
     if (this.real) this.endPreview();
     const p = this.project;
@@ -263,11 +412,12 @@ export class Player {
     const my = ++this.token;
     this.want = null;
     this.held = [];
+    this.heldOver.clear();
     this.lastPaint = null;
     this.playing = true;
     this.opts.onPlaying(true);
     try {
-      await this.run(p, { from: this.t, to: total, loop: false }, my, true);
+      await this.run(p, { from: this.t, to: total, loop: false }, my, !how.silent);
     } finally {
       if (my === this.token) {
         this.stopSound();
@@ -328,30 +478,12 @@ export class Player {
     const { from, to } = stretch;
     let clock = sound ? await this.startSound(p, from, to, my) : pageClock(from);
     if (my !== this.token) return;
-    // one decoder for each clip on screen (two during a transition); a decoded frame holds graphics
-    // memory until it is closed, so every one taken is closed here
-    interface Stream {
-      gen: AsyncGenerator<VideoSample, void, unknown>;
-      cur: VideoSample | null;
-      done: boolean;
-      /** A clip opened a little early: its first frame, still on its way. */
-      first: Promise<void> | null;
-    }
+    // one decoder for each clip on screen (two during a transition) and for each recording laid over
+    // the picture; keyed by the clip's id, or by minus the overlay's
     const streams = new Map<number, Stream>();
     const starts = clipStarts(p);
     const warming = new Set<number>();
-    const drop = (s: VideoSample | null | undefined) => {
-      try {
-        s?.close();
-      } catch {
-        /* already closed */
-      }
-    };
-    const shut = (s: Stream) => {
-      drop(s.cur);
-      s.cur = null;
-      void s.gen.return();
-    };
+    const alive = () => my === this.token;
     // the next clip's decoder is started a little before it is on screen, so its first frame is
     // ready when it is (starting it at that moment showed as a hitch at every cut and transition)
     const warm = (c: Clip) => {
@@ -360,14 +492,7 @@ export class Player {
       void this.framesFor(c.media)
         .then((frames) => {
           if (my !== this.token || streams.has(c.id)) return;
-          const s: Stream = { gen: frames.from(c.in, c.out), cur: null, done: false, first: null };
-          s.first = s.gen.next().then((r) => {
-            if (r.done) s.done = true;
-            else if (my !== this.token) drop(r.value);
-            else s.cur = r.value;
-          });
-          s.first.catch(() => {});
-          streams.set(c.id, s);
+          streams.set(c.id, clipStream(frames, c, clipSrc(c, 0)));
         })
         .catch(() => {})
         .finally(() => warming.delete(c.id));
@@ -381,15 +506,9 @@ export class Player {
       for (const L of layersAt(p, from).layers) {
         void this.framesFor(L.clip.media)
           .then((frames) => {
-            if (my !== this.token || round.ahead !== next) return;
-            const s: Stream = { gen: frames.from(L.src, L.clip.out), cur: null, done: false, first: null };
-            s.first = s.gen.next().then((r) => {
-              if (r.done) s.done = true;
-              else if (my !== this.token || round.ahead !== next) drop(r.value);
-              else s.cur = r.value;
-            });
-            s.first.catch(() => {});
-            next.set(L.clip.id, s);
+            const s = clipStream(frames, L.clip, L.src);
+            if (my !== this.token || round.ahead !== next) s.shut();
+            else next.set(L.clip.id, s);
           })
           .catch(() => {});
       }
@@ -405,7 +524,7 @@ export class Player {
             break;
           }
           // round again, from the start of the stretch, on the decoders already opened there
-          for (const s of streams.values()) shut(s);
+          for (const s of streams.values()) s.shut();
           streams.clear();
           if (round.ahead) for (const [id, s] of round.ahead) streams.set(id, s);
           round.ahead = null;
@@ -414,49 +533,51 @@ export class Player {
         }
         const { layers, mix } = layersAt(p, t);
         if (!layers.length) break;
+        const overs = p.overlays.filter((o) => showing(o, t));
         const upcoming = p.clips[layers[layers.length - 1].index + 1];
         const soon = upcoming && starts[layers[layers.length - 1].index + 1] - t < 0.75 && starts[layers[layers.length - 1].index + 1] < to ? upcoming : null;
         for (const [id, s] of streams) {
-          if (id === soon?.id || layers.some((L) => L.clip.id === id)) continue;
-          shut(s);
+          if (id === soon?.id || (id > 0 ? layers.some((L) => L.clip.id === id) : overs.some((o) => o.id === -id))) continue;
+          s.shut();
           streams.delete(id);
         }
         if (soon) warm(soon);
-        // bring each clip's decoder up to now, skipping frames that are already late
-        for (const L of layers) {
-          let s = streams.get(L.clip.id);
+        // bring each decoder up to now, skipping frames that are already late
+        const want: { id: number; media: string; src: number; open: (frames: Frames) => Stream }[] = [
+          ...layers.map((L) => ({ id: L.clip.id, media: L.clip.media, src: L.src, open: (frames: Frames) => clipStream(frames, L.clip, L.src) })),
+          ...overs.map((o) => ({ id: -o.id, media: o.media as string, src: overSrc(o, t), open: (frames: Frames) => forward(frames, overSrc(o, t), o.in + (o.end - o.start)) })),
+        ];
+        for (const w of want) {
+          let s = streams.get(w.id);
           if (!s) {
-            const frames = await this.framesFor(L.clip.media);
+            const frames = await this.framesFor(w.media);
             if (my !== this.token) break;
-            s = streams.get(L.clip.id) ?? { gen: frames.from(L.src, L.clip.out), cur: null, done: false, first: null };
-            streams.set(L.clip.id, s);
+            s = streams.get(w.id) ?? w.open(frames);
+            streams.set(w.id, s);
           }
           if (s.first) {
             await s.first.catch(() => {});
             s.first = null;
             if (my !== this.token) break;
           }
-          while (!s.done && (!s.cur || s.cur.timestamp + s.cur.duration <= L.src + 1e-6)) {
-            const r = await s.gen.next();
-            if (r.done) {
-              s.done = true;
-              break;
-            }
-            drop(s.cur);
-            s.cur = r.value;
-            if (my !== this.token) break;
-          }
+          await s.to(w.src, alive);
           if (my !== this.token) break;
         }
         if (my !== this.token) break;
         // then draw them together: a frame's picture must be used at once
+        const videos = new Map<number, Picture>();
+        for (const o of overs) {
+          const pic = streams.get(-o.id)?.image();
+          if (pic) videos.set(o.id, pic);
+        }
         this.paint(
           layers.map((L) => {
-            const c = streams.get(L.clip.id)?.cur;
-            return c ? { image: c.toCanvasImageSource(), width: c.displayWidth, height: c.displayHeight, clip: L.clip, local: L.local, duration: L.duration, src: L.src } : null;
+            const pic = streams.get(L.clip.id)?.image();
+            return pic ? { ...pic, clip: L.clip, local: L.local, duration: L.duration, src: L.src } : null;
           }),
           mix,
           t,
+          videos,
         );
         this.t = t;
         this.opts.onTime(t);
@@ -466,8 +587,8 @@ export class Player {
       // frames closed under the loop by a newer seek, resize or close: that work takes over
       if (my === this.token) console.warn("The editor's preview stopped.", e);
     } finally {
-      for (const s of streams.values()) shut(s);
-      if (round.ahead) for (const s of round.ahead.values()) shut(s);
+      for (const s of streams.values()) s.shut();
+      if (round.ahead) for (const s of round.ahead.values()) s.shut();
     }
   }
 
@@ -490,6 +611,7 @@ export class Player {
     this.pictures.clear();
     this.want = null;
     this.held = [];
+    this.heldOver.clear();
     this.closeFrames();
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
@@ -518,49 +640,64 @@ export class Player {
     this.frames.clear();
   }
 
-  /** Start the music at `t0` (when there is music) and return the clock to play by. */
+  /**
+   * Start the music and every other sound from `t0` (when there are any) and return the clock to
+   * play by: the audio device's when something sounds (it keeps time; the picture follows), the
+   * page's otherwise. Each sound starts at its own place, at its volume, with its fades (`soundParts`,
+   * which the export mixes from too).
+   */
   private async startSound(p: EditProject, t0: number, total: number, my: number): Promise<() => number> {
-    // the page's clock, started when it is handed back (not before the song has been read)
+    // the page's clock, started when it is handed back (not before the sounds have been read)
     const page = () => pageClock(t0);
-    const m = p.music;
-    if (!m) return page();
-    const blob = await this.opts.media(m.media);
-    if (!blob || my !== this.token) return page();
-    let buffer: AudioBuffer;
-    try {
-      buffer = await decodeSong(m.media, blob);
-    } catch {
-      return page();
-    }
-    if (my !== this.token) return page();
+    const parts = soundParts(p, total).filter((s) => s.at + s.length > t0 + 1e-3);
+    if (!parts.length) return page();
+    const buffers = await Promise.all(
+      parts.map(async (s) => {
+        try {
+          const blob = await this.opts.media(s.media);
+          return blob ? await decodeSong(s.media, blob) : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    if (my !== this.token || !buffers.some(Boolean)) return page();
     const ctx = (this.ctx ??= new AudioContext());
     // a browser may hold sound until the page has been clicked: wait a moment, then play the picture without it
     await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
     if (my !== this.token || ctx.state !== "running") return page();
-    const gain = ctx.createGain();
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(gain).connect(ctx.destination);
     const when = ctx.currentTime + 0.06;
-    const curve = musicGain(m, total);
-    gain.gain.setValueAtTime(gainAt(curve, t0), when);
-    for (const pt of curve) if (pt.t > t0) gain.gain.linearRampToValueAtTime(pt.v, when + (pt.t - t0));
-    src.start(when, m.offset + t0);
-    src.stop(when + (total - t0));
-    this.sound = { src, gain };
+    parts.forEach((s, i) => {
+      const buffer = buffers[i];
+      if (!buffer) return;
+      const gain = ctx.createGain();
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(gain).connect(ctx.destination);
+      // how far into this sound the playhead is (below 0: it starts later)
+      const into = t0 - s.at;
+      const start = when + Math.max(0, -into);
+      const local = Math.max(0, into);
+      gain.gain.setValueAtTime(gainAt(s.curve, local), start);
+      for (const pt of s.curve) if (pt.t > local) gain.gain.linearRampToValueAtTime(pt.v, start + (pt.t - local));
+      src.start(start, s.offset + local);
+      src.stop(start + (s.length - local));
+      this.sound.push({ src, gain });
+    });
     return () => t0 + Math.max(0, ctx.currentTime - when);
   }
 
   private stopSound() {
-    const s = this.sound;
-    this.sound = null;
-    if (!s) return;
-    try {
-      s.src.stop();
-    } catch {
-      /* already stopped */
+    const all = this.sound;
+    this.sound = [];
+    for (const s of all) {
+      try {
+        s.src.stop();
+      } catch {
+        /* already stopped */
+      }
+      s.src.disconnect();
+      s.gain.disconnect();
     }
-    s.src.disconnect();
-    s.gain.disconnect();
   }
 }

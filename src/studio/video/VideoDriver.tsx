@@ -19,6 +19,7 @@ import type { PerspectiveCamera } from "three";
 import type { EffectComposer } from "postprocessing";
 import { qualityRuntime } from "../qualityRuntime";
 import { videoHold } from "./hold";
+import { poseToPos, type CamPose } from "../shots";
 import { viewOffset, type Viewfinder } from "./plan";
 
 export interface VideoDriver {
@@ -32,6 +33,12 @@ export interface VideoDriver {
   end(): number;
   /** Whether the WebGL context has been lost (a recording that asked too much of the GPU). */
   lost(): boolean;
+  /**
+   * Whether the shooting camera is where this pose puts it, with its lens. A camera move sets the
+   * pose through React, and the canvas's own React commits a moment later: a frame is drawn only
+   * once this says the camera is there.
+   */
+  cameraAt(pose: CamPose): boolean;
 }
 
 interface Saved {
@@ -101,6 +108,12 @@ export function VideoDriverBridge({ driverRef, composerRef }: { driverRef: RefOb
         return drawn;
       },
       lost: () => get().gl.getContext().isContextLost(),
+      cameraAt(pose) {
+        const camera = get().camera as PerspectiveCamera;
+        const [x, y, z] = poseToPos(pose);
+        const fov = (2 * Math.atan(12 / pose.focal) * 180) / Math.PI;
+        return Math.abs(camera.position.x - x) < 1e-6 && Math.abs(camera.position.y - y) < 1e-6 && Math.abs(camera.position.z - z) < 1e-6 && Math.abs(camera.fov - fov) < 1e-6;
+      },
     };
     return () => {
       driverRef.current?.end();

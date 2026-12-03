@@ -31,6 +31,8 @@ import {
   type Viewfinder,
 } from "./plan";
 import { VIDEO_SOFTWARE_CREDIT } from "./credit";
+import { glideEase, mixPose, moveFileName, movePose, movesAt, moveSeconds, movesFrames, MOVE_GLIDES, MOVE_HOLDS, MOVES_MAX_SECONDS, VIDEO_KINDS, type MoveSample } from "./plan";
+import { SHOTS } from "../shots";
 
 const root = process.cwd();
 const read = (...p: string[]) => readFileSync(path.join(root, ...p), "utf8");
@@ -198,5 +200,69 @@ describe("video: boundaries", () => {
     const assets = read("ASSETS.md");
     assert.ok(assets.includes(`Mediabunny ${v}`), "ASSETS.md names the version");
     assert.match(assets, /MPL-2\.0/);
+  });
+});
+
+describe("video: stages 2 and 3, camera moves and the user's own moves (2026-12-03)", () => {
+  const [hero, front, low] = SHOTS.map((x) => x.pose);
+
+  it("rests on each shot and glides between them, with the studio's own glide", () => {
+    assert.deepEqual([...VIDEO_KINDS], ["turntable", "move", "moves"]);
+    assert.equal(moveSeconds(3, 1, 2.5), 8);
+    assert.equal(moveSeconds(2, 0, 1.5), 1.5);
+    assert.ok(MOVE_HOLDS.includes(0) && MOVE_GLIDES.length >= 3);
+    const stops = [hero, front, low];
+    // resting: exactly the shot, for the whole rest
+    for (const t of [0, 0.5, 1]) assert.deepEqual(movePose(stops, 1, 2.5, t), hero);
+    for (const t of [3.5, 4, 4.5]) assert.deepEqual(movePose(stops, 1, 2.5, t), front);
+    for (const t of [7, 8, 99]) assert.deepEqual(movePose(stops, 1, 2.5, t), low);
+    // gliding: half way through the glide, half way between (the ease is symmetric), slow at both ends
+    const mid = movePose(stops, 1, 2.5, 2.25);
+    assert.ok(Math.abs(mid.az - (hero.az + front.az) / 2) < 1e-9 && Math.abs(mid.dist - (hero.dist + front.dist) / 2) < 1e-9);
+    assert.ok(glideEase(0) === 0 && glideEase(1) === 1 && glideEase(0.1) < 0.01 && glideEase(0.9) > 0.99);
+    // it never jumps: from one thirtieth of a second to the next the camera moves a little
+    let last = movePose(stops, 0.5, 1.5, 0);
+    for (let i = 1; i <= 30 * moveSeconds(3, 0.5, 1.5); i++) {
+      const p = movePose(stops, 0.5, 1.5, i / 30);
+      assert.ok(Math.abs(p.az - last.az) < 2 && Math.abs(p.dist - last.dist) < 0.2 && Math.abs(p.h - last.h) < 0.1, `frame ${i}`);
+      last = p;
+    }
+    // round the subject the short way: from 170 degrees to -170 is 20 degrees, not 340
+    assert.equal(mixPose({ ...hero, az: 170 }, { ...hero, az: -170 }, 0.5).az, 180);
+  });
+
+  it("plays the user's moves back between the moments that were sampled", () => {
+    const samples: MoveSample[] = [
+      { t: 0, pose: hero, turn: 0 },
+      { t: 1, pose: hero, turn: 0.5 },
+      { t: 2, pose: front, turn: 1 },
+      { t: 3.5, pose: front, turn: 1 },
+    ];
+    assert.deepEqual(movesAt(samples, 0.5), { pose: hero, turn: 0.25 });
+    assert.equal(movesAt(samples, 1.5).turn, 0.75);
+    assert.ok(Math.abs(movesAt(samples, 1.5).pose.az - (hero.az + front.az) / 2) < 1e-9);
+    assert.deepEqual(movesAt(samples, -1), { pose: hero, turn: 0 });
+    assert.deepEqual(movesAt(samples, 9), { pose: front, turn: 1 });
+    assert.equal(movesFrames(samples, 30), 105);
+    assert.equal(movesFrames([], 30), 0);
+    assert.equal(MOVES_MAX_SECONDS, 60);
+  });
+
+  it("names the files for what they are", () => {
+    assert.equal(moveFileName({ kind: "move", size: "1080p", fps: 30, seconds: 8, product: "Perfume bottle", aspect: "4:5" }), "video-camera-move-perfume-bottle-4x5-1080p-30fps-8s.mp4");
+    assert.equal(moveFileName({ kind: "moves", size: "2160p", fps: 60, seconds: 12.34, product: "Watch", aspect: "16:9" }), "video-my-moves-watch-16x9-2160p-60fps-12.3s.mp4");
+  });
+
+  it("never changes the setup: the pose on screen is set, a frame waits for the camera, and it is put back", () => {
+    const scene = read("src/components/StudioScene.tsx");
+    const run = scene.slice(scene.indexOf("const runVideo: RunVideo"), scene.indexOf("const openRender"));
+    assert.doesNotMatch(run, /dispatch\(|act\(\{/, "no command is sent while a video is made");
+    assert.match(run, /if \(!samePose\(p, poseRef\.current\)\) flushSync\(\(\) => showPose\(p\)\);/);
+    assert.match(run, /!driver\.cameraAt\(p\)/, "a frame is drawn only once the canvas's camera is at the pose");
+    assert.match(run, /showPose\(store\.get\(\)\.history\.present\.camera\.pose\);/, "afterwards the camera is back at the setup's pose");
+    // the user's moves are the camera's pose and the turntable's angle, sampled: never the screen
+    assert.match(scene, /cur\.samples\.push\(\{ t, pose: poseRef\.current, turn: videoHold\.live - a0 \}\);/);
+    assert.doesNotMatch(scene + read("src/components/video/VideoDialog.tsx"), /getDisplayMedia|captureStream|MediaRecorder/);
+    assert.match(read("src/studio/video/recorder.ts"), /await job\.draw\(i\);/);
   });
 });

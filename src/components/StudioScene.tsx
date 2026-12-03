@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
@@ -22,7 +23,7 @@ import {
   type LightId,
 } from "@/studio/lights";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowRightIcon, RecordIcon, XIcon } from "@/components/ui/icons";
 import { EDITOR_PATH, handOver } from "@/studio/edit/handoff";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
@@ -40,6 +41,7 @@ import {
   PRESET_IDS,
   PRESET_NAMES,
   productOf,
+  shotPose,
   RING_METALS,
   RUNG_INFO,
   WATCH_DIALS,
@@ -104,7 +106,8 @@ import { PreviewRender } from "@/studio/workstation/PreviewRender";
 import { RENDER_LABEL, type Availability, type RenderInfo } from "@/studio/render/rules";
 import PhotographerModel, { crewDevStats } from "@/studio/crew/PhotographerModel";
 import { VideoDriverBridge, type VideoDriver } from "@/studio/video/VideoDriver";
-import { frameTime, recordingLook, turntableAngle, turntableFrames, VIGNETTE, videoDims, type RecordingLook } from "@/studio/video/plan";
+import { frameTime, MOVES_MAX_SECONDS, MOVES_MIN_SECONDS, recordingLook, VIGNETTE, videoDims, type MoveSample, type RecordingLook, type VideoKind } from "@/studio/video/plan";
+import { videoHold } from "@/studio/video/hold";
 import type { RunVideo } from "./video/VideoDialog";
 // Photographer v2 spike (ADR-005 "Photographer v2", PHASES "Phase 12"): development only, and only with ?crew=v2.
 // It is not in production builds, and without the switch nothing of it is loaded.
@@ -639,6 +642,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [rendering, setRendering] = useState<{ doc: StudioDoc; frameShare: number } | null>(null);
   // Video (PRD-007, ADR-014): the dialog, the recording's look while one runs, and the contact-shadow bakes owed
   const [videoOpen, setVideoOpen] = useState(false);
+  /** Which kind of video the dialog opens on (it comes back on "My moves" after the user's moves were recorded). */
+  const [videoKind, setVideoKind] = useState<VideoKind>("turntable");
+  /** The user's moves, recorded live (PRD-007 stage 3): being recorded now, how long so far, and the last ones kept. */
+  const [performing, setPerforming] = useState(false);
+  const [performSecs, setPerformSecs] = useState(0);
+  const [moves, setMoves] = useState<MoveSample[] | null>(null);
+  const perform = useRef<{ raf: number; samples: MoveSample[] } | null>(null);
   // The video editor (PRD-008) is a page of its own, /studio/edit, in front of this one: the studio
   // stays mounted behind it, resting (ADR-015 "The editor as its own page"). Its code loads only there.
   const router = useRouter();
@@ -1284,7 +1294,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
    * the viewfinder is, draw each frame at its exact time, encode it, and put everything back,
    * finished, cancelled or failed.
    */
-  const runVideo: RunVideo = async ({ options, codec, file, signal, onFrame }) => {
+  const runVideo: RunVideo = async ({ size: videoSize, fps: videoFps, frames: n, at, codec, file, signal, onFrame }) => {
     const canvas = box.current?.querySelector("canvas");
     const f = frame.current;
     const driver = videoDriver.current;
@@ -1294,8 +1304,16 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
     const c = canvas.getBoundingClientRect();
     const r = f.getBoundingClientRect();
     const viewfinder = { canvas: { width: c.width, height: c.height }, frame: { left: r.left - c.left, top: r.top - c.top, width: r.width, height: r.height }, dpr: qualityRuntime.get().rung.dpr };
-    const { width, height } = videoDims(store.get().history.present.camera.aspect, options.size);
-    const n = turntableFrames(options);
+    const { width, height } = videoDims(store.get().history.present.camera.aspect, videoSize);
+    // a camera move sets the pose on screen, never the document's (RULES 28i): the slow sweep and any glide stop first
+    setSweep(false);
+    cancelAnimationFrame(tween.current);
+    /** Put the camera at a pose and wait until the canvas has it (its own React commits a moment after this one). */
+    const place = async (p: CamPose) => {
+      if (!samePose(p, poseRef.current)) flushSync(() => showPose(p));
+      for (let k = 0; k < 40 && !driver.cameraAt(p); k++) await new Promise((r) => setTimeout(r, 0));
+      if (!driver.cameraAt(p)) throw new Error("the camera could not be moved for a frame.");
+    };
     // frames drawn and thrown away first: the effects settle at the new size
     const WARM = 3;
     const shadowBefore = videoShadowNow.current;
@@ -1314,14 +1332,20 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       setVideoHidden(true);
       await animationFrames(3);
       const out = driver.begin({ width, height, viewfinder });
-      for (let k = 0; k < WARM; k++) driver.draw(0, 0);
+      const first = at(0);
+      if (first.pose) await place(first.pose);
+      for (let k = 0; k < WARM; k++) driver.draw(0, first.turn);
       return await recordVideo({
         canvas: out,
-        fps: options.fps,
+        fps: videoFps,
         frames: n,
         codec: codec.codec,
         bitrate: codec.bitrate,
-        draw: (i) => driver.draw(frameTime(i, options.fps), turntableAngle(0, i, n)),
+        draw: async (i) => {
+          const f = at(i);
+          if (f.pose) await place(f.pose);
+          driver.draw(frameTime(i, videoFps), f.turn);
+        },
         check: () => {
           if (driver.lost()) throw new Error("the graphics card ran out of room (the WebGL context was lost).");
         },
@@ -1331,6 +1355,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       });
     } finally {
       const drawn = driver.end();
+      // the camera goes back to the setup's own pose
+      showPose(store.get().history.present.camera.pose);
       setVideoLook(null);
       // exactly the bakes it drew, and one more at the turntable's own angle
       owe(shadowBefore + drawn + 1);
@@ -1340,6 +1366,58 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       await maskFn.current?.redraw();
     }
   };
+
+  /* ---------- "Record my moves" (PRD-007 stage 3): what the user does with the camera and the turntable, sampled live ---------- */
+  const stopPerforming = (keep: boolean) => {
+    const cur = perform.current;
+    if (!cur) return;
+    perform.current = null;
+    cancelAnimationFrame(cur.raf);
+    setPerforming(false);
+    const last = cur.samples[cur.samples.length - 1];
+    if (keep && last && last.t >= MOVES_MIN_SECONDS) setMoves(cur.samples);
+    // back to the dialog, on "My moves", to render what was done (or to try again)
+    setVideoKind("moves");
+    setVideoOpen(true);
+  };
+  const stopPerformingRef = useRef(stopPerforming);
+  useEffect(() => {
+    stopPerformingRef.current = stopPerforming;
+  });
+  const startPerforming = () => {
+    if (perform.current) return;
+    setVideoOpen(false);
+    setPerformSecs(0);
+    setPerforming(true);
+    const cur = { raf: 0, samples: [] as MoveSample[] };
+    perform.current = cur;
+    let t0 = -1, a0 = 0, shown = -1;
+    const tick = (now: number) => {
+      if (perform.current !== cur) return;
+      if (t0 < 0) {
+        t0 = now;
+        a0 = videoHold.live;
+      }
+      const t = (now - t0) / 1000;
+      // the pose on screen (glides, the sweep and sliders included) and how far the turntable has turned
+      cur.samples.push({ t, pose: poseRef.current, turn: videoHold.live - a0 });
+      // at its longest, or if Camera view is left: kept as it is
+      if (t >= MOVES_MAX_SECONDS || store.get().history.present.camera.mode !== "camera") return stopPerformingRef.current(true);
+      if (Math.floor(t * 4) !== shown) {
+        shown = Math.floor(t * 4);
+        setPerformSecs(t);
+      }
+      cur.raf = requestAnimationFrame(tick);
+    };
+    cur.raf = requestAnimationFrame(tick);
+  };
+  useEffect(
+    () => () => {
+      if (perform.current) cancelAnimationFrame(perform.current.raf);
+      perform.current = null;
+    },
+    [],
+  );
 
   const openRender = () => {
     if (!renderAvail?.ok) return;
@@ -2176,7 +2254,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             type="button"
             variant="glass"
             onClick={() => setVideoOpen(true)}
-            title="A turntable video: one full turn, recorded frame by frame at Cinema quality. It is not scored."
+            disabled={performing}
+            title="A video: the turntable's turn, the camera gliding through shots, or your own moves, recorded frame by frame at Cinema quality. It is not scored."
             className="h-11 rounded-full px-4 text-sm"
           >
             Video…
@@ -2230,6 +2309,22 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         </Suspense>
       )}
       </Presence>
+      {/* the user's moves are being recorded (PRD-007 stage 3): the dialog is out of the way, and this says so */}
+      {performing ? (
+        <div role="status" className="glass fixed left-1/2 top-4 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[13px] text-white" data-performing>
+          <RecordIcon size={14} weight="fill" className="animate-pulse text-red-400 motion-reduce:animate-none" aria-hidden="true" />
+          <span>
+            Recording your moves <span className="font-mono tabular-nums text-white/80">{Math.floor(performSecs)} s of {MOVES_MAX_SECONDS}</span>
+          </span>
+          <span className="text-white/55">Choose shots, move the sliders, turn the turntable.</span>
+          <Button type="button" variant="glass" onClick={() => stopPerforming(true)} className="h-8 rounded-full px-3 text-[12px]" data-perform-stop>
+            Stop
+          </Button>
+          <Button type="button" variant="glass" onClick={() => stopPerforming(false)} className="h-8 rounded-full px-3 text-[12px] text-white/70">
+            Discard
+          </Button>
+        </div>
+      ) : null}
       <Presence>
       {videoOpen && (
         <Suspense fallback={null}>
@@ -2237,6 +2332,11 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             aspect={aspect}
             product={product.name}
             run={runVideo}
+            kind={videoKind}
+            onKind={setVideoKind}
+            shots={SHOTS.map((x) => ({ key: x.key, label: x.label, pose: shotPose(x, frameOf(product)) }))}
+            moves={moves}
+            onPerform={startPerforming}
             onDownload={downloadBlob}
             onEdit={(clip) => {
               // the recording goes over in this page's memory, and is checked again by the editor (RULES 28)

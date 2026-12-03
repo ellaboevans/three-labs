@@ -55,7 +55,10 @@ import {
 } from "./project";
 import { PROJECT_MAGIC, readProjectFile, sha256Hex, writeProjectFile } from "./container";
 import { clipFilter, drawFrame, fitContain, fitCover, LOOK_FILTER, LOOK_NAME, LOOK_WASH, motionAt, MOTION_SCALE, overlaySize, pickBox, titleFontPx } from "./compose";
-import { CLIP_AMOUNTS, hasEffects, LOOKS, MOTIONS, TRANSITIONS } from "./project";
+import { CLIP_AMOUNTS, clipLocal, clipSrc, hasEffects, LOOKS, MOTIONS, RAMPS, rampAt, rampInverse, rampSpeed, soundParts, TITLE_ANIMS, titlePose, TRANSITIONS, type Template } from "./project";
+import { GifWriter, gifDelay, indexFrame, lzw, palette } from "./gif";
+import { TEMPLATES } from "./templates";
+import { PREVIEW_ALL_MAX } from "./preview";
 import { drawSticker, STICKER_DEFS } from "./stickers";
 import { EDITOR_FONTS, EDITOR_LOGOS, EDITOR_MUSIC, EDITOR_PRIVACY } from "./credit";
 import { clearIncoming, EDITOR_PATH, handOver, peekIncoming } from "./handoff";
@@ -233,7 +236,7 @@ describe("edit: reading a project back", () => {
       return () => validateProject(o);
     };
     assert.throws(bad((o) => (o.extra = 1)), /unknown fields/);
-    assert.throws(bad((o) => (o.v = 5)), /version/);
+    assert.throws(bad((o) => (o.v = 6)), /version/);
     assert.throws(bad((o) => ((o.clips as { speed: number }[])[0].speed = 9)), /out of range/);
     assert.throws(bad((o) => ((o.clips as { transition: unknown }[])[0].transition = { kind: "cross", duration: 0.5 })), /first clip/);
     assert.throws(bad((o) => ((o.clips as { look: string }[])[0].look = "sparkle")), /one of/);
@@ -565,7 +568,7 @@ describe("edit: stage B (speed, transitions, looks, the frame's shape)", () => {
       music: { media: SONG, offset: 0, volume: 0.8, fadeIn: 1, fadeOut: 2 },
     };
     const p = validateProject(JSON.parse(JSON.stringify(v1)));
-    assert.equal(p.v, 4);
+    assert.equal(p.v, 5);
     assert.equal(p.frame, "auto");
     assert.deepEqual(p.overlays, []);
     assert.deepEqual([p.titles[0].transform, p.titles[0].keys], [{ x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }, []]);
@@ -711,12 +714,15 @@ describe("edit: stage C (logos, stickers, keyframes, copy and paste)", () => {
     const v2 = JSON.parse(JSON.stringify(twoClips())) as Record<string, unknown>;
     v2.v = 2;
     delete v2.overlays;
+    // what version 5 added to the project itself was not there either
+    delete v2.sounds;
+    delete v2.markers;
     for (const c of v2.clips as Record<string, unknown>[]) {
       delete c.transform;
       delete c.keys;
     }
     const p = validateProject(v2);
-    assert.deepEqual([p.v, p.overlays, p.clips[0].keys], [4, [], []]);
+    assert.deepEqual([p.v, p.overlays, p.clips[0].keys], [5, [], []]);
     const bad = (f: (o: Record<string, unknown>) => void) => {
       const o = JSON.parse(JSON.stringify(withLogo())) as Record<string, unknown>;
       f(o);
@@ -864,14 +870,14 @@ describe("edit: a modern editor (ADR-015 \"A modern editor\")", () => {
     const ui = read("src/components/edit/ui.tsx");
     for (const c of ["button", "card", "input", "kbd", "select", "slider", "spinner", "tabs", "toggle-group", "tooltip"]) assert.match(ui, new RegExp(`from "@/components/ui/${c}"`), `ui.tsx uses ${c}`);
     const page = read("src/components/edit/EditorPage.tsx");
-    for (const c of ["context-menu", "dialog", "dropdown-menu", "popover", "progress", "scroll-area", "separator", "sonner", "tooltip"]) assert.match(page, new RegExp(`from "@/components/ui/${c}"`), `the page uses ${c}`);
+    for (const c of ["context-menu", "dialog", "dropdown-menu", "popover", "progress", "scroll-area", "separator", "toast", "tooltip"]) assert.match(page, new RegExp(`from "@/components/ui/${c}"`), `the page uses ${c}`);
     const panels = read("src/components/edit/panels.tsx");
     for (const c of ["scroll-area", "skeleton", "tabs"]) assert.match(panels, new RegExp(`from "@/components/ui/${c}"`), `the panels use ${c}`);
     // a tooltip goes inside a toggle, never around it: around it, its open/closed state overwrites the toggle's on/off state
     assert.doesNotMatch(ui, /<Tip[^>]*>\s*<ToggleGroupItem/);
-    // sonner is pinned, and the theme package its template wanted is not installed
+    // the toasts are Sileo now (ADR-017): Sonner is gone, and the theme package its template wanted was never installed
     const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
-    assert.match(pkg.dependencies.sonner, /^\d+\.\d+\.\d+$/);
+    assert.equal(pkg.dependencies.sonner, undefined);
     assert.equal(pkg.dependencies["next-themes"], undefined);
   });
 
@@ -919,7 +925,7 @@ describe("edit: a modern editor (ADR-015 \"A modern editor\")", () => {
     assert.match(page, /Nothing is uploaded\./);
     assert.match(page, /may clear them if the disk fills/);
     assert.match(page, /data-cancel-export/);
-    assert.match(page, /cancel: \{ label: "Cancel", onClick: \(\) => abort\.current\?\.abort\(\) \}/, "the export's toast can cancel it");
+    assert.match(page, /title: "Exporting",[^\n]*action: \{ label: "Cancel", onClick: \(\) => abort\.current\?\.abort\(\) \}/, "the export's toast can cancel it");
     assert.match(panels, /must be yours to use/);
     assert.match(panels, /right to use/);
   });
@@ -994,7 +1000,7 @@ describe("edit: previews, the playhead's grab, a steady picture, panels that fit
     // the size is set, then what was shown is drawn again at once, then the frames are read for the new size
     assert.ok(resize.indexOf("c.width = W;") < resize.indexOf("this.paint(this.lastPaint.images"));
     assert.ok(resize.indexOf("this.paint(this.lastPaint.images") < resize.indexOf("this.resized();"));
-    assert.match(player, /this\.lastPaint = \{ images, mix, t \};/);
+    assert.match(player, /this\.lastPaint = \{ images, mix, t, videos \};/);
   });
 
   it("lets content in a scroll area take the area's width, so long names truncate", () => {
@@ -1085,11 +1091,13 @@ describe("edit: more presets (2026-12-03)", () => {
     assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
     assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), clips: [{ ...p.clips[0], glow: 1.5 }, p.clips[1]] }), /glow/);
     // a version 3 project (before the new effects) reads with each of them off
-    const v3 = JSON.parse(JSON.stringify(applyEdit(twoClips(), { type: "transition", id: 2, kind: "wipe" }))) as { v: number; clips: Record<string, unknown>[] };
+    const v3 = JSON.parse(JSON.stringify(applyEdit(twoClips(), { type: "transition", id: 2, kind: "wipe" }))) as { v: number; sounds?: unknown; markers?: unknown; clips: Record<string, unknown>[] };
     v3.v = 3;
+    delete v3.sounds;
+    delete v3.markers;
     for (const x of v3.clips) for (const k of ["glow", "leak", "bars", "scan", "split", "dust", "focus"]) delete x[k];
     const read3 = validateProject(v3);
-    assert.equal(read3.v, 4);
+    assert.equal(read3.v, 5);
     assert.deepEqual(read3, applyEdit(twoClips(), { type: "transition", id: 2, kind: "wipe" }));
     // the two that were there first keep their names in a saved project
     assert.ok(TRANSITIONS.includes("wipe") && TRANSITIONS.includes("slide"));
@@ -1098,5 +1106,404 @@ describe("edit: more presets (2026-12-03)", () => {
   it("lets go of the canvases it drew aside on", () => {
     assert.match(src("studio/edit/player.ts"), /dispose\(\) \{[\s\S]{0,200}dropScratch\(\)/);
     assert.match(src("studio/edit/exporter.ts"), /finally \{[\s\S]{0,300}dropScratch\(\)/);
+  });
+});
+
+describe("toasts and the typeface (ADR-017, 2026-12-03)", () => {
+  const wrapper = read("src/components/ui/toast.tsx");
+  const page = read("src/components/edit/EditorPage.tsx");
+  const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
+  const sources = (dir: string): string[] => readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(path.join(dir, e.name)) : /\.(ts|tsx|css)$/.test(e.name) ? [path.join(dir, e.name)] : []));
+
+  it("uses Sileo through one file, pinned, with the id it reads still there", () => {
+    assert.match(pkg.dependencies.sileo, /^\d+\.\d+\.\d+$/, "sileo is pinned to one version");
+    assert.match(pkg.dependencies.motion, /^\d+\.\d+\.\d+$/, "motion (Sileo's springs, and the switch that skips them) is pinned");
+    for (const f of sources("src")) {
+      if (f === path.join("src", "components", "ui", "toast.tsx") || f.endsWith(".test.ts")) continue;
+      assert.doesNotMatch(read(f), /from "(sileo|sonner|motion)(\/[^"]*)?"/, `${f} imports a toast package itself`);
+    }
+    // its typed options have no id, but it reads one; without it every toast would replace the last
+    assert.match(read("node_modules/sileo/dist/index.mjs"), /merged\.id\) != null \? _merged_id : "sileo-default"/, "Sileo still reads an id (check ui/toast.tsx before changing its version)");
+    assert.match(wrapper, /id: s\.id,/);
+  });
+
+  it("gives every kind of toast one of the app's icons, its words as written, and a way to go", () => {
+    const tones = ["loading", "success", "info", "warning", "error", "action"];
+    const icons = /const ICON: Record<ToastTone, Icon> = \{([^}]*)\}/.exec(wrapper)?.[1] ?? "";
+    for (const t of tones) assert.match(icons, new RegExp(`\\b${t}: \\w+Icon\\b`), `${t} has an icon`);
+    assert.match(wrapper, /import \{[^}]*\} from "@\/components\/ui\/icons";/, "from the one icon set (RULES 16a)");
+    assert.match(wrapper, /icon: <I /, "Sileo's own icons are never drawn");
+    assert.match(wrapper, /title: "normal-case!/, "a title is not capitalised word by word");
+    // an error stays until it is dismissed, and a toast that stays has a button to dismiss it
+    assert.match(wrapper, /error: "stay"/);
+    assert.match(wrapper, /label: "Dismiss", onClick: \(\) => sileo\.dismiss\(s\.id\)/);
+    // work in hand never goes by itself
+    assert.match(wrapper, /s\.tone === "loading" \? null/);
+  });
+
+  it("holds still when less motion is asked for", () => {
+    assert.match(wrapper, /<MotionConfig skipAnimations=\{still\}>/, "the springs are skipped");
+    assert.match(wrapper, /motion-reduce:\*\*:transition-none!/, "and the transitions are off");
+    assert.match(wrapper, /prefers-reduced-motion: reduce/);
+  });
+
+  it("says everything in the editor as a title of a few words and a detail", () => {
+    assert.doesNotMatch(page, /setNotice\((["`]|e instanceof)/, "no notice is a bare sentence");
+    const said = [...page.matchAll(/say\("(\w+)", (?:"([^"]+)"|`([^`]+)`|[^,]+ \? "([^"]+)" : "([^"]+)")/g)];
+    assert.ok(said.length >= 12, `found ${said.length}`);
+    for (const m of said) {
+      assert.ok(["success", "info", "warning", "error"].includes(m[1]), m[1]);
+      // a number or a plural put into a title counts as a character or two
+      for (const title of m.slice(2).filter(Boolean).map((t) => t.replace(/\$\{[^}]*\}/g, "0"))) assert.ok(title.length <= 36 && !/[.:]$/.test(title), `"${title}" is a title: short, no full stop`);
+    }
+    for (const m of page.matchAll(/failed\("([^"]+)", e\)/g)) assert.ok(m[1].length <= 36, m[1]);
+    // an export's toast is shown once while it runs: its progress line redraws alone
+    assert.match(page, /if \(was === "running"\) return;/);
+    assert.match(page, /detail: <ExportProgressLine at=\{exportAt\} \/>/);
+    assert.match(page, /useEffect\(\(\) => \(\) => toast\.clear\(\), \[\]\)/, "leaving the page takes its toasts with it");
+  });
+
+  it("sets the whole app in Geist, built into the site", () => {
+    const css = read("src/app/globals.css");
+    assert.match(css, /--font-sans: var\(--font-geist-sans\), ui-sans-serif, system-ui, sans-serif;/);
+    assert.match(css, /--font-mono: var\(--font-geist-mono\);/);
+    assert.doesNotMatch(css, /Arial|Helvetica/);
+    const layout = read("src/app/layout.tsx");
+    assert.match(layout, /import \{ Geist, Geist_Mono, Playfair_Display \} from "next\/font\/google";/, "next/font builds them in: the browser fetches nothing from elsewhere");
+    assert.doesNotMatch(layout + css, /fonts\.googleapis|fonts\.gstatic|@import url\(/);
+    const assets = read("ASSETS.md");
+    for (const w of ["sileo", "0.1.6", "motion", "12.43.0"]) assert.ok(assets.includes(w), `ASSETS.md records ${w}`);
+  });
+});
+
+describe("edit: stage D (timeline tools, layers and sound, title animation, templates, output; 2026-12-03)", () => {
+  const src = (f: string) => read("src", ...f.split("/"));
+  const VOICE = hex("voice");
+  const voice: AudioMedia = { kind: "audio", name: "Voice-over 1", bytes: 9, duration: 4 };
+  const frameOf = (c: Parameters<typeof clipSrc>[0], local: number, fps = 30) => Math.floor(clipSrc(c, local) * fps + 1e-6);
+
+  it("ramps a clip's speed without changing its length, and finds its way back", () => {
+    for (const r of RAMPS) {
+      assert.ok(Math.abs(rampAt(r, 0)) < 1e-12 && Math.abs(rampAt(r, 1) - 1) < 1e-12, `${r} starts at its start and ends at its end`);
+      let last = -1;
+      for (let i = 0; i <= 200; i++) {
+        const u = rampAt(r, i / 200);
+        assert.ok(u > last, `${r} always moves on`);
+        last = u;
+        assert.ok(rampSpeed(r, i / 200) > 0.25, `${r} never stops`);
+        assert.ok(Math.abs(rampInverse(r, u) - i / 200) < 1e-6, `${r} can be undone`);
+      }
+    }
+    assert.ok(rampSpeed("hero", 0) > 1.5 && rampSpeed("hero", 0.5) < 0.5, "hero: fast, slow in the middle");
+    assert.ok(rampSpeed("surge", 0.5) > 1.5 && rampSpeed("speedUp", 1) > rampSpeed("speedUp", 0));
+    let p = twoClips();
+    const before = totalLength(p);
+    p = applyEdit(p, { type: "clip", id: 1, patch: { ramp: "hero" } });
+    assert.equal(totalLength(p), before, "a ramp keeps the clip's length");
+    assert.equal(applyEdit(p, { type: "clip", id: 1, patch: { ramp: "wobble" as never } }), p);
+    // a ramped clip is not cut in two (each part would ramp on its own), and not frozen
+    assert.equal(applyEdit(p, { type: "split", at: 3 }), p);
+    assert.equal(applyEdit(p, { type: "freeze", at: 3 }), p);
+    // keyframes stay on their picture: a key time maps to the timeline and back
+    const c = p.clips[0];
+    for (const local of [0.5, 2, 4.5]) assert.ok(Math.abs((clipLocal(c, clipSrc(c, local)) ?? -1) - local) < 1e-4);
+  });
+
+  it("plays a reversed clip's own frames in the opposite order, and cuts it the right way round", () => {
+    let p = twoClips();
+    p = applyEdit(p, { type: "trim", id: 1, in: 1, out: 4 });
+    const fwd = p.clips[0];
+    p = applyEdit(p, { type: "clip", id: 1, patch: { reverse: true } });
+    const rev = p.clips[0];
+    assert.equal(rev.reverse, true);
+    const n = 90;
+    const a = Array.from({ length: n }, (_, i) => frameOf(fwd, i / 30)), b = Array.from({ length: n }, (_, i) => frameOf(rev, i / 30));
+    assert.deepEqual(b, [...a].reverse(), "the same frames, last first");
+    assert.equal(a[0], 30);
+    assert.equal(b[0], 119);
+    // split at 1 s: the first part on the timeline is the last second of the slice
+    const cut = applyEdit(p, { type: "split", at: 1 });
+    assert.deepEqual([cut.clips[0].in, cut.clips[0].out, cut.clips[1].in, cut.clips[1].out], [3, 4, 1, 3]);
+    assert.ok(cut.clips[0].reverse && cut.clips[1].reverse);
+    assert.equal(totalLength(cut), totalLength(p));
+    // key times map both ways on a reversed clip too
+    assert.ok(Math.abs((clipLocal(rev, clipSrc(rev, 1.25)) ?? -1) - 1.25) < 1e-3);
+  });
+
+  it("freezes the frame at the playhead: the clip is cut and a still held in the cut", () => {
+    const p0 = twoClips();
+    const p = applyEdit(p0, { type: "freeze", at: 2 });
+    assert.equal(p.clips.length, 4);
+    const [a, still, b] = p.clips;
+    assert.deepEqual([a.in, a.out, still.in, still.out, still.hold, b.in, b.out], [0, 2, 2, 2, 2, 2, 6]);
+    assert.equal(totalLength(p), totalLength(p0) + 2);
+    assert.equal(frameOf(still, 0), frameOf(still, 1.9), "one picture all the way");
+    assert.equal(frameOf(still, 0.7), 60);
+    assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
+    // its length is its hold: set, limited; a trim does nothing to it; it splits into two shorter ones
+    const longer = applyEdit(p, { type: "clip", id: still.id, patch: { hold: 99, speed: 3, reverse: true } });
+    assert.deepEqual([longer.clips[1].hold, longer.clips[1].speed, longer.clips[1].reverse], [EDIT_LIMITS.holdMax, 1, false]);
+    assert.equal(applyEdit(p, { type: "trim", id: still.id, in: 0, out: 5 }), p);
+    const two = applyEdit(p, { type: "split", at: 3 });
+    assert.deepEqual([two.clips[1].hold, two.clips[2].hold], [1, 1]);
+    assert.equal(applyEdit(p, { type: "freeze", at: 2.5 }), p, "not a freeze of a freeze");
+    // too near a clip's start to cut it: the still goes before it
+    const early = applyEdit(p0, { type: "freeze", at: 0, seconds: 1 });
+    assert.deepEqual([early.clips.length, early.clips[0].hold, early.clips[1].id], [3, 1, 1]);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), clips: [a, { ...still, speed: 2 }, b, p.clips[3]] }), /freeze frame/);
+  });
+
+  it("crops a clip's picture, leaving some of it", () => {
+    let p = twoClips();
+    p = applyEdit(p, { type: "clip", id: 1, patch: { cropL: 0.2, cropT: 0.1 } });
+    assert.deepEqual([p.clips[0].cropL, p.clips[0].cropT], [0.2, 0.1]);
+    p = applyEdit(p, { type: "clip", id: 1, patch: { cropR: 5 } });
+    assert.ok(Math.abs(p.clips[0].cropR - 0.7) < 1e-9, "both sides together stop at the limit");
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), clips: [{ ...p.clips[0], cropL: 0.6, cropR: 0.6 }, p.clips[1]] }), /crop/);
+    const compose = src("studio/edit/compose.ts");
+    assert.match(compose, /fitRect\(c\.fit, L\.width \* keepW, L\.height \* keepH, W, H\)/, "what is left is what is fitted");
+    assert.match(compose, /to\.drawImage\(L\.image, L\.width \* c\.cropL, L\.height \* c\.cropT,/);
+  });
+
+  it("keeps markers in order, one to a frame, on and off", () => {
+    let p = twoClips();
+    for (const at of [5, 1, 3.004]) p = applyEdit(p, { type: "marker", at, op: "toggle" });
+    assert.deepEqual(p.markers, [1, 3, 5]);
+    assert.equal(applyEdit(p, { type: "marker", at: 3.01, op: "add" }), p, "one is there already");
+    p = applyEdit(p, { type: "marker", at: 3, op: "toggle" });
+    assert.deepEqual(p.markers, [1, 5]);
+    assert.equal(applyEdit(p, { type: "marker", at: 9, op: "remove" }), p);
+    assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), markers: [5, 1] }), /order/);
+    assert.deepEqual(applyEdit(p, { type: "clearMarkers" }).markers, []);
+  });
+
+  it("brings a title in and out in ten ways; a fade is what it always was", () => {
+    assert.equal(TITLE_ANIMS.length, 10);
+    let p = applyEdit(twoClips(), { type: "addTitle", at: 1 });
+    const t = p.titles[0];
+    assert.deepEqual([t.animIn, t.animOut], ["fade", "fade"]);
+    for (const at of [1, 1.1, 1.3, 2, 3.4, 3.49]) assert.ok(Math.abs(titlePose(t, at).alpha - titleAlpha(t, at)) < 1e-12);
+    for (const k of TITLE_ANIMS) {
+      const x = { ...t, animIn: k, animOut: k };
+      const rest = titlePose(x, 2.2);
+      assert.deepEqual(rest, { alpha: 1, dx: 0, dy: 0, scale: 1, blur: 0, chars: 1 }, `${k}: at rest in the middle`);
+      assert.equal(titlePose(x, 0.5).alpha, 0, "nothing before it starts");
+    }
+    const pose = (k: (typeof TITLE_ANIMS)[number], at: number) => titlePose({ ...t, animIn: k, animOut: k }, at);
+    assert.ok(pose("slideUp", 1.05).dy > 0 && pose("slideUp", 3.47).dy < 0, "comes up from below, leaves upwards");
+    assert.ok(pose("slideLeft", 1.05).dx > 0 && pose("slideRight", 1.05).dx < 0);
+    assert.ok(Math.max(...Array.from({ length: 40 }, (_, i) => pose("pop", 1 + i / 80).scale)) > 1.02, "a pop overshoots");
+    assert.ok(pose("zoom", 1.05).scale > 1.3 && pose("blur", 1.05).blur > 0.01);
+    assert.ok(pose("type", 1.2).chars > 0 && pose("type", 1.2).chars < 1 && pose("type", 1.2).alpha === 1);
+    p = applyEdit(p, { type: "title", id: t.id, patch: { animIn: "pop", animOut: "wobble" as never } });
+    assert.deepEqual([p.titles[0].animIn, p.titles[0].animOut], ["pop", "fade"]);
+    assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
+    const compose = src("studio/edit/compose.ts");
+    assert.match(compose, /keep\(drawTitle\(g, W, H, title, titlePose\(title, t\), t, s\.families\)\)/);
+    assert.match(compose, /Array\.from\(title\.text\)/, "typed out by letters, not by bytes");
+  });
+
+  it("lays a recording over the picture: a second video layer, never longer than what is left of it", () => {
+    let p = twoClips();
+    p = applyEdit(p, { type: "addOverlay", at: 2, overlay: { kind: "video", media: B, info: vB } });
+    const o = p.overlays[0];
+    assert.deepEqual([o.kind, o.media, o.start, o.end, o.in, o.sticker], ["video", B, 2, 10, 0, null]);
+    assert.ok(o.transform.x > 0 && o.transform.y > 0, "in the bottom right corner");
+    p = applyEdit(p, { type: "overlay", id: o.id, patch: { in: 5 } });
+    assert.deepEqual([p.overlays[0].in, p.overlays[0].end - p.overlays[0].start], [5, 3]);
+    p = applyEdit(p, { type: "overlay", id: o.id, patch: { end: 60 } });
+    assert.equal(p.overlays[0].end - p.overlays[0].start, 3);
+    assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), overlays: [{ ...p.overlays[0], end: 40 }] }), /longer than its recording/);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), overlays: [{ ...p.overlays[0], media: SONG }] }));
+    for (let i = 0; i < 5; i++) p = applyEdit(p, { type: "addOverlay", at: 0, overlay: { kind: "video", media: A, info: vA } });
+    assert.equal(p.overlays.filter((x) => x.kind === "video").length, EDIT_LIMITS.videoOverlays);
+    // copied and pasted like a logo; the recording it shows stays in the project when its clip is deleted
+    const gone = applyEdit(p, { type: "removeMany", refs: [{ kind: "clip", id: 2 }] });
+    assert.ok(gone.media[B], "still used by the layer");
+    // the player and the export decode only what is a picture as a picture
+    for (const f of ["studio/edit/player.ts", "studio/edit/exporter.ts"]) assert.match(src(f), /o\.kind === "image" && o\.media \? \[o\.media\]/);
+  });
+
+  it("mixes other sounds with the music: a voice-over, another song, each from its place", () => {
+    let p = applyEdit(twoClips(), { type: "setMusic", media: SONG, info: song });
+    p = applyEdit(p, { type: "addSound", at: 3, kind: "voice", media: VOICE, info: voice });
+    const s = p.sounds[0];
+    assert.deepEqual([s.kind, s.start, s.end, s.offset, s.volume], ["voice", 3, 7, 0, 1]);
+    p = applyEdit(p, { type: "sound", id: s.id, patch: { volume: 0.5, offset: 1, fadeOut: 0.5 } });
+    assert.deepEqual([p.sounds[0].volume, p.sounds[0].offset, p.sounds[0].end - p.sounds[0].start], [0.5, 1, 3], "never longer than what is left of its file");
+    // moved (both ends, as a drag on the timeline does) to where the video ends before it does
+    p = applyEdit(p, { type: "sound", id: s.id, patch: { start: 12.5, end: 15.5 } });
+    const parts = soundParts(p, totalLength(p));
+    assert.equal(parts.length, 2);
+    assert.deepEqual([parts[0].media, parts[0].at, parts[0].length], [SONG, 0, 14]);
+    assert.deepEqual([parts[1].media, parts[1].at, parts[1].offset, parts[1].length], [VOICE, 12.5, 1, 1.5], "nothing sounds past the end of the picture");
+    assert.equal(parts[1].curve[parts[1].curve.length - 1].v, 0, "it fades out by the end");
+    assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), sounds: [{ ...p.sounds[0], media: A }] }), /audio/);
+    for (let i = 0; i < 12; i++) p = applyEdit(p, { type: "addSound", at: i, kind: "sound", media: SONG, info: song });
+    assert.equal(p.sounds.length, EDIT_LIMITS.sounds);
+    const quiet = applyEdit(p, { type: "removeMany", refs: [], music: true, sounds: p.sounds.map((x) => x.id) });
+    assert.deepEqual([quiet.music, quiet.sounds.length, Object.keys(quiet.media).sort()], [null, 0, [A, B].sort()]);
+    // the preview and the export mix from the one list
+    for (const f of ["studio/edit/player.ts", "studio/edit/exporter.ts"]) assert.match(src(f), /soundParts\(p, total\)/);
+    // a voice-over is recorded by the browser and kept like a song: nothing is sent anywhere
+    const rec = src("studio/edit/voice.ts");
+    assert.match(rec, /getUserMedia\(\{ audio:/);
+    assert.doesNotMatch(rec, /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|RTCPeerConnection/);
+    assert.match(src("components/edit/EditorPage.tsx"), /const info = await probeMusic\(blob, `Voice-over/, "checked before it is used, like a song");
+    assert.match(src("components/edit/EditorPage.tsx"), /play\(\{ silent: true \}\)/, "the edit plays silently while it is recorded");
+  });
+
+  it("applies a template in one step, to what is there, and never piles titles up", () => {
+    assert.ok(TEMPLATES.length >= 8);
+    assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length);
+    let base = twoClips();
+    base = applyEdit(base, { type: "addClip", media: A, info: vA });
+    base = applyEdit(base, { type: "clip", id: 1, patch: { speed: 2, cropL: 0.1 } });
+    base = applyEdit(base, { type: "addOverlay", at: 1, overlay: { kind: "sticker", sticker: "star" } });
+    base = applyEdit(base, { type: "setMusic", media: SONG, info: song });
+    for (const t of TEMPLATES) {
+      const p = applyEdit(base, { type: "applyTemplate", template: t });
+      assert.notEqual(p, base, t.id);
+      assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))), p, `${t.id} leaves a project that reads back`);
+      assert.ok(p.clips.every((c) => c.look === t.look), `${t.id} sets every clip's filter`);
+      assert.deepEqual(p.clips.map((c) => c.transition?.kind ?? null), [null, t.cuts[0], t.cuts[1 % t.cuts.length]]);
+      assert.equal(p.frame, t.frame ?? base.frame);
+      assert.deepEqual([p.clips[0].speed, p.clips[0].cropL, p.clips[0].in, p.clips[0].out], [2, 0.1, 0, 6], "what was cut, its speed and its crop are kept");
+      assert.deepEqual([p.overlays, p.music], [base.overlays, base.music]);
+      assert.equal(p.titles.length, t.titles.length);
+      assert.ok(p.titles.every((x) => x.end <= totalLength(p) + 1e-9 && x.end > x.start));
+      // again: the same edit, so not another undo step; another template keeps the titles there are
+      assert.equal(applyEdit(p, { type: "applyTemplate", template: t }), p);
+      const other = applyEdit(p, { type: "applyTemplate", template: TEMPLATES[(TEMPLATES.indexOf(t) + 1) % TEMPLATES.length] });
+      assert.equal(other.titles.length, p.titles.length || other.titles.length);
+      if (p.titles.length) assert.deepEqual(other.titles, p.titles);
+    }
+    assert.equal(applyEdit(emptyProject(), { type: "applyTemplate", template: TEMPLATES[0] }).clips.length, 0, "nothing to dress");
+    assert.equal(applyEdit(base, { type: "applyTemplate", template: { ...TEMPLATES[0], look: "sparkly" } as unknown as Template }), base);
+    // a template is a recipe of the editor's own things: no file, nothing fetched
+    assert.doesNotMatch(src("studio/edit/templates.ts"), /fetch\(|url\(|import\(|\.png|\.jpg|\.mp3|\.mp4|https?:/);
+    assert.equal(previewPlan(base, "all", 1, 4)?.stretch?.to, Math.min(totalLength(base), PREVIEW_ALL_MAX));
+  });
+
+  it("reads a version 4 project with everything new at rest", () => {
+    let p = applyEdit(twoClips(), { type: "addTitle", at: 1 });
+    p = applyEdit(p, { type: "addOverlay", at: 1, overlay: { kind: "sticker", sticker: "star" } });
+    const v4 = JSON.parse(JSON.stringify(p)) as { v: number; sounds?: unknown; markers?: unknown; clips: Record<string, unknown>[]; titles: Record<string, unknown>[]; overlays: Record<string, unknown>[] };
+    v4.v = 4;
+    delete v4.sounds;
+    delete v4.markers;
+    for (const c of v4.clips) for (const k of ["reverse", "hold", "ramp", "cropL", "cropT", "cropR", "cropB"]) delete c[k];
+    for (const t of v4.titles) for (const k of ["animIn", "animOut"]) delete t[k];
+    for (const o of v4.overlays) delete o.in;
+    assert.deepEqual(validateProject(v4), p);
+    assert.throws(() => validateProject({ ...JSON.parse(JSON.stringify(p)), v: 4 }), /unknown fields/, "a version 4 project with version 5's fields is not one");
+  });
+
+  it("writes a GIF that reads back: its colours, its packing, its times", () => {
+    // a small picture with a gradient and flat areas
+    const W = 24, H = 16;
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        rgba[i] = x < 12 ? 255 : Math.round((x / W) * 255);
+        rgba[i + 1] = Math.round((y / H) * 255);
+        rgba[i + 2] = x < 12 ? 0 : 200;
+        rgba[i + 3] = 255;
+      }
+    const pal = palette(rgba, W * H);
+    const idx = indexFrame(rgba, W, H, pal);
+    const { colors } = pal;
+    // every pixel's colour is near its own (a coarse colour is 8 levels wide, and the dither moves it up to 2)
+    for (let i = 0; i < W * H; i++) for (let c = 0; c < 3; c++) assert.ok(Math.abs(colors[idx[i] * 3 + c] - rgba[i * 4 + c]) <= 24, `pixel ${i}`);
+    // the packing, unpacked by a reader written here
+    const unpack = (data: Uint8Array): number[] => {
+      const bytes: number[] = [];
+      for (let p = 0; data[p]; p += data[p] + 1) for (let k = 1; k <= data[p]; k++) bytes.push(data[p + k]);
+      const out: number[] = [];
+      let table: number[][] = [], size = 9, acc = 0, bits = 0, prev: number[] | null = null;
+      const reset = () => {
+        table = Array.from({ length: 258 }, (_, i) => [i]);
+        size = 9;
+        prev = null;
+      };
+      reset();
+      for (const b of bytes) {
+        acc |= b << bits;
+        bits += 8;
+        while (bits >= size) {
+          const code = acc & ((1 << size) - 1);
+          acc >>>= size;
+          bits -= size;
+          if (code === 256) {
+            reset();
+            continue;
+          }
+          if (code === 257) return out;
+          const entry: number[] = code < table.length ? table[code] : [...prev!, prev![0]];
+          out.push(...entry);
+          if (prev) {
+            table.push([...prev, entry[0]]);
+            if (table.length === 1 << size && size < 12) size++;
+          }
+          prev = entry;
+        }
+      }
+      return out;
+    };
+    assert.deepEqual(unpack(lzw(idx)), [...idx]);
+    // a long run of varied values fills the table and clears it, and still reads back
+    const rnd = (() => {
+      let v = 7;
+      return () => (v = (v * 1103515245 + 12345) & 0x7fffffff) & 255;
+    })();
+    const long = Uint8Array.from({ length: 30000 }, rnd);
+    assert.deepEqual(unpack(lzw(long)), [...long]);
+    const gif = new GifWriter(W, H);
+    gif.add(rgba, gifDelay(0, 12));
+    gif.add(rgba, gifDelay(1, 12));
+    assert.equal(gif.frames.count, 2);
+    assert.ok(gif.bytes > 800);
+    // twelve frames a second in hundredths of a second: 8 or 9 each, a hundred in a second
+    assert.equal(Array.from({ length: 12 }, (_, i) => gifDelay(i, 12)).reduce((a, b) => a + b, 0), 100);
+    assert.equal(Array.from({ length: 15 }, (_, i) => gifDelay(i, 15)).reduce((a, b) => a + b, 0), 100);
+    const g = src("studio/edit/gif.ts");
+    assert.doesNotMatch(g, /Math\.random|import .* from "(?!\.)/, "nothing random, no library");
+  });
+
+  it("exports four formats, each named for what it is, and says what each cannot do", () => {
+    const ex = src("studio/edit/exporter.ts");
+    assert.match(ex, /export const EXPORT_FORMATS = \["mp4", "webm", "gif", "png"\] as const;/);
+    for (const w of ["WebMOutputFormat", "new GifWriter(W, H)", 'canvas.toBlob(r, "image/png")', "GIF_MAX_SECONDS"]) assert.ok(ex.includes(w), w);
+    assert.match(ex, /no sound, 256 colours a frame/);
+    assert.match(ex, /not every phone or app plays it/);
+    const p = twoClips();
+    assert.equal(editFileName(p, { width: 640, height: 360 }, "gif", 12), "studio-edit-640x360-12fps-14s.gif");
+    assert.equal(editFileName(p, undefined, "webm"), "studio-edit-1920x1080-30fps-14s.webm");
+    assert.equal(editFileName(p), "studio-edit-1920x1080-30fps-14s.mp4");
+    // a reversed clip is exported a few frames at a time (one decoder pass each), not a seek for every frame
+    const media = src("studio/edit/media.ts");
+    assert.match(media, /times\[0\] > times\[times\.length - 1\] \+ 1e-9 \? backAt\(times\)/);
+    assert.match(src("studio/edit/player.ts"), /c\.hold > 0 \? still\(frames, c\.in\) : c\.reverse \? backward\(frames, src, c\.in\) : forward\(frames, src, c\.out\)/);
+  });
+
+  it("snaps dragged things to edges and markers, with a way past, and lists what is new in the interface", () => {
+    const tl = src("components/edit/Timeline.tsx");
+    assert.match(tl, /if \(!snapping \|\| e\.altKey\) return null;/, "Alt lets a drag go freely");
+    assert.match(tl, /out\.push\(\.\.\.project\.markers\);/);
+    assert.match(tl, /for \(const sm of clipSeams\(project\)\) out\.push\(sm\.from, sm\.to\);/, "the edges of clips");
+    assert.match(tl, /data-snap-guide/);
+    assert.match(tl, /const tail = \(drag\.edge === "out"\) !== c\.reverse;/, "a reversed clip is trimmed from the right end");
+    assert.match(tl, /tileAt\(thumbs\.times, clipSrc\(clip, x \/ pps\)\)/, "its pictures run the way it plays");
+    const page = src("components/edit/EditorPage.tsx");
+    for (const w of ["data-freeze", "data-mark", "data-snap", "data-sound-input", "data-export-format", 'key === "f"', 'key === "m"', 'key === "n"']) assert.ok(page.includes(w), w);
+    const panels = src("components/edit/panels.tsx");
+    for (const w of ["data-templates", "data-voice-start", "data-voice-stop", "data-add-sound", "data-ramp", "data-direction", "data-crop-reset", "data-anim-in", "data-anim-out", "data-video-layers", 'data-inspector="sound"', "data-clear-markers"]) assert.ok(panels.includes(w), w);
+    assert.match(panels, /What you record stays on this computer: it is never uploaded\./);
+    for (const r of RAMPS) assert.match(panels, new RegExp(`\\b${r}: "`), `${r} has a name`);
+    for (const a of TITLE_ANIMS) assert.match(panels, new RegExp(`\\b${a}: "`), `${a} has a name`);
   });
 });

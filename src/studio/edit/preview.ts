@@ -10,7 +10,7 @@
 import { clipDuration, clipStarts, totalLength, transitionInto, type EditCommand, type EditProject } from "./project";
 
 /** How a change is seen. */
-export type PreviewKind = "still" | "transition" | "motion" | "fadeIn" | "fadeOut";
+export type PreviewKind = "still" | "transition" | "motion" | "fadeIn" | "fadeOut" | "all";
 
 /** A change to look at: the command that would make it, the clip it is on, and how it is seen. */
 export interface PreviewAsk {
@@ -34,6 +34,8 @@ export const PREVIEW_LEAD = 0.6;
 export const PREVIEW_MOTION_MAX = 6;
 /** After a fade, this much more is seen. */
 export const PREVIEW_FADE_TAIL = 0.8;
+/** A change to the whole edit (a template) is seen from the start, for at most this long. */
+export const PREVIEW_ALL_MAX = 6;
 
 /**
  * What to show to look at a change, in `p` (the edit as it would be with it), with the playhead at
@@ -63,5 +65,8 @@ export function previewPlan(p: EditProject, kind: PreviewKind, clipId: number, t
       return loop(start, Math.min(end, start + p.clips[i].fadeIn + PREVIEW_FADE_TAIL));
     case "fadeOut":
       return loop(Math.max(start, end - p.clips[i].fadeOut - PREVIEW_FADE_TAIL), end);
+    case "all":
+      // the whole edit changed (a template): from its start
+      return loop(0, Math.min(total, PREVIEW_ALL_MAX));
   }
 }

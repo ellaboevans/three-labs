@@ -7,8 +7,13 @@
  * - Clips carry pictures from their recordings and small badges for what has been done to them.
  *   Clips joined by a transition meet at a seam halfway through it, with the transition's marker
  *   on the seam: it overlaps them in time, not on the screen.
- * - The music shows its waveform, shaped by its volume and fades.
+ * - The music shows its waveform, shaped by its volume and fades. Other sounds (a voice-over,
+ *   another song) have a row of their own under it when there are any.
  * - Every item shows its keyframes as diamonds (click one to go to it).
+ * - The user's markers are flags on the ruler (click one to go to it, double-click to take it away).
+ * - With snapping on (the magnet), the playhead, a title, an overlay, a sound or a clip's end stops
+ *   at the edges of clips and items, at markers and at the playhead when dragged near one; a line
+ *   shows where. Holding Alt lets it go freely.
  *
  * Click to select; Shift- or ⌘-click to add to the selection; right-click for a menu. Drag a clip
  * to move it, drag the edges of the selected clip to trim it, drag a title or an overlay or their
@@ -16,28 +21,31 @@
  * its result as it goes and becomes one undo step when it is let go. While playing, the view follows.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { clipDuration, clipSeams, clipStarts, EDIT_LIMITS, gainAt, hasEffects, keyOnTimeline, musicGain, snap, timelineFps, titleRows, totalLength, transitionInto, type Clip, type EditProject, type ItemRef, type Keyframe } from "@/studio/edit/project";
+import { clipDuration, clipSeams, clipSrc, clipStarts, EDIT_LIMITS, gainAt, hasEffects, keyOnTimeline, musicGain, snap, timelineFps, titleRows, totalLength, transitionInto, type Clip, type EditProject, type ItemRef, type Keyframe } from "@/studio/edit/project";
 import { LOOK_NAME } from "@/studio/edit/compose";
 import { STICKER_DEFS } from "@/studio/edit/stickers";
 import { tileAt, type Peaks, type Thumbs } from "@/studio/edit/media";
 import { formatTime, rulerSteps, timecode } from "@/studio/edit/timecode";
-import { CornersOutIcon, FilmStripIcon, GaugeIcon, ImageSquareIcon, IntersectIcon, MusicNotesIcon, PaletteIcon, PlusIcon, SlidersHorizontalIcon, SparkleIcon, StickerIcon, TextTIcon, type Icon } from "@/components/ui/icons";
+import { CornersOutIcon, CropIcon, FilmStripIcon, FlagIcon, GaugeIcon, ImageSquareIcon, IntersectIcon, LightningIcon, MicrophoneIcon, MusicNotesIcon, PaletteIcon, PictureInPictureIcon, PlusIcon, RewindIcon, SlidersHorizontalIcon, SnowflakeIcon, SparkleIcon, StickerIcon, TextTIcon, WaveformIcon, type Icon } from "@/components/ui/icons";
 import { useClock, type Clock } from "./clock";
 import { T } from "./theme";
 import { cx, mono, Tip } from "./ui";
 
 export { formatTime, timecode } from "@/studio/edit/timecode";
 
-export type Selection = { kind: "clip"; id: number } | { kind: "title"; id: number } | { kind: "overlay"; id: number } | { kind: "music" } | null;
+export type Selection = { kind: "clip"; id: number } | { kind: "title"; id: number } | { kind: "overlay"; id: number } | { kind: "sound"; id: number } | { kind: "music" } | null;
 /** A recording's pictures, `"failed"` when they could not be made, or absent while they are. */
 export type ClipPictures = Thumbs | "failed" | undefined;
 
 export const sameSel = (a: Selection, b: Selection) => !!a && !!b && a.kind === b.kind && (a.kind === "music" || (b.kind !== "music" && a.id === b.id));
 
+/** What sits on the timeline for a span of time and is dragged the same way. */
+type SpanItem = "title" | "overlay" | "sound";
 type Drag =
-  | { kind: "trim"; id: number; edge: "in" | "out"; x0: number; a: number; b: number }
+  /** `edge` is the side of the block on the timeline: "in" its left, "out" its right. `hold`: a freeze frame's length. */
+  | { kind: "trim"; id: number; edge: "in" | "out"; x0: number; a: number; b: number; hold: number }
   | { kind: "move"; id: number; x0: number; dx: number }
-  | { kind: "span"; item: "title" | "overlay"; id: number; mode: "move" | "start" | "end"; x0: number; s: number; e: number }
+  | { kind: "span"; item: SpanItem; id: number; mode: "move" | "start" | "end"; x0: number; s: number; e: number }
   /** Moving the playhead: `dx` is where it was taken hold of, from its line (0 for a click on the ruler). */
   | { kind: "seek"; dx: number };
 
@@ -56,8 +64,14 @@ interface Props {
   /** `additive`: Shift or ⌘ was held, so it is added to (or taken from) the selection. */
   onSelect: (s: Selection, additive: boolean) => void;
   onTrim: (id: number, a: number, b: number) => void;
+  /** A freeze frame's length, dragged. */
+  onHold: (id: number, seconds: number) => void;
   onMove: (id: number, to: number) => void;
-  onSpanTimes: (item: "title" | "overlay", id: number, start: number, end: number) => void;
+  onSpanTimes: (item: SpanItem, id: number, start: number, end: number) => void;
+  /** Whether dragged things stop at edges, markers and the playhead (the magnet). */
+  snapping: boolean;
+  /** A marker double-clicked: take it away. */
+  onMarker: (at: number) => void;
   onAddMusic: () => void;
   /** A cut's marker was clicked: the clip after the cut. */
   onCut: (id: number) => void;
@@ -67,8 +81,10 @@ interface Props {
   onMenu: (s: NonNullable<Selection>) => void;
 }
 
-const ROW = { ruler: 28, title: 28, overlay: 28, video: 60, music: 44, gap: 4 } as const;
+const ROW = { ruler: 28, title: 28, overlay: 28, video: 60, music: 44, sound: 28, gap: 4 } as const;
 const HANDLE = 8;
+/** How near (in pixels) a dragged thing must come to an edge to stop at it. */
+const SNAP_PX = 8;
 /** The track names' column, pixels. */
 export const HEADER_W = 112;
 const additive = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => e.shiftKey || e.metaKey || e.ctrlKey;
@@ -149,7 +165,7 @@ function Diamonds({ project, item, keys, start, pps, onSeek, height }: { project
 }
 
 /** One clip's pictures, drawn across its block from its in point to its out point. */
-function ClipStrip({ clip, width, pps, thumbs }: { clip: Pick<Clip, "in" | "out" | "speed">; width: number; pps: number; thumbs: ClipPictures }) {
+function ClipStrip({ clip, width, pps, thumbs }: { clip: Pick<Clip, "in" | "out" | "speed" | "hold" | "reverse" | "ramp">; width: number; pps: number; thumbs: ClipPictures }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
@@ -181,10 +197,12 @@ function ClipStrip({ clip, width, pps, thumbs }: { clip: Pick<Clip, "in" | "out"
     }
     const tw = (thumbs.tileW / thumbs.tileH) * ROW.video;
     for (let x = 0; x < width; x += tw) {
-      const i = tileAt(thumbs.times, clip.in + (x / pps) * clip.speed);
+      // the picture the clip shows there: backwards for a reversed clip, the one picture for a freeze frame
+      const i = tileAt(thumbs.times, clipSrc(clip, x / pps));
       g.drawImage(thumbs.sheet, i * thumbs.tileW, 0, thumbs.tileW, thumbs.tileH, Math.round(x), 0, Math.ceil(tw), ROW.video);
     }
-  }, [clip.in, clip.out, clip.speed, width, pps, thumbs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the clip's timing, field by field (the clip object is new on every edit)
+  }, [clip.in, clip.out, clip.speed, clip.hold, clip.reverse, clip.ramp, width, pps, thumbs]);
   return <canvas ref={ref} className="pointer-events-none absolute inset-y-0" style={{ width, height: ROW.video }} aria-hidden="true" />;
 }
 
@@ -256,6 +274,10 @@ function Playhead({ clock, pps, head, onGrab }: { clock: Clock; pps: number; hea
 /** What has been done to a clip, as small icons with a word. */
 function badges(c: Clip): { icon: Icon; text: string }[] {
   const out: { icon: Icon; text: string }[] = [];
+  if (c.hold > 0) out.push({ icon: SnowflakeIcon, text: "Freeze" });
+  if (c.reverse) out.push({ icon: RewindIcon, text: "Reverse" });
+  if (c.ramp !== "none") out.push({ icon: LightningIcon, text: "Ramp" });
+  if (c.cropL || c.cropR || c.cropT || c.cropB) out.push({ icon: CropIcon, text: "Crop" });
   if (c.speed !== 1) out.push({ icon: GaugeIcon, text: `${c.speed.toFixed(2).replace(/0$/, "")}×` });
   if (c.look !== "none") out.push({ icon: PaletteIcon, text: LOOK_NAME[c.look] });
   if (c.brightness || c.contrast || c.saturation) out.push({ icon: SlidersHorizontalIcon, text: "Adjust" });
@@ -264,8 +286,10 @@ function badges(c: Clip): { icon: Icon; text: string }[] {
   return out;
 }
 
-export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks, onSeek, onSelect, onTrim, onMove, onSpanTimes, onAddMusic, onCut, onZoom, onMenu }: Props) {
+export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks, onSeek, onSelect, onTrim, onHold, onMove, onSpanTimes, snapping, onMarker, onAddMusic, onCut, onZoom, onMenu }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** Where a drag has stopped at an edge: a line is drawn there. */
+  const [guide, setGuide] = useState<number | null>(null);
   const tracks = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const heads = useRef<HTMLDivElement>(null);
@@ -307,9 +331,36 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
   }, [playing, clock, pps]);
 
   // the clips as they are drawn: a trim in progress changes one clip's length
-  const shown = project.clips.map((c) => (drag?.kind === "trim" && drag.id === c.id ? { ...c, in: drag.a, out: drag.b } : c));
+  const shown = project.clips.map((c) => (drag?.kind === "trim" && drag.id === c.id ? (c.hold > 0 ? { ...c, hold: drag.hold } : { ...c, in: drag.a, out: drag.b }) : c));
   const starts = clipStarts({ clips: shown });
   const seams = clipSeams({ clips: shown });
+
+  // what a dragged thing may stop at: the edges of clips (where they start, end and meet), of titles,
+  // overlays and sounds, the markers, the start; and the playhead
+  const edges = useMemo(() => {
+    const out: number[] = [0];
+    const st = clipStarts(project);
+    project.clips.forEach((c, i) => out.push(st[i], st[i] + clipDuration(c)));
+    for (const sm of clipSeams(project)) out.push(sm.from, sm.to);
+    for (const x of [...project.titles, ...project.overlays, ...project.sounds]) out.push(x.start, x.end);
+    out.push(...project.markers);
+    return out;
+  }, [project]);
+  /** The edge within reach of `t`, or null: none near, snapping off, or Alt held. `own`: edges that are the dragged thing's own. */
+  const near = (e: { altKey: boolean }, t: number, own: readonly number[] = [], playhead = true): number | null => {
+    if (!snapping || e.altKey) return null;
+    let best: number | null = null;
+    let reach = SNAP_PX / pps;
+    for (const x of playhead ? [...edges, clock.get()] : edges) {
+      if (own.some((o) => Math.abs(o - x) < 1e-6)) continue;
+      const d = Math.abs(x - t);
+      if (d < reach) {
+        reach = d;
+        best = x;
+      }
+    }
+    return best;
+  };
 
   const capture = (e: ReactPointerEvent, d: Drag) => {
     e.stopPropagation();
@@ -319,36 +370,72 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
 
   const onPointerMove = (e: ReactPointerEvent) => {
     if (!drag) return;
-    if (drag.kind === "seek") onSeek(Math.max(0, Math.min(total, snap((xOf(e) - drag.dx) / pps, fps))));
-    else if (drag.kind === "move") setDrag({ ...drag, dx: xOf(e) - drag.x0 });
+    if (drag.kind === "seek") {
+      const t = snap((xOf(e) - drag.dx) / pps, fps);
+      const at = near(e, t, [], false);
+      setGuide(at);
+      onSeek(Math.max(0, Math.min(total, at ?? t)));
+    } else if (drag.kind === "move") setDrag({ ...drag, dx: xOf(e) - drag.x0 });
     else if (drag.kind === "trim") {
-      const c = project.clips.find((x) => x.id === drag.id);
+      const i = project.clips.findIndex((x) => x.id === drag.id);
+      const c = project.clips[i];
       const info = c && project.media[c.media];
       if (!c || !info || info.kind !== "video") return;
+      const dt = (xOf(e) - drag.x0) / pps;
+      // the right edge of a block is where the clip ends on the timeline: it may stop at an edge near it
+      const begin = clipStarts(project)[i];
+      const end = drag.edge === "out" ? near(e, begin + clipDuration(c) + dt, [begin + clipDuration(c)]) : null;
+      setGuide(end);
+      const grow = end !== null ? end - begin - clipDuration(c) : drag.edge === "out" ? dt : -dt;
+      if (c.hold > 0) {
+        // a freeze frame: either edge makes it longer or shorter
+        setDrag({ ...drag, hold: Math.max(EDIT_LIMITS.minClip, Math.min(EDIT_LIMITS.holdMax, snap(c.hold + grow, fps))) });
+        return;
+      }
       // a drag is in timeline seconds; the recording moves `speed` times as far
-      const d = ((xOf(e) - drag.x0) / pps) * c.speed;
+      const d = grow * c.speed;
       const min = EDIT_LIMITS.minClip * c.speed;
-      if (drag.edge === "in") setDrag({ ...drag, a: Math.max(0, Math.min(c.out - min, snap(c.in + d, info.fps))) });
-      else setDrag({ ...drag, b: Math.min(info.duration, Math.max(c.in + min, snap(c.out + d, info.fps))) });
+      // a reversed clip begins at its out point: its left edge is the end of its slice of the recording
+      const tail = (drag.edge === "out") !== c.reverse;
+      if (tail) setDrag({ ...drag, b: Math.min(info.duration, Math.max(c.in + min, snap(c.out + d, info.fps))) });
+      else setDrag({ ...drag, a: Math.max(0, Math.min(c.out - min, snap(c.in - d, info.fps))) });
     } else if (drag.kind === "span") {
-      const list = drag.item === "title" ? project.titles : project.overlays;
+      const list = drag.item === "title" ? project.titles : drag.item === "overlay" ? project.overlays : project.sounds;
       const t = list.find((x) => x.id === drag.id);
       if (!t) return;
       const d = snap((xOf(e) - drag.x0) / pps, fps);
       const len = t.end - t.start;
+      const own = [t.start, t.end];
       if (drag.mode === "move") {
-        const s = Math.max(0, Math.min(EDIT_LIMITS.totalSeconds - len, t.start + d));
+        // whichever end comes nearer an edge stops at it
+        let s0 = t.start + d;
+        const a = near(e, s0, own), b = near(e, s0 + len, own);
+        const at = a !== null && (b === null || Math.abs(a - s0) <= Math.abs(b - s0 - len)) ? a : b;
+        if (at !== null) s0 = at === a ? at : at - len;
+        setGuide(at);
+        const s = Math.max(0, Math.min(EDIT_LIMITS.totalSeconds - len, s0));
         setDrag({ ...drag, s, e: s + len });
-      } else if (drag.mode === "start") setDrag({ ...drag, s: Math.max(0, Math.min(t.end - EDIT_LIMITS.minClip, t.start + d)) });
-      else setDrag({ ...drag, e: Math.max(t.start + EDIT_LIMITS.minClip, t.end + d) });
+      } else if (drag.mode === "start") {
+        const at = near(e, t.start + d, own);
+        setGuide(at);
+        setDrag({ ...drag, s: Math.max(0, Math.min(t.end - EDIT_LIMITS.minClip, at ?? t.start + d)) });
+      } else {
+        const at = near(e, t.end + d, own);
+        setGuide(at);
+        setDrag({ ...drag, e: Math.max(t.start + EDIT_LIMITS.minClip, at ?? t.end + d) });
+      }
     }
   };
 
   const onPointerUp = () => {
     const d = drag;
     setDrag(null);
+    setGuide(null);
     if (!d) return;
-    if (d.kind === "trim") onTrim(d.id, d.a, d.b);
+    if (d.kind === "trim") {
+      if ((project.clips.find((c) => c.id === d.id)?.hold ?? 0) > 0) onHold(d.id, d.hold);
+      else onTrim(d.id, d.a, d.b);
+    }
     else if (d.kind === "span") onSpanTimes(d.item, d.id, d.s, d.e);
     else if (d.kind === "move" && Math.abs(d.dx) > 3) {
       const i = project.clips.findIndex((c) => c.id === d.id);
@@ -368,7 +455,11 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
     onMenu(s);
   };
 
-  const moved = <U extends { id: number; start: number; end: number }>(item: "title" | "overlay", x: U): U => (drag?.kind === "span" && drag.item === item && drag.id === x.id ? { ...x, start: drag.s, end: drag.e } : x);
+  const moved = <U extends { id: number; start: number; end: number }>(item: SpanItem, x: U): U => (drag?.kind === "span" && drag.item === item && drag.id === x.id ? { ...x, start: drag.s, end: drag.e } : x);
+  const soundsShown = project.sounds.map((x) => moved("sound", x));
+  const sRows = titleRows(soundsShown);
+  // the sounds' row is there only when there is a sound
+  const soundLanes = soundsShown.length ? Math.max(1, ...sRows.map((r) => r + 1)) : 0;
   const titlesShown = project.titles.map((t) => moved("title", t));
   const overlaysShown = project.overlays.map((o) => moved("overlay", o));
   const tRows = titleRows(titlesShown);
@@ -379,11 +470,12 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
   const musicInfo = music ? project.media[music.media] : null;
   const curve = useMemo(() => (music ? musicGain(music, total) : []), [music, total]);
 
-  const top = { titles: ROW.gap } as { titles: number; overlays: number; video: number; music: number };
+  const top = { titles: ROW.gap } as { titles: number; overlays: number; video: number; music: number; sounds: number };
   top.overlays = top.titles + titleLanes * ROW.title + ROW.gap;
   top.video = top.overlays + overlayLanes * ROW.overlay + ROW.gap;
   top.music = top.video + ROW.video + ROW.gap;
-  const height = top.music + ROW.music + 10;
+  top.sounds = top.music + ROW.music + ROW.gap;
+  const height = top.sounds + (soundLanes ? soundLanes * ROW.sound + ROW.gap : 0) + 6;
 
   // the two scrolling parts follow the tracks: the ruler sideways, the names up and down
   const onScroll = () => {
@@ -394,7 +486,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
   };
 
   /** A title's or an overlay's block: select (or add to the selection), drag to move, drag its edges. */
-  const spanBlock = (item: "title" | "overlay", x: { id: number; start: number; end: number; keys: Keyframe[] }, orig: { start: number; end: number }, row: number, label: string, I: Icon, color: string) => {
+  const spanBlock = (item: SpanItem, x: { id: number; start: number; end: number; keys?: Keyframe[] }, orig: { start: number; end: number }, row: number, label: string, I: Icon, color: string) => {
     const s = { kind: item, id: x.id } as const;
     const sel = isSel(s);
     const h = ROW.title - 6;
@@ -407,6 +499,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
         aria-label={label}
         data-title={item === "title" ? x.id : undefined}
         data-overlay={item === "overlay" ? x.id : undefined}
+        data-sound={item === "sound" ? x.id : undefined}
         className={cx("group absolute flex cursor-grab items-center gap-1.5 overflow-visible rounded-[7px] px-2 text-[11.5px] font-medium text-white transition-[filter] hover:brightness-110", sel ? "z-10 shadow-[0_0_0_2px_var(--ed-accent),0_4px_14px_-4px_rgba(0,0,0,0.7)]" : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]")}
         style={{ left: Math.round(x.start * pps), top: row * ROW.title + 3, height: h, width: Math.max(12, Math.round((x.end - x.start) * pps)), background: `color-mix(in srgb, ${color} ${sel ? 52 : 34}%, #121216)` }}
         onPointerDown={(e) => {
@@ -424,7 +517,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
       >
         <I size={12} weight="bold" className="pointer-events-none shrink-0" style={{ color }} aria-hidden="true" />
         <span className="pointer-events-none truncate">{label}</span>
-        <Diamonds project={project} item={s} keys={x.keys} start={x.start} pps={pps} onSeek={onSeek} height={h} />
+        {item !== "sound" && x.keys ? <Diamonds project={project} item={{ kind: item, id: x.id }} keys={x.keys} start={x.start} pps={pps} onSeek={onSeek} height={h} /> : null}
         {sel
           ? (["start", "end"] as const).map((mode) => (
               <span
@@ -444,6 +537,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
     { key: "overlay", y: top.overlays, h: overlayLanes * ROW.overlay, name: "Overlay", icon: ImageSquareIcon, color: T.overlay },
     { key: "video", y: top.video, h: ROW.video, name: "Video", icon: FilmStripIcon, color: T.text2, note: project.clips.length ? String(project.clips.length) : undefined },
     { key: "music", y: top.music, h: ROW.music, name: "Music", icon: MusicNotesIcon, color: T.music, note: music ? `${Math.round(music.volume * 100)}%` : undefined },
+    ...(soundLanes ? [{ key: "sound", y: top.sounds, h: soundLanes * ROW.sound, name: "Sound", icon: WaveformIcon, color: T.info, note: String(soundsShown.length) }] : []),
   ];
   const clearAndSeek = (e: ReactPointerEvent) => e.target === e.currentTarget && (onSelect(null, false), capture(e, { kind: "seek", dx: 0 }), onSeek(timeOf(e)));
   /** The playhead taken hold of (its head, or its line): it follows the pointer from there, without a jump. */
@@ -463,6 +557,25 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
       <div ref={ruler} className="relative overflow-hidden" style={{ height: ROW.ruler }}>
         <div data-track className="relative cursor-pointer select-none" style={{ width, height: ROW.ruler }} onPointerDown={(e) => (capture(e, { kind: "seek", dx: 0 }), onSeek(timeOf(e)))} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} data-ruler>
           <Ruler width={width} pps={pps} fps={fps} />
+          {/* the user's markers: click to go there, double-click to take one away */}
+          {project.markers.map((m) => (
+            <Tip key={m} text={`Marker at ${formatTime(m)} · double-click to remove`}>
+              <button
+                type="button"
+                aria-label={`Marker at ${formatTime(m)}`}
+                data-marker={m.toFixed(3)}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onSeek(m)}
+                onDoubleClick={() => onMarker(m)}
+                // at the top of the ruler, clear of the playhead's head at its bottom: a click on a marker brings the
+                // playhead to it, and the head then covered a flag at the bottom, so it could not be double-clicked
+                className="absolute top-0 z-10 grid h-[14px] w-[13px] -translate-x-[1px] place-items-start text-[var(--ed-warn)] transition-transform hover:scale-125"
+                style={{ left: Math.round(m * pps) }}
+              >
+                <FlagIcon size={13} weight="fill" aria-hidden="true" />
+              </button>
+            </Tip>
+          ))}
           <Playhead clock={clock} pps={pps} head onGrab={grabPlayhead} />
         </div>
       </div>
@@ -499,8 +612,8 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
                 o,
                 project.overlays[i],
                 oRows[i],
-                o.kind === "sticker" ? `${o.sticker ? STICKER_DEFS[o.sticker].name : ""} sticker` : (o.media && project.media[o.media]?.name) || "Picture",
-                o.kind === "sticker" ? StickerIcon : ImageSquareIcon,
+                o.kind === "sticker" ? `${o.sticker ? STICKER_DEFS[o.sticker].name : ""} sticker` : (o.media && project.media[o.media]?.name) || (o.kind === "video" ? "Video" : "Picture"),
+                o.kind === "sticker" ? StickerIcon : o.kind === "video" ? PictureInPictureIcon : ImageSquareIcon,
                 T.overlay,
               ),
             )}
@@ -532,9 +645,12 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
                   role="button"
                   tabIndex={0}
                   aria-pressed={sel}
-                  aria-label={`Clip ${i + 1}: ${info?.name ?? ""}, ${formatTime(dur)}`}
+                  aria-label={`Clip ${i + 1}${c.hold > 0 ? " (freeze frame)" : ""}: ${info?.name ?? ""}, ${formatTime(dur)}`}
+                  data-hold={c.hold > 0 || undefined}
                   data-clip={c.id}
-                  className={cx("group absolute top-0 cursor-grab rounded-[8px] transition-[filter] hover:brightness-110", sel && "z-10", moving && "z-20 cursor-grabbing opacity-85 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)]")}
+                  // selected, it sits above the cut markers beside it (z-20), so its trim handles can be taken hold of anywhere along them:
+                  // a marker used to cover the middle of the handle next to it
+                  className={cx("group absolute top-0 cursor-grab rounded-[8px] transition-[filter] hover:brightness-110", sel && "z-[25]", moving && "z-20 cursor-grabbing opacity-85 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)]")}
                   style={{ left: x0, width: w, height: ROW.video, transform: moving ? `translateX(${drag.dx}px)` : undefined }}
                   onPointerDown={(e) => {
                     if (e.button !== 0) return;
@@ -581,7 +697,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
                           style={{ width: HANDLE }}
                           onPointerDown={(e) => {
                             const orig = project.clips.find((x) => x.id === c.id)!;
-                            capture(e, { kind: "trim", id: c.id, edge, x0: xOf(e), a: orig.in, b: orig.out });
+                            capture(e, { kind: "trim", id: c.id, edge, x0: xOf(e), a: orig.in, b: orig.out, hold: orig.hold });
                           }}
                         >
                           <span className="h-5 w-[2px] rounded-full bg-white/80" />
@@ -645,6 +761,19 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
               </button>
             )}
           </div>
+
+          {/* other sounds: a voice-over, another song. They are packed into rows like titles */}
+          {soundLanes ? (
+            <div className="pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto" style={{ top: top.sounds, height: soundLanes * ROW.sound }}>
+              {soundsShown.map((x, i) => spanBlock("sound", x, project.sounds[i], sRows[i], `${project.media[x.media]?.name ?? "Sound"} · ${Math.round(x.volume * 100)}%`, x.kind === "voice" ? MicrophoneIcon : WaveformIcon, T.info))}
+            </div>
+          ) : null}
+
+          {/* the markers, as faint lines down the tracks; and where a drag has stopped at an edge */}
+          {project.markers.map((m) => (
+            <span key={m} className="pointer-events-none absolute inset-y-0 w-px bg-[color-mix(in_srgb,var(--ed-warn)_35%,transparent)]" style={{ left: Math.round(m * pps) }} aria-hidden="true" />
+          ))}
+          {guide !== null ? <span className="pointer-events-none absolute inset-y-0 z-20 w-px bg-[var(--ed-accent-hi)] shadow-[0_0_6px_var(--ed-accent)]" style={{ left: Math.round(guide * pps) }} aria-hidden="true" data-snap-guide /> : null}
 
           <Playhead clock={clock} pps={pps} onGrab={grabPlayhead} />
         </div>

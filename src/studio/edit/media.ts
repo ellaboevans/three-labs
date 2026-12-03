@@ -102,16 +102,39 @@ export async function probeMusic(file: Blob, name: string): Promise<AudioMedia> 
   return { kind: "audio", name: cleanName(name), bytes: file.size, duration: Math.round(audio.duration * 1e6) / 1e6 };
 }
 
-/** Decoded songs, at the mixing rate: the last one only (a song can be a few hundred MB decoded). */
-let song: { key: string; buffer: Promise<AudioBuffer> } | null = null;
+/**
+ * Decoded songs and voice-overs, at the mixing rate, by media key. A song can be a few hundred MB
+ * decoded, so only so many seconds are kept: the ones used longest ago are let go first (never the
+ * one just asked for). An edit with the music and a few voice-overs fits; two long songs take turns.
+ */
+const SONG_BUDGET_SECONDS = 720;
+const songs = new Map<string, { buffer: Promise<AudioBuffer>; seconds: number }>();
 export function decodeSong(key: string, blob: Blob): Promise<AudioBuffer> {
-  if (song?.key === key) return song.buffer;
-  const buffer = blob.arrayBuffer().then((b) => new OfflineAudioContext(2, 1, MIX_RATE).decodeAudioData(b));
-  song = { key, buffer };
-  buffer.catch(() => {
-    if (song?.key === key) song = null;
-  });
-  return buffer;
+  const hit = songs.get(key);
+  if (hit) {
+    // used again: the newest
+    songs.delete(key);
+    songs.set(key, hit);
+    return hit.buffer;
+  }
+  const entry = { buffer: blob.arrayBuffer().then((b) => new OfflineAudioContext(2, 1, MIX_RATE).decodeAudioData(b)), seconds: 0 };
+  songs.set(key, entry);
+  entry.buffer.then(
+    (b) => {
+      entry.seconds = b.duration;
+      let total = 0;
+      for (const e of songs.values()) total += e.seconds;
+      for (const [k, e] of songs) {
+        if (total <= SONG_BUDGET_SECONDS || songs.size <= 1 || e === entry) break;
+        songs.delete(k);
+        total -= e.seconds;
+      }
+    },
+    () => {
+      if (songs.get(key) === entry) songs.delete(key);
+    },
+  );
+  return entry.buffer;
 }
 
 /** How many waveform peaks a second of song is summed into, for the timeline. */
@@ -166,10 +189,20 @@ export interface Frames {
    * (no copy in between, which matters at 4K) and must be closed by whoever takes it.
    */
   from(start: number, end: number): AsyncGenerator<VideoSample, void, unknown>;
-  /** The frames at these times, in order (for exporting). */
+  /**
+   * Frames from `start` back to `end`, the latest first, for playing a reversed clip. A decoder only
+   * runs forwards, so they are read half a second at a time (the next half second while this one
+   * plays) and handed out in reverse; each is a canvas of its own, kept only until it has been shown.
+   */
+  back(start: number, end: number): AsyncGenerator<WrappedCanvas, void, unknown>;
+  /** The frames at these times, in order (for exporting). Times that run backwards are read a few at a time. */
   atTimes(times: number[]): AsyncGenerator<WrappedCanvas | null, void, unknown>;
   dispose(): void;
 }
+
+/** Reading backwards: how much is read at once while playing (seconds), and how many frames at once while exporting. */
+const BACK_CHUNK = 0.5;
+const BACK_GROUP = 6;
 
 /** Open a recording to read frames `width` pixels wide (the height keeps its shape). */
 export async function openFrames(blob: Blob, width: number, pool = 3): Promise<Frames> {
@@ -183,12 +216,65 @@ export async function openFrames(blob: Blob, width: number, pool = 3): Promise<F
   const h = Math.max(2, Math.round((w * track.displayHeight) / track.displayWidth));
   const sink = new CanvasSink(track, { width: w, height: h, fit: "fill", poolSize: pool });
   const samples = new VideoSampleSink(track);
+  // for reading backwards: no pool, so every frame is a canvas of its own
+  let loose: CanvasSink | null = null;
+  async function* back(start: number, end: number): AsyncGenerator<WrappedCanvas, void, unknown> {
+    const own = (loose ??= new CanvasSink(track!, { width: w, height: h, fit: "fill" }));
+    const read = (a: number, b: number): Promise<WrappedCanvas[]> =>
+      (async () => {
+        const out: WrappedCanvas[] = [];
+        for await (const c of own.canvases(a, b)) out.push(c);
+        return out;
+      })().catch(() => []);
+    let hi = start + 1e-3;
+    let shown = Infinity;
+    let pending = read(Math.max(end, start - BACK_CHUNK), hi);
+    for (;;) {
+      const lo = Math.max(end, hi - BACK_CHUNK);
+      const chunk = await pending;
+      const more = lo > end + 1e-6;
+      // the half second before it is read while this one plays
+      pending = more ? read(Math.max(end, lo - BACK_CHUNK), lo) : Promise.resolve([]);
+      for (let i = chunk.length - 1; i >= 0; i--) {
+        // a frame that straddles two half seconds comes in both: shown once
+        if (chunk[i].timestamp >= shown - 1e-9) continue;
+        shown = chunk[i].timestamp;
+        yield chunk[i];
+      }
+      if (!more) return;
+      hi = lo;
+    }
+  }
+  /** Times that run backwards, a few at a time: read forwards (one pass of the decoder), copied, handed out in the order asked. */
+  async function* backAt(times: number[]): AsyncGenerator<WrappedCanvas | null, void, unknown> {
+    const copies: HTMLCanvasElement[] = [];
+    for (let i = 0; i < times.length; i += BACK_GROUP) {
+      const group = times.slice(i, i + BACK_GROUP);
+      const order = group.map((t, k) => ({ t, k })).sort((a, b) => a.t - b.t);
+      const got: (WrappedCanvas | null)[] = new Array(group.length).fill(null);
+      let n = 0;
+      for await (const c of sink.canvasesAtTimestamps(order.map((o) => o.t))) {
+        const k = order[n++].k;
+        if (!c) continue;
+        const copy = (copies[k] ??= document.createElement("canvas"));
+        if (copy.width !== c.canvas.width || copy.height !== c.canvas.height) {
+          copy.width = c.canvas.width;
+          copy.height = c.canvas.height;
+        }
+        copy.getContext("2d")?.drawImage(c.canvas, 0, 0);
+        got[k] = { canvas: copy, timestamp: c.timestamp, duration: c.duration };
+      }
+      for (const g of got) yield g;
+    }
+    for (const c of copies) c.width = c.height = 0;
+  }
   return {
     width: w,
     height: h,
     at: (t) => sink.getCanvas(t),
     from: (start, end) => samples.samples(start, end),
-    atTimes: (times) => sink.canvasesAtTimestamps(times),
+    back,
+    atTimes: (times) => (times.length > 1 && times[0] > times[times.length - 1] + 1e-9 ? backAt(times) : sink.canvasesAtTimestamps(times)),
     dispose: () => input.dispose(),
   };
 }

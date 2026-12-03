@@ -126,3 +126,41 @@ In Camera view, **Video…** opens a dialog: one full turn, in 6, 8, 12 or 16 s,
 - By eye: the contact shadow turning with the product (the watch shot's black turntable hides it), the vignette and bloom matching (the formulas are tested, the look was not compared side by side), whether the loop's seam shows when the video repeats (measured, not watched).
 - Playback in QuickTime, on phones or on social sites (only ffmpeg decoded the files). Some players ignore the sRGB transfer tag and show it as BT.709, a little darker in the shadows.
 
+## Stages 2 and 3 as built (2026-12-03)
+
+The owner asked for the two stages that were left. Evidence: `perf/editor-2026-12-03-stage-d/` (the studio's pictures are there too).
+
+### What the user sees
+
+The Video dialog offers three kinds of video: Turntable, Camera move, My moves.
+
+- **Camera move.** Choose shots in order (two to six; a shot may come twice). The camera rests on each (0, 0.5, 1 or 2 s) and glides to the next (1.5, 2.5 or 4 s) with the studio's own glide. The turntable rests or makes one turn.
+- **My moves.** "Record my moves" closes the dialog. A bar at the top says it is recording. The user chooses shots, moves the sliders and starts or stops the turntable, for up to 60 s. Stop brings the dialog back, and Record draws those moves frame by frame.
+
+The owner's two open questions (PRD-007) are answered with choices, not one fixed way: a rest of none to 2 s, and a minute.
+
+### How
+
+- **A frame's pose is a function of its time** (`plan.ts`, tested): `movePose` for a camera move, `movesAt` for the user's moves (between the two samples either side).
+- **The user's moves are samples of the camera's pose and the turntable's angle**, taken once a frame while they work. Never the screen (tested: no screen or stream capture in the code).
+- **The setup is never changed.** A recording sets the pose on screen, not the document's, and puts the document's back afterwards (tested: no command is sent).
+- **A frame waits for the camera.** The pose reaches the canvas through React, and the canvas's own React commits a moment later. The driver draws a frame only once the camera is at the pose asked for (`cameraAt`).
+
+### Measured (Apple M3, Chrome on Metal, 1080 × 1350)
+
+| | Result |
+| --- | --- |
+| Camera move: three shots, 0.5 s rests, 1.5 s glides | 135 frames at 30 fps in 4.2 s; 3.6 MB |
+| Frames while resting on a shot | Nearly the same picture (PSNR 52.6 dB; the grain differs) |
+| My moves: about 6 s with two changes of shot | 182 frames at 30 fps |
+| GPU memory before, at the peak of, and after two camera moves in a row | 179 MB, 355 MB, 179 MB each time |
+| The setup's camera after a camera move | Unchanged |
+| Production build | All three kinds made through the real interface |
+
+### Not checked
+
+- 1440p and 4K camera moves; 60 fps.
+- A performance of the full 60 s.
+- The Daylight mood; products other than the bottle.
+- Safari and Firefox; the owner's own hand.
+- WebGL warnings ("Program object expected") are logged during the first turntable recording of a visit. They were there before this work (a live glide and the camera moves log none); their cause was not looked into.

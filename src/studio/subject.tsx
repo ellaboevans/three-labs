@@ -35,9 +35,11 @@ export function Subject({
       t.rotation.y = restAngle.current;
       restAngle.current = null;
     }
+    videoHold.live = t.rotation.y;
     if (!spin) return;
     // dt is clamped: after an idle spell (on-demand rendering) the first delta can be seconds long.
     t.rotation.y += Math.min(dt, 0.1) * 0.5;
+    videoHold.live = t.rotation.y;
     // The canvas renders on demand; a spinning turntable needs the next frame.
     state.invalidate();
   });

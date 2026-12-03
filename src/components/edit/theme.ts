@@ -39,6 +39,7 @@ export const T = {
   warn: "#fbbf24",
   ok: "#34d399",
   danger: "#f87171",
+  info: "#7cc7ff",
   /** The tracks. */
   title: "#f5a524",
   overlay: "#e85aa0",
@@ -66,6 +67,7 @@ const VARS: Record<keyof typeof T, string> = {
   warn: "--ed-warn",
   ok: "--ed-ok",
   danger: "--ed-danger",
+  info: "--ed-info",
   title: "--ed-title",
   overlay: "--ed-overlay",
   music: "--ed-music",
@@ -97,6 +99,14 @@ export const SHADCN: Record<string, string> = {
   "--input": T.line3,
   "--ring": T.accentRing,
   "--radius": "0.625rem",
+  /** The toasts (`components/ui/toast.tsx`): each tone in the editor's own colours, and the words under the pill. */
+  "--sileo-state-success": T.ok,
+  "--sileo-state-loading": T.text2,
+  "--sileo-state-error": T.danger,
+  "--sileo-state-warning": T.warn,
+  "--sileo-state-info": T.info,
+  "--sileo-state-action": T.accentHi,
+  "--toast-detail": T.text2,
   /** The filled part of a small slider. */
   "--slider-range": T.accent,
 };

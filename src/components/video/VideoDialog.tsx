@@ -1,27 +1,46 @@
 "use client";
 
 /**
- * The Video dialog (PRD-007, ADR-014): stage 1, a turntable video. Choose the length, the frame
- * rate and the size; Record renders it frame by frame at Cinema quality and writes an MP4 on this
- * computer. This file loads when "Video…" is pressed; the encoder and the file writer
+ * The Video dialog (PRD-007, ADR-014). Three kinds of video, each rendered frame by frame at Cinema
+ * quality and written as an MP4 on this computer:
+ * - **Turntable** (stage 1): one whole turn of the product.
+ * - **Camera move** (stage 2): the camera glides through shots chosen in order, resting on each.
+ * - **My moves** (stage 3): what the user did with the camera and the turntable, recorded live
+ *   (the moves, not the screen) and then drawn again, every frame, at full resolution. This file loads when "Video…" is pressed; the encoder and the file writer
  * (`studio/video/recorder.ts`, Mediabunny) only when Record is pressed.
  */
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/play/PlayUI";
 import type { Aspect } from "@/studio/doc";
+import type { CamPose } from "@/studio/shots";
 import {
+  DEFAULT_MOVE,
   DEFAULT_TURNTABLE,
   estimateBytes,
   FRAME_RATES,
+  MOVE_GLIDES,
+  MOVE_HOLDS,
+  MOVE_SHOTS_MAX,
+  moveFileName,
+  movePose,
+  movesAt,
+  moveSeconds,
+  movesFrames,
+  MOVES_MAX_SECONDS,
   SIZE_LABEL,
   TURN_SECONDS,
+  turntableAngle,
   turntableFrames,
+  VIDEO_KINDS,
   VIDEO_SIZES,
   videoDims,
   videoFileName,
   type FrameRate,
+  type MoveOptions,
+  type MoveSample,
   type TurnSeconds,
   type TurntableOptions,
+  type VideoKind,
   type VideoSize,
 } from "@/studio/video/plan";
 import { chooseCodec, hasVideoEncoder, type VideoCodecChoice } from "@/studio/video/support";
@@ -35,7 +54,11 @@ const secs = (ms: number) => `${Math.max(0, Math.round(ms / 1000))} s`;
 
 /** What the studio does when Record is pressed: takes the canvas over and makes the video (`StudioScene`). */
 export type RunVideo = (o: {
-  options: TurntableOptions;
+  size: VideoSize;
+  fps: number;
+  frames: number;
+  /** What frame `i` shows: how far the turntable has turned (radians, from where it is now), and where the camera is when it moves. */
+  at: (i: number) => { turn: number; pose?: CamPose };
   codec: VideoCodecChoice;
   file: FileSystemFileHandle | null;
   signal: AbortSignal;
@@ -47,6 +70,15 @@ export interface VideoDialogProps {
   /** The product's name, for the file name. */
   product: string;
   run: RunVideo;
+  /** Which kind of video is shown, and choosing another (kept by the studio: the dialog closes while moves are recorded). */
+  kind: VideoKind;
+  onKind: (k: VideoKind) => void;
+  /** The shots a camera move can go through, as they frame this product. */
+  shots: { key: string; label: string; pose: CamPose }[];
+  /** The user's moves, when some have been recorded. */
+  moves: MoveSample[] | null;
+  /** Close the dialog and record what the user does next. */
+  onPerform: () => void;
   onDownload: (blob: Blob, name: string) => void;
   /** Open the editor (PRD-008), with this recording added to the project when one is given. */
   onEdit: (clip: { blob: Blob; name: string } | null) => void;
@@ -75,8 +107,11 @@ interface DevApi {
   url: () => string | null;
 }
 
-export default function VideoDialog({ aspect, product, run, onDownload, onEdit, onClose }: VideoDialogProps) {
+const KIND_NAME: Record<VideoKind, string> = { turntable: "Turntable", move: "Camera move", moves: "My moves" };
+
+export default function VideoDialog({ aspect, product, run, kind, onKind, shots, moves, onPerform, onDownload, onEdit, onClose }: VideoDialogProps) {
   const [chosen, setOpts] = useState<TurntableOptions>(DEFAULT_TURNTABLE);
+  const [move, setMove] = useState<Pick<MoveOptions, "shots" | "hold" | "glide" | "turn">>(() => ({ ...DEFAULT_MOVE, shots: DEFAULT_MOVE.shots.filter((k) => shots.some((x) => x.key === k)) }));
   const [support, setSupport] = useState<{ fps: FrameRate; sizes: Partial<Record<VideoSize, VideoCodecChoice | null>> } | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
   const abort = useRef<AbortController | null>(null);
@@ -127,12 +162,24 @@ export default function VideoDialog({ aspect, product, run, onDownload, onEdit, 
   );
 
   const dims = videoDims(aspect, opts.size);
-  const frames = turntableFrames(opts);
-  const name = videoFileName({ ...opts, product, aspect });
+  // what each kind of video is: how many frames, how long, and what each frame shows
+  const stops = move.shots.flatMap((k) => shots.filter((x) => x.key === k).map((x) => x.pose));
+  const moveLen = moveSeconds(stops.length, move.hold, move.glide);
+  const frames = kind === "turntable" ? turntableFrames(opts) : kind === "move" ? Math.max(1, Math.round(moveLen * opts.fps)) : moves ? movesFrames(moves, opts.fps) : 0;
+  const seconds = kind === "turntable" ? opts.seconds : frames / opts.fps;
+  const ready = kind === "turntable" || (kind === "move" ? stops.length >= 2 : !!moves && frames > 0);
+  const name = kind === "turntable" ? videoFileName({ ...opts, product, aspect }) : moveFileName({ kind, size: opts.size, fps: opts.fps, seconds, product, aspect });
+  const at = (i: number): { turn: number; pose?: CamPose } => {
+    if (kind === "turntable") return { turn: turntableAngle(0, i, frames) };
+    if (kind === "move") return { pose: movePose(stops, move.hold, move.glide, i / opts.fps), turn: move.turn ? turntableAngle(0, i, frames) : 0 };
+    // the user's moves: the turntable ends where it is now, so it starts as far back as it turned
+    const m = movesAt(moves!, moves![0].t + i / opts.fps);
+    return { pose: m.pose, turn: m.turn - moves![moves!.length - 1].turn };
+  };
   const recording = phase.kind === "recording";
 
   const record = async () => {
-    if (!choice) return;
+    if (!choice || !ready) return;
     // the save dialog must open from the click itself, before anything is awaited
     let file: FileSystemFileHandle | null = null;
     const pick = picker;
@@ -149,7 +196,10 @@ export default function VideoDialog({ aspect, product, run, onDownload, onEdit, 
     setPhase({ kind: "recording", done: 0, total: frames, elapsedMs: 0 });
     try {
       const result = await run({
-        options: opts,
+        size: opts.size,
+        fps: opts.fps,
+        frames,
+        at,
         codec: choice,
         file,
         signal: ctl.signal,
@@ -195,24 +245,119 @@ export default function VideoDialog({ aspect, product, run, onDownload, onEdit, 
           </p>
         ) : null}
 
-        <div>
-          <p className="text-[13px] font-medium text-white">Turntable: one full turn</p>
-          <p className="mt-1 text-white/55">
-            The product makes one whole turn on the turntable, starting where it is now, framed as the viewfinder frames it. The last frame leads straight back into the first, so it loops.
-          </p>
-        </div>
+        <fieldset disabled={recording} className="flex flex-wrap gap-1.5" aria-label="The kind of video" data-video-kinds>
+          {VIDEO_KINDS.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} className={kind === k ? on : pill} onClick={() => onKind(k)} data-video-kind={k}>
+              {KIND_NAME[k]}
+            </button>
+          ))}
+        </fieldset>
 
-        <fieldset disabled={recording || !encoder} className="grid gap-3 sm:grid-cols-3">
+        {kind === "turntable" ? (
           <div>
-            <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Length</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {TURN_SECONDS.map((s) => (
-                <button key={s} type="button" aria-pressed={opts.seconds === s} className={opts.seconds === s ? on : pill} onClick={() => setOpts((o) => ({ ...o, seconds: s as TurnSeconds }))}>
-                  {s} s
-                </button>
-              ))}
+            <p className="text-[13px] font-medium text-white">Turntable: one full turn</p>
+            <p className="mt-1 text-white/55">
+              The product makes one whole turn on the turntable, starting where it is now, framed as the viewfinder frames it. The last frame leads straight back into the first, so it loops.
+            </p>
+          </div>
+        ) : kind === "move" ? (
+          <div>
+            <p className="text-[13px] font-medium text-white">Camera move: the camera glides through shots</p>
+            <p className="mt-1 text-white/55">Choose the shots in the order the camera should visit them. It rests on each, then glides to the next with the studio&apos;s own glide. Your setup&apos;s camera is not changed.</p>
+            <fieldset disabled={recording || !encoder} className="mt-3 grid gap-3" data-move>
+              <div>
+                <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">
+                  Shots, in order ({move.shots.length} of {MOVE_SHOTS_MAX})
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {shots.map((x) => (
+                    <button key={x.key} type="button" className={pill} disabled={move.shots.length >= MOVE_SHOTS_MAX} onClick={() => setMove((m) => ({ ...m, shots: [...m.shots, x.key] }))} title="Add to the end of the move" data-move-add={x.key}>
+                      + {x.label}
+                    </button>
+                  ))}
+                </div>
+                <ol className="mt-2 flex flex-wrap items-center gap-1.5" data-move-order>
+                  {move.shots.map((k, i) => (
+                    <li key={`${i}-${k}`} className="flex items-center gap-1.5">
+                      {i > 0 ? <span className="text-white/35">to</span> : null}
+                      <button type="button" className={on} onClick={() => setMove((m) => ({ ...m, shots: m.shots.filter((_, j) => j !== i) }))} title="Take this shot out of the move">
+                        {i + 1}. {shots.find((x) => x.key === k)?.label ?? k}
+                      </button>
+                    </li>
+                  ))}
+                  {move.shots.length < 2 ? <li className="text-amber-100/90">Choose at least two shots.</li> : null}
+                </ol>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Rest on each shot</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MOVE_HOLDS.map((h) => (
+                      <button key={h} type="button" aria-pressed={move.hold === h} className={move.hold === h ? on : pill} onClick={() => setMove((m) => ({ ...m, hold: h }))} title={h === 0 ? "The camera glides straight through" : undefined}>
+                        {h === 0 ? "None" : `${h} s`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Each glide</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MOVE_GLIDES.map((g) => (
+                      <button key={g} type="button" aria-pressed={move.glide === g} className={move.glide === g ? on : pill} onClick={() => setMove((m) => ({ ...m, glide: g }))}>
+                        {g} s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Turntable</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" aria-pressed={!move.turn} className={!move.turn ? on : pill} onClick={() => setMove((m) => ({ ...m, turn: false }))}>
+                      Rests
+                    </button>
+                    <button type="button" aria-pressed={move.turn} className={move.turn ? on : pill} onClick={() => setMove((m) => ({ ...m, turn: true }))} title="One whole turn over the video">
+                      Turns once
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        ) : (
+          <div data-moves>
+            <p className="text-[13px] font-medium text-white">My moves: what you do with the camera, played back</p>
+            <p className="mt-1 text-white/55">
+              Press the button, then work in Camera view: choose shots, move the sliders, start or stop the turntable. The studio records your moves (not the screen) for up to {MOVES_MAX_SECONDS} seconds, then draws them again here, every frame, at full
+              resolution.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" className={moves ? pill : primary} disabled={recording} onClick={onPerform} data-perform>
+                {moves ? "Record my moves again" : "Record my moves"}
+              </button>
+              {moves ? (
+                <span className="font-mono text-[11px] tabular-nums text-white/80" data-moves-kept>
+                  Your moves: {(moves[moves.length - 1].t - moves[0].t).toFixed(1)} s
+                </span>
+              ) : (
+                <span className="text-white/45">Nothing recorded yet.</span>
+              )}
             </div>
           </div>
+        )}
+
+        <fieldset disabled={recording || !encoder} className="grid gap-3 sm:grid-cols-3">
+          {kind === "turntable" ? (
+            <div>
+              <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Length</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {TURN_SECONDS.map((s) => (
+                  <button key={s} type="button" aria-pressed={opts.seconds === s} className={opts.seconds === s ? on : pill} onClick={() => setOpts((o) => ({ ...o, seconds: s as TurnSeconds }))}>
+                    {s} s
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div>
             <legend className="mb-1.5 text-[11px] uppercase tracking-[0.15em] text-white/45">Frame rate</legend>
             <div className="flex flex-wrap gap-1.5">
@@ -248,7 +393,7 @@ export default function VideoDialog({ aspect, product, run, onDownload, onEdit, 
         </fieldset>
 
         <p className="font-mono text-[11px] tabular-nums text-white/80" data-video-summary>
-          {dims.width} × {dims.height} · {opts.fps} fps · {opts.seconds} s · {frames} frames · about {choice ? mb(estimateBytes(choice.bitrate, opts.seconds)) : "…"} · MP4 (H.264{choice ? ` level ${choice.level}` : ""}), no sound
+          {dims.width} × {dims.height} · {opts.fps} fps · {Math.round(seconds * 10) / 10} s · {frames} frames · about {choice ? mb(estimateBytes(choice.bitrate, seconds)) : "…"} · MP4 (H.264{choice ? ` level ${choice.level}` : ""}), no sound
         </p>
 
         <ul className="list-disc space-y-1 pl-4 text-[11px] text-white/50">
@@ -312,7 +457,7 @@ export default function VideoDialog({ aspect, product, run, onDownload, onEdit, 
               <button
                 type="button"
                 className={phase.kind === "done" ? pill : primary}
-                disabled={!choice}
+                disabled={!choice || !ready}
                 onClick={() => void record()}
                 data-autofocus={phase.kind === "done" ? undefined : true}
               >

@@ -11,7 +11,7 @@
  * one and find what was clicked.
  */
 import { mulberry32 } from "../../dataviz/rng";
-import { clipFade, titleAlpha, transformAt, type Clip, type ClipAmount, type Fit, type ItemKind, type Look, type Motion, type Overlay, type Title, type TitleColor, type TitlePlace, type TitleSize, type TitleStyle, type TransitionKind } from "./project";
+import { clipFade, titleAlpha, titlePose, transformAt, type Clip, type ClipAmount, type CropSide, type Fit, type ItemKind, type Look, type Motion, type Overlay, type Title, type TitleColor, type TitlePlace, type TitlePose, type TitleSize, type TitleStyle, type TransitionKind } from "./project";
 import { drawSticker, STICKER_DEFS } from "./stickers";
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -178,7 +178,7 @@ export interface LayerImage {
   image: CanvasImageSource;
   width: number;
   height: number;
-  clip: Pick<Clip, "id" | "fit" | "look" | "brightness" | "contrast" | "saturation" | ClipAmount | "motion" | "fadeIn" | "fadeOut" | "transform" | "keys">;
+  clip: Pick<Clip, "id" | "fit" | "look" | "brightness" | "contrast" | "saturation" | ClipAmount | CropSide | "motion" | "fadeIn" | "fadeOut" | "transform" | "keys">;
   local: number;
   duration: number;
   /** The time in the clip's recording (where its keyframes are). */
@@ -212,13 +212,15 @@ export function pickBox(boxes: readonly Box[], x: number, y: number): Box | null
 /** A logo's longest side, and a sticker's size, as shares of the frame's short side (before its scale). */
 export const IMAGE_SIZE = 0.25;
 export const STICKER_SIZE = 0.22;
+/** A recording laid over the picture: its longest side, as a share of the frame's short side (before its scale). */
+export const VIDEO_SIZE = 0.42;
 
 /** How large an overlay is drawn, in the frame's pixels. */
 export function overlaySize(o: Pick<Overlay, "kind" | "sticker">, picture: { width: number; height: number } | undefined, scale: number, W: number, H: number): { w: number; h: number } {
   const S = Math.min(W, H);
-  if (o.kind === "image") {
+  if (o.kind !== "sticker") {
     if (!picture || !(picture.width > 0) || !(picture.height > 0)) return { w: 0, h: 0 };
-    const long = IMAGE_SIZE * S * scale;
+    const long = (o.kind === "video" ? VIDEO_SIZE : IMAGE_SIZE) * S * scale;
     return picture.width >= picture.height ? { w: long, h: (long * picture.height) / picture.width } : { w: (long * picture.width) / picture.height, h: long };
   }
   const a = (o.sticker && STICKER_DEFS[o.sticker]?.aspect) || 1;
@@ -329,7 +331,10 @@ function drawLayer(g: Ctx2D, W: number, H: number, L: LayerImage | null, t: numb
   g.fillRect(0, 0, W, H);
   if (!L) return null;
   const c = L.clip;
-  const r = fitRect(c.fit, L.width, L.height, W, H);
+  // what is left of the picture after its crop is what is fitted to the frame
+  const keepW = Math.max(0.05, 1 - c.cropL - c.cropR), keepH = Math.max(0.05, 1 - c.cropT - c.cropB);
+  const cropped = keepW < 1 || keepH < 1;
+  const r = fitRect(c.fit, L.width * keepW, L.height * keepH, W, H);
   const m = motionAt(c.motion, L.duration > 0 ? L.local / L.duration : 0, L.local);
   const T = transformAt(c.transform, c.keys, L.src);
   const w = r.w * m.scale * T.scale,
@@ -352,7 +357,8 @@ function drawLayer(g: Ctx2D, W: number, H: number, L: LayerImage | null, t: numb
     to.globalAlpha = a;
     to.translate(cx, cy);
     if (turn) to.rotate(turn);
-    to.drawImage(L.image, -w / 2, -h / 2, w, h);
+    if (cropped) to.drawImage(L.image, L.width * c.cropL, L.height * c.cropT, L.width * keepW, L.height * keepH, -w / 2, -h / 2, w, h);
+    else to.drawImage(L.image, -w / 2, -h / 2, w, h);
     if (wash) {
       to.filter = "none";
       to.globalCompositeOperation = wash[1];
@@ -788,7 +794,7 @@ function drawMix(g: Ctx2D, W: number, H: number, a: LayerImage | null, b: LayerI
   }
 }
 
-function drawTitle(g: Ctx2D, W: number, H: number, title: Title, a: number, t: number, families: TitleFamilies): Box {
+function drawTitle(g: Ctx2D, W: number, H: number, title: Title, pose: TitlePose, t: number, families: TitleFamilies): Box {
   const T = transformAt(title.transform, title.keys, t - title.start);
   let px = titleFontPx(title, W, H);
   const font = (size: number) => `${TITLE_WEIGHT[title.style]} ${size}px ${families[title.style]}`;
@@ -808,9 +814,12 @@ function drawTitle(g: Ctx2D, W: number, H: number, title: Title, a: number, t: n
   const x = W / 2 + T.x * W, y = H * TITLE_Y[title.place] + T.y * H;
   const padX = px * 0.5, bh = px * 1.5, bw = w + padX * 2;
   g.save();
-  g.translate(x, y);
+  // its way in or out moves, sizes and blurs it about its own place (the box it reports stays put, so its handles do not jump)
+  g.translate(x + pose.dx * W, y + pose.dy * H);
   if (T.rotation) g.rotate(T.rotation * RAD);
-  g.globalAlpha = a * T.opacity;
+  if (pose.scale !== 1) g.scale(pose.scale, pose.scale);
+  if (pose.blur > 0) g.filter = `blur(${r3(pose.blur * H)}px)`;
+  g.globalAlpha = pose.alpha * T.opacity;
   g.textAlign = "center";
   g.textBaseline = "middle";
   if (title.box) {
@@ -825,7 +834,12 @@ function drawTitle(g: Ctx2D, W: number, H: number, title: Title, a: number, t: n
     g.shadowOffsetY = Math.max(1, px * 0.04);
   }
   g.fillStyle = TITLE_HEX[title.color];
-  g.fillText(title.text, 0, 0);
+  if (pose.chars < 1) {
+    // typed out: the letters there so far, from where the whole line will begin (so they do not slide as more arrive)
+    const letters = Array.from(title.text);
+    g.textAlign = "left";
+    g.fillText(letters.slice(0, Math.ceil(pose.chars * letters.length)).join(""), -w / 2, 0);
+  } else g.fillText(title.text, 0, 0);
   g.restore();
   return { kind: "title", id: title.id, cx: x, cy: y, w: bw, h: bh, rotation: T.rotation * RAD };
 }
@@ -837,10 +851,11 @@ export interface Picture {
   height: number;
 }
 
-function drawOverlay(g: Ctx2D, W: number, H: number, o: Overlay, a: number, t: number, pictures: ReadonlyMap<string, Picture>, families: TitleFamilies): Box | null {
+function drawOverlay(g: Ctx2D, W: number, H: number, o: Overlay, a: number, t: number, pictures: ReadonlyMap<string, Picture>, videos: ReadonlyMap<number, Picture> | undefined, families: TitleFamilies): Box | null {
   const T = transformAt(o.transform, o.keys, t - o.start);
-  const pic = o.media ? pictures.get(o.media) : undefined;
-  if (o.kind === "image" && !pic) return null;
+  // a logo's picture by its file; a recording's frame for this moment by the overlay it is for
+  const pic = o.kind === "video" ? videos?.get(o.id) : o.media ? pictures.get(o.media) : undefined;
+  if (o.kind !== "sticker" && !pic) return null;
   const { w, h } = overlaySize(o, pic, T.scale, W, H);
   if (!(w > 0) || !(h > 0)) return null;
   const cx = W / 2 + T.x * W, cy = H / 2 + T.y * H;
@@ -852,8 +867,15 @@ function drawOverlay(g: Ctx2D, W: number, H: number, o: Overlay, a: number, t: n
   g.globalAlpha = a * T.opacity;
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
-  if (o.kind === "image" && pic) g.drawImage(pic.image, -w / 2, -h / 2, w, h);
-  else if (o.sticker) drawSticker(g, o.sticker, w, o.color, families.sans);
+  if (o.kind !== "sticker" && pic) {
+    if (o.kind === "video") {
+      // a recording over the picture: a soft shadow under it, so it reads as a layer of its own
+      g.shadowColor = "rgba(0,0,0,0.45)";
+      g.shadowBlur = Math.min(W, H) * 0.02;
+      g.shadowOffsetY = Math.min(W, H) * 0.006;
+    }
+    g.drawImage(pic.image, -w / 2, -h / 2, w, h);
+  } else if (o.sticker) drawSticker(g, o.sticker, w, o.color, families.sans);
   g.restore();
   return box;
 }
@@ -868,6 +890,8 @@ export interface Scene {
   overlays: readonly Overlay[];
   /** Decoded pictures for the image overlays, by media key; one not decoded yet is left out. */
   pictures: ReadonlyMap<string, Picture>;
+  /** This moment's frame of each recording laid over the picture, by the overlay's id; one not read yet is left out. */
+  videos?: ReadonlyMap<number, Picture>;
   t: number;
   families: TitleFamilies;
 }
@@ -890,8 +914,8 @@ export function drawFrame(g: Ctx2D, W: number, H: number, s: Scene): Box[] {
   }
   // an item at its first frame is still faded out, but it is there: its box is kept so it can be grabbed
   const within = (x: { start: number; end: number }) => t >= x.start && t < x.end;
-  for (const o of s.overlays) if (within(o)) keep(drawOverlay(g, W, H, o, titleAlpha(o, t), t, s.pictures, s.families));
-  for (const title of s.titles) if (within(title) && title.text.trim()) keep(drawTitle(g, W, H, title, titleAlpha(title, t), t, s.families));
+  for (const o of s.overlays) if (within(o)) keep(drawOverlay(g, W, H, o, titleAlpha(o, t), t, s.pictures, s.videos, s.families));
+  for (const title of s.titles) if (within(title) && title.text.trim()) keep(drawTitle(g, W, H, title, titlePose(title, t), t, s.families));
   g.restore();
   return boxes;
 }

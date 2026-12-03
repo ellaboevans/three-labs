@@ -566,7 +566,7 @@ The owner reported that the view shook up and down while playing and at rest, th
 - **Used** (from `src/components/ui`, added with the shadcn CLI where missing): Button, Tooltip, Kbd, ToggleGroup (segmented choices), Tabs (the properties' tabs and the library's rail), Select, Slider (a new small size), Input, Card, Spinner, ScrollArea, Skeleton, Separator, Progress, Popover (export), DropdownMenu (the ⋯ menu), ContextMenu (the timeline), Dialog (shortcuts) and Sonner (toasts).
 - **Built in the editor, because shadcn/ui has none:** the timeline, the handles on the picture, the scrub-by-dragging number field (over Input), colour swatches, and the splitters (pixel sizes, read strictly from this device's storage; shadcn's Resizable sizes in percentages and keeps its own storage).
 - **Theme.** The editor's root carries the `dark` class and sets shadcn/ui's tokens inline, beside its own (`theme.ts`). Radix portals go to the container given by `components/ui/portal.tsx` (the editor's layer), else to the body as before.
-- **Changes to the generated files:** `cn` from `@/lib/utils`; icons through `ui/icons.ts` (RULES 16a); Sonner without `next-themes`, pinned at 2.0.8 (MIT, `ASSETS.md`).
+- **Changes to the generated files:** `cn` from `@/lib/utils`; icons through `ui/icons.ts` (RULES 16a); Sonner without `next-themes`, pinned at 2.0.8 (MIT, `ASSETS.md`). *(2026-12-03, later the same day: at the owner's request the toasts are Sileo, not Sonner, which is removed; ADR-017. Sonner is no longer in the lists above.)*
 - **A trap, tested:** a tooltip around a toggle overwrites the toggle's `data-state` (on/off) with its own (open/closed); the tooltip goes inside the toggle.
 - **Cost:** the editor's chunk is 131 KB gzipped (77 KB before), still loaded only on its page.
 
@@ -676,6 +676,82 @@ The owner asked for many more stickers, effects and transitions to choose from, 
 - Safari and Firefox.
 - The owner's own browser and hand.
 - 4K export time with the effects on a long edit (only a 3 s edit was exported).
+
+## Stage D: timeline tools, layers and sound, title animation, templates, output (2026-12-03)
+
+The owner listed what the editor still lacked: reverse, freeze frame, speed ramp, crop, markers and snapping to clip edges; a second video layer, a voice-over and more than one sound; animation presets for titles; stills, GIF and WebM; and templates. All of it is built here. Evidence: `perf/editor-2026-12-03-stage-d/`.
+
+Three of these were non-goals in PRD-008 (recording a voice, more than one music track, GIF export). The owner asked for them, so they are goals now (PRD-008).
+
+### The edit's document, version 5
+
+| Added to | What | In the document |
+| --- | --- | --- |
+| A clip | Reverse | `reverse` |
+| A clip | Freeze frame | `hold`: seconds; the clip is the one picture at `in` |
+| A clip | Speed ramp | `ramp`: none, speed up, slow down, hero, surge |
+| A clip | Crop | `cropL`, `cropT`, `cropR`, `cropB`: shares of the picture |
+| A title | How it comes in and goes out | `animIn`, `animOut`: ten kinds |
+| An overlay | A recording as a second video layer | `kind: "video"`, `in` |
+| The project | Sounds beside the music | `sounds` |
+| The project | Markers | `markers` |
+
+- Each has a reducer case, a limit and a check in `validateProject` (tested). Versions 1 to 4 are upgraded when read. A project saved from now on is not read by an older build.
+- **One function says what a clip shows when** (`clipSrc`), for the preview, the export, the timeline's pictures and the keyframes. Reverse, freeze and ramp are all in it.
+- **A ramp keeps the clip's length.** Its average speed stays the clip's speed, so nothing else on the timeline moves. A ramped clip cannot be split or frozen (each part would ramp on its own); the editor says so.
+- **A freeze frame** is made by one command: the clip is cut at the playhead and a still put in the cut. Its length is dragged like a trim.
+- **A template** is one command (`applyTemplate`) and one undo step. It sets every clip's filter, effects, movement and transition, and adds its titles only when the edit has none. A template with a shape of its own makes clips fill it. It never changes cuts, speed, crop, overlays or sound. The eight templates are recipes of the editor's own things (`templates.ts`); none is taken from another editor.
+
+### Playing and exporting
+
+- **Reverse.** A decoder only runs forwards.
+  - Preview: frames are read half a second at a time, the next half second while this one plays, and shown last first (`Frames.back`).
+  - Export: frames are read six at a time in one forward pass (`backAt`), not one seek per frame.
+- **A second video layer** is decoded like a clip, by its own stream. At most three in a project. Recordings have no sound, so it adds none.
+- **Sound.** The music and every other sound are one list (`soundParts`), which the preview plays and the export mixes: the same code decides when each starts, how loud and how it fades. Nothing sounds past the end of the picture. Up to eight sounds beside the music.
+- **A voice-over** is recorded by the browser from the microphone (`voice.ts`), up to two minutes. It is kept like a song the user brought and checked the same way before it is used. The edit plays silently while it is recorded, so the microphone does not hear it. Nothing is uploaded (tested: the file has no network call).
+- **Output:**
+  - MP4 as before.
+  - WebM: VP9 (or VP8) with Opus, through Mediabunny.
+  - GIF: written by this project's own code (`gif.ts`): a 256-colour table for each frame by median cut, a light ordered dither, LZW. No library. At most 30 seconds, 480p and 15 fps, and the editor says a GIF has no sound and is large.
+  - PNG: the frame at the playhead.
+
+### The timeline
+
+- **Snapping** (the magnet, on by default; N turns it off; Alt lets one drag go freely). The playhead, a title, an overlay, a sound and the end of a clip stop at clip edges, at the ends of other items, at markers and at the playhead. A line shows where.
+- **Markers:** M at the playhead puts one or takes it away; Shift with the arrow keys goes to the next or the last one; a double-click on a flag removes it.
+- **Found while checking, and fixed:**
+  - The "add a transition" button on each cut covered the middle of the trim handle beside it, so a press there did not trim. This was so for any clip with a neighbour, before this work. A selected clip's handles now sit above the buttons.
+  - A marker's flag sat under the playhead's head once it was clicked, so it could not be double-clicked. Flags are now at the top of the ruler.
+  - A change played once after a click went on playing when the playhead was moved or another change was made. Moving the playhead or making a change now puts it away.
+
+### Measured (Apple M3, Chrome on Metal)
+
+| | Result |
+| --- | --- |
+| A reversed clip in the viewer, six moments | The same pixels as the forward clip's mirrored frames (difference 0) |
+| A freeze frame, three moments | The same pixels as the frame at the playhead (difference 0) |
+| A ramped clip at 1.5 s | The same pixels as the forward frame the ramp says (difference 0) |
+| Reversed export against the forward export played backwards | PSNR 48.4 dB (19.1 dB against it unreversed) |
+| 4K 60 fps playing: forwards, reversed, ramped, across a freeze, with a video layer (two runs of each, twice) | p50 16.7 ms, p99 16.8 ms; at most one frame over 34 ms in 241 |
+| 4K export of 4 s: forwards, reversed | 4.8 s, 5.0 s |
+| A voice-over from a test microphone, placed at 1 s for 3.3 s, exported | Sound from 1.5 s to 4.2 s, silence before and after (the test microphone beeps from half a second in) |
+| WebM, 12 s at 1280 × 720 with sound | VP9 and Opus, 12.02 s, made in 9.1 s (MP4: 3.5 s) |
+| GIF, 13.2 s at 640 × 360, 12 fps | 158 frames, 17.5 MB, made in 4.9 s; reads back in ffmpeg at 12 fps |
+| A GIF frame against the same frame of the WebM | PSNR 35.9 dB |
+| Editor chunk, gzipped | 201.6 KB (178.1 KB before) |
+| Production build | Freeze, marker, template and the GIF, WebM and PNG exports through the real interface; no dev hook; no request left the site |
+
+The first 4K measuring run hung with no output and was stopped; two runs after it completed. The cause was not found.
+
+### Not built, or not checked
+
+- A still sequence (every frame as a PNG) is not built: one still at the playhead is.
+- A sound shows as a plain block on the timeline, without its waveform.
+- Crop is set by four fields, not by dragging on the picture.
+- A voice-over was recorded from Chrome's test microphone only, not a real one, and nobody listened to it.
+- Safari and Firefox; the owner's own browser and hand.
+- Reverse in the properties was checked in development, not in the production run (the script missed the button).
 
 ## Sources (read on 2026-12-02; licences read in the files themselves; weak sources marked)
 

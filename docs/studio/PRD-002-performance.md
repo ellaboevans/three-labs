@@ -515,6 +515,14 @@ The editor is an on-demand tool beside the live studio: it uses no WebGL and loa
   - typing a title decodes nothing (was 424 frames).
 - **Not measured:** other machines; more than four clips; long clips.
 
+### Editor stage D, and camera moves (2026-12-03; ADR-015 "Stage D", ADR-014 "Stages 2 and 3 as built")
+
+4K 60 fps clips in the viewer (846 × 476): forwards, reversed, ramped, across a freeze frame and with a video layer all play at p50 16.7 ms, p99 16.8 ms, at most one frame over 34 ms in 241 (two runs of each, twice). A 4 s 4K export takes 4.8 s forwards and 5.0 s reversed. A 13 s GIF at 640 × 360 and 12 fps is made in 4.9 s. The editor's chunk is 202 KB gzipped (178 KB before). In the studio, two camera-move recordings in a row at 1080 × 1350: GPU memory 179 MB before, 355 MB at the peak, 179 MB after each.
+
+### Editor toasts (2026-12-03; ADR-017)
+
+The editor's chunk is 178 KB gzipped (142 KB before): Sileo's springs are Motion (`motion` 12.43.0); Sonner is gone. The studio does not load it. 4K 60 fps clips playing, three runs each way, alternated: no toast, p50 16.7 ms, p99 16.8 ms, no frame over 34 ms; toasts arriving, opening and changing over the picture, p50 16.7 ms, p99 33.3 ms, 0 to 2 frames over 34 ms in about 238 (worst 50 ms). Measured in development, on an Apple M3, Chrome on Metal.
+
 ### Editor presets (2026-12-03; ADR-015 "More presets")
 
 4K 60 fps clips playing in the viewer (846 × 476) with every new effect on, and through the new transitions: p50 16.7 ms, no frame over 34 ms on the second run (first use of the blur dissolve: one frame of 117 ms). A 3 s edit with every effect exports at 3840 × 2160 in 4.0 s. Effects that draw aside use up to five scratch canvases the size of the frame (about 33 MB each at 4K), released after an export and when the editor closes. The editor's chunk is 142 KB gzipped (134 KB before).

@@ -16,7 +16,11 @@
  * Version 2 (2026-12-03, stage B) added speed, fit, looks, adjustments, effects, motion, fades and
  * transitions to clips, colour and a box to titles, and the frame's shape. Version 3 (2026-12-03,
  * stage C) added overlays (the user's own pictures, such as logos, and stickers drawn in code), and
- * a transform with keyframes on every clip, title and overlay. Older projects are read and upgraded.
+ * a transform with keyframes on every clip, title and overlay. Version 4 added seven effects.
+ * Version 5 (2026-12-03, stage D) added, to clips: reverse, a freeze frame (`hold`), a speed ramp and
+ * a crop; to titles: how they come in and go out; to overlays: a recording as a second video layer;
+ * and to the project: markers, and sounds beside the music (a voice-over, another song).
+ * Older projects are read and upgraded.
  */
 import { PICTURE_LIMITS } from "../products/picture/files";
 
@@ -49,6 +53,16 @@ export const EDIT_LIMITS = {
   overlays: 30,
   /** Keyframes on one clip, title or overlay. */
   keys: 40,
+  /** A freeze frame's longest hold, seconds. */
+  holdMax: 30,
+  /** The most that may be cropped off a picture along one axis (both sides together), as a share. */
+  cropMax: 0.9,
+  markers: 60,
+  /** Sounds beside the music (voice-overs, other songs), and recordings laid over the picture. */
+  sounds: 8,
+  videoOverlays: 3,
+  /** The longest voice-over recorded in one go, seconds. */
+  voiceSeconds: 120,
   /** A picture (a logo): the same limits as a picture made into a product (RULES 28). */
   imageBytes: PICTURE_LIMITS.maxBytes,
   imageSide: PICTURE_LIMITS.maxSide,
@@ -101,6 +115,61 @@ export interface Transition {
 }
 
 /**
+ * How a clip's speed changes over its length (stage D). Its average stays `speed`, so its length on
+ * the timeline does not change: "hero" is fast, slow in the middle, fast again; "surge" the opposite.
+ */
+export const RAMPS = ["none", "speedUp", "slowDown", "hero", "surge"] as const;
+export type Ramp = (typeof RAMPS)[number];
+const RAMP_BEND = 0.6, RAMP_WAVE = 0.7;
+const unit = (v: number) => Math.min(1, Math.max(0, v));
+/** How far through its recording a clip is (0 to 1) at `tau` of its time on the timeline (0 to 1). Always rising. */
+export function rampAt(ramp: Ramp, tau: number): number {
+  const x = unit(tau);
+  switch (ramp) {
+    case "speedUp":
+      return (1 - RAMP_BEND) * x + RAMP_BEND * x * x;
+    case "slowDown":
+      return (1 + RAMP_BEND) * x - RAMP_BEND * x * x;
+    case "hero":
+      return x + (RAMP_WAVE * Math.sin(2 * Math.PI * x)) / (2 * Math.PI);
+    case "surge":
+      return x - (RAMP_WAVE * Math.sin(2 * Math.PI * x)) / (2 * Math.PI);
+    default:
+      return x;
+  }
+}
+/** How fast the clip is going there, as a multiple of its `speed`. */
+export function rampSpeed(ramp: Ramp, tau: number): number {
+  const x = unit(tau);
+  switch (ramp) {
+    case "speedUp":
+      return 1 - RAMP_BEND + 2 * RAMP_BEND * x;
+    case "slowDown":
+      return 1 + RAMP_BEND - 2 * RAMP_BEND * x;
+    case "hero":
+      return 1 + RAMP_WAVE * Math.cos(2 * Math.PI * x);
+    case "surge":
+      return 1 - RAMP_WAVE * Math.cos(2 * Math.PI * x);
+    default:
+      return 1;
+  }
+}
+/** The fastest a ramp ever goes, as a multiple of the clip's `speed`. */
+export const RAMP_PEAK = 1 + Math.max(RAMP_BEND, RAMP_WAVE);
+/** The time (0 to 1) at which a ramp has got `u` of the way through its recording. */
+export function rampInverse(ramp: Ramp, u: number): number {
+  const want = unit(u);
+  if (ramp === "none") return want;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (rampAt(ramp, mid) < want) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
  * Where an item is and how it looks, on top of its place: its centre moved by `x` and `y` (shares of
  * the frame's width and height), its size times `scale`, turned `rotation` degrees clockwise, at
  * `opacity`. The identity changes nothing.
@@ -137,6 +206,11 @@ export const CLIP_AMOUNTS = ["vignette", "blur", "grain", "glow", "leak", "bars"
 export type ClipAmount = (typeof CLIP_AMOUNTS)[number];
 /** The amounts added in version 4, each off. */
 const AMOUNTS_V4 = { glow: 0, leak: 0, bars: 0, scan: 0, split: 0, dust: 0, focus: 0 };
+/** What version 5 added to a clip, each at "unchanged". */
+const CLIP_V5 = { reverse: false, hold: 0, ramp: "none" as Ramp, cropL: 0, cropT: 0, cropR: 0, cropB: 0 };
+export const CROPS = ["cropL", "cropT", "cropR", "cropB"] as const;
+export type CropSide = (typeof CROPS)[number];
+const CROP_ACROSS: Record<CropSide, CropSide> = { cropL: "cropR", cropR: "cropL", cropT: "cropB", cropB: "cropT" };
 
 export interface Clip {
   id: number;
@@ -165,6 +239,16 @@ export interface Clip {
   split: number;
   dust: number;
   focus: number;
+  /** Since version 5: played backwards. */
+  reverse: boolean;
+  /** A freeze frame: above 0, the clip is the one picture at `in`, held for this many seconds (`out` equals `in`). */
+  hold: number;
+  ramp: Ramp;
+  /** Cut off each side of the recording's picture, as shares of its width and height. */
+  cropL: number;
+  cropT: number;
+  cropR: number;
+  cropB: number;
   motion: Motion;
   /** From black at the clip's start, and to black at its end, seconds. */
   fadeIn: number;
@@ -177,7 +261,7 @@ export interface Clip {
 }
 
 /** What a "clip" command may change. */
-export type ClipPatch = Partial<Pick<Clip, "speed" | "fit" | "look" | "brightness" | "contrast" | "saturation" | ClipAmount | "motion" | "fadeIn" | "fadeOut">>;
+export type ClipPatch = Partial<Pick<Clip, "speed" | "fit" | "look" | "brightness" | "contrast" | "saturation" | ClipAmount | "motion" | "fadeIn" | "fadeOut" | "reverse" | "hold" | "ramp" | CropSide>>;
 
 export const TITLE_STYLES = ["sans", "serif"] as const;
 export type TitleStyle = (typeof TITLE_STYLES)[number];
@@ -187,6 +271,10 @@ export const TITLE_PLACES = ["top", "middle", "bottom"] as const;
 export type TitlePlace = (typeof TITLE_PLACES)[number];
 export const TITLE_COLORS = ["white", "black", "amber", "rose", "sky"] as const;
 export type TitleColor = (typeof TITLE_COLORS)[number];
+
+/** How a title comes in and goes out (stage D). "fade" is what every title did before. */
+export const TITLE_ANIMS = ["none", "fade", "slideUp", "slideDown", "slideLeft", "slideRight", "pop", "zoom", "blur", "type"] as const;
+export type TitleAnim = (typeof TITLE_ANIMS)[number];
 
 export interface Title {
   id: number;
@@ -199,6 +287,8 @@ export interface Title {
   color: TitleColor;
   /** A soft dark box behind the text, for busy pictures. */
   box: boolean;
+  animIn: TitleAnim;
+  animOut: TitleAnim;
   transform: Transform;
   keys: Keyframe[];
 }
@@ -216,11 +306,12 @@ export const STICKERS = [
 ] as const;
 export type StickerId = (typeof STICKERS)[number];
 
-/** Something laid over the picture for a while: a picture the user brought (a logo), or a sticker. */
+/** Something laid over the picture for a while: a picture the user brought (a logo), a sticker, or a recording (a second video layer). */
+export const OVERLAY_KINDS = ["image", "sticker", "video"] as const;
 export interface Overlay {
   id: number;
-  kind: "image" | "sticker";
-  /** The picture's key, for an image; null for a sticker. */
+  kind: (typeof OVERLAY_KINDS)[number];
+  /** The picture's or the recording's key; null for a sticker. */
   media: string | null;
   /** The sticker, for a sticker; null for an image. */
   sticker: StickerId | null;
@@ -228,9 +319,13 @@ export interface Overlay {
   color: TitleColor;
   start: number;
   end: number;
+  /** A recording: where in it the overlay begins, seconds (0 for a picture or a sticker). */
+  in: number;
   transform: Transform;
   keys: Keyframe[];
 }
+/** Where a recording laid over the picture goes: the bottom right corner. */
+export const PIP_PLACE: Transform = Object.freeze({ x: 0.27, y: 0.27, scale: 1, rotation: 0, opacity: 1 });
 /** Where a new logo goes: near the top right corner, whatever the frame's shape. */
 export const LOGO_PLACE: Transform = Object.freeze({ x: 0.34, y: -0.34, scale: 1, rotation: 0, opacity: 1 });
 
@@ -244,13 +339,30 @@ export interface Music {
   fadeOut: number;
 }
 
+/**
+ * A sound beside the music (stage D): a voice-over recorded here, or another song or sound the user
+ * brought. It plays from `start` to `end` on the timeline, beginning `offset` seconds into its file.
+ */
+export interface Sound {
+  id: number;
+  kind: "voice" | "sound";
+  media: string;
+  start: number;
+  end: number;
+  offset: number;
+  /** 0 to 1. */
+  volume: number;
+  fadeIn: number;
+  fadeOut: number;
+}
+
 /** The video's shape: the first clip's, or a fixed one for where it will be posted. */
 export const FRAMES = ["auto", "16:9", "9:16", "1:1", "4:5"] as const;
 export type FrameShape = (typeof FRAMES)[number];
 const FRAME_RATIO: Record<Exclude<FrameShape, "auto">, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1, "4:5": 4 / 5 };
 
 export interface EditProject {
-  v: 4;
+  v: 5;
   /** The next clip or title id: counted, never random, so the same steps give the same project. */
   nextId: number;
   frame: FrameShape;
@@ -260,13 +372,17 @@ export interface EditProject {
   /** Logos and stickers, drawn over the clips and under the titles, in this order. */
   overlays: Overlay[];
   music: Music | null;
+  /** Sounds beside the music, mixed with it. */
+  sounds: Sound[];
+  /** The user's marks on the timeline, in time order: places to snap to and jump between. */
+  markers: number[];
 }
 
-export const emptyProject = (): EditProject => ({ v: 4, nextId: 1, frame: "auto", media: {}, clips: [], titles: [], overlays: [], music: null });
+export const emptyProject = (): EditProject => ({ v: 5, nextId: 1, frame: "auto", media: {}, clips: [], titles: [], overlays: [], music: null, sounds: [], markers: [] });
 
 /** A clip as it is first put on the timeline. Fields in the order a project is written (and read back). */
 export const newClip = (id: number, media: string, inn: number, out: number): Clip => ({
-  id, media, in: inn, out, speed: 1, fit: "contain", look: "none", brightness: 0, contrast: 0, saturation: 0, vignette: 0, blur: 0, grain: 0, ...AMOUNTS_V4, motion: "none", fadeIn: 0, fadeOut: 0, transition: null, transform: tf(IDENTITY), keys: [],
+  id, media, in: inn, out, speed: 1, fit: "contain", look: "none", brightness: 0, contrast: 0, saturation: 0, vignette: 0, blur: 0, grain: 0, ...AMOUNTS_V4, ...CLIP_V5, motion: "none", fadeIn: 0, fadeOut: 0, transition: null, transform: tf(IDENTITY), keys: [],
 });
 
 /** Whether a clip has any effect on (for its mark on the timeline). */
@@ -274,8 +390,33 @@ export const hasEffects = (c: Clip) => CLIP_AMOUNTS.some((k) => c[k] > 0) || c.m
 
 /* ---------- the timeline ---------- */
 
-/** How long a clip lasts on the timeline. */
-export const clipDuration = (c: Pick<Clip, "in" | "out" | "speed">) => (c.out - c.in) / c.speed;
+/** How long a clip lasts on the timeline: a freeze frame, its hold; otherwise its slice of the recording at its speed. */
+export const clipDuration = (c: Pick<Clip, "in" | "out" | "speed" | "hold">) => (c.hold > 0 ? c.hold : (c.out - c.in) / c.speed);
+
+/** What a clip's time is worked out from. */
+export type ClipTiming = Pick<Clip, "in" | "out" | "speed" | "hold" | "reverse" | "ramp">;
+/**
+ * A reversed clip shows the frame that ends where the forward one would begin: a hair before the
+ * boundary, so the same frames play, in the opposite order.
+ */
+const BACK = 1e-4;
+/** The time in its recording a clip shows, `local` seconds into it on the timeline. */
+export function clipSrc(c: ClipTiming, local: number): number {
+  if (c.hold > 0) return c.in;
+  const d = clipDuration(c);
+  const span = c.out - c.in;
+  const u = d > 0 ? rampAt(c.ramp, local / d) : 0;
+  return c.reverse ? Math.max(c.in, c.out - u * span - BACK) : Math.min(c.out, c.in + u * span);
+}
+/** How many seconds into a clip the recording's time `src` shows, or null when it never does. */
+export function clipLocal(c: ClipTiming, src: number): number | null {
+  if (c.hold > 0) return Math.abs(src - c.in) < 1e-6 ? 0 : null;
+  const span = c.out - c.in;
+  if (!(span > 0)) return null;
+  const u = c.reverse ? (c.out - src) / span : (src - c.in) / span;
+  if (u < -1e-9 || u > 1 + 1e-9) return null;
+  return rampInverse(c.ramp, u) * clipDuration(c);
+}
 
 /** How long the transition into clip `i` really is: never more than half of either clip beside it. */
 export function transitionInto(p: Pick<EditProject, "clips">, i: number): number {
@@ -339,7 +480,7 @@ export function layersAt(p: Pick<EditProject, "clips">, t: number): { layers: La
     const d = clipDuration(c);
     if (t >= starts[i] - 1e-9 && t < starts[i] + d - 1e-9) {
       const local = Math.max(0, t - starts[i]);
-      layers.push({ index: i, clip: c, src: Math.min(c.out, c.in + local * c.speed), local, duration: d, start: starts[i] });
+      layers.push({ index: i, clip: c, src: clipSrc(c, local), local, duration: d, start: starts[i] });
     }
   }
   if (layers.length < 2) return { layers, mix: null };
@@ -425,6 +566,99 @@ export function titleAlpha(title: Pick<Title, "start" | "end">, t: number): numb
   return Math.min(1, (t - title.start) / f, (title.end - t) / f);
 }
 
+/** How a title is drawn at one moment, on top of its place: fainter, moved, sized, blurred, or part typed. */
+export interface TitlePose {
+  alpha: number;
+  /** Shares of the frame's width and height. */
+  dx: number;
+  dy: number;
+  scale: number;
+  /** A share of the frame's height. */
+  blur: number;
+  /** How much of the text is there yet, 0 to 1 (the typewriter). */
+  chars: number;
+}
+/** How long a title takes to come in or go out (a fade is quicker: `TITLE_FADE`). */
+export const TITLE_ANIM_SECONDS = 0.5;
+const easeOut = (u: number) => 1 - (1 - u) ** 3;
+const backOut = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
+/** One side of a title's animation at `u` (0 not there, 1 fully in); `out` mirrors the direction for leaving. */
+function animPose(kind: TitleAnim, u: number, out: boolean): TitlePose {
+  const e = easeOut(u), away = 1 - e, dir = out ? -1 : 1;
+  const pose: TitlePose = { alpha: 1, dx: 0, dy: 0, scale: 1, blur: 0, chars: 1 };
+  switch (kind) {
+    case "fade":
+      pose.alpha = u;
+      break;
+    case "slideUp":
+      pose.dy = dir * away * 0.08;
+      pose.alpha = Math.min(1, u * 2);
+      break;
+    case "slideDown":
+      pose.dy = -dir * away * 0.08;
+      pose.alpha = Math.min(1, u * 2);
+      break;
+    case "slideLeft":
+      pose.dx = dir * away * 0.1;
+      pose.alpha = Math.min(1, u * 2);
+      break;
+    case "slideRight":
+      pose.dx = -dir * away * 0.1;
+      pose.alpha = Math.min(1, u * 2);
+      break;
+    case "pop":
+      pose.scale = out ? 0.6 + 0.4 * e : 0.6 + 0.4 * backOut(u);
+      pose.alpha = Math.min(1, u * 3);
+      break;
+    case "zoom":
+      pose.scale = 1 + away * 0.6;
+      pose.alpha = u;
+      break;
+    case "blur":
+      pose.blur = away * 0.02;
+      pose.alpha = u;
+      break;
+    case "type":
+      pose.chars = u;
+      break;
+  }
+  return pose;
+}
+/** How a title is drawn at `t`: its way in over its first moments, its way out over its last. */
+export function titlePose(title: Pick<Title, "start" | "end" | "animIn" | "animOut">, t: number): TitlePose {
+  if (t < title.start || t >= title.end) return { alpha: 0, dx: 0, dy: 0, scale: 1, blur: 0, chars: 0 };
+  const len = title.end - title.start;
+  const side = (kind: TitleAnim, since: number, out: boolean) => {
+    const d = Math.min(kind === "none" ? 0 : kind === "fade" ? TITLE_FADE : kind === "type" ? Math.min(1.2, len * 0.4) : TITLE_ANIM_SECONDS, len / 2);
+    return animPose(kind, d > 0 ? unit(since / d) : 1, out);
+  };
+  const a = side(title.animIn, t - title.start, false), b = side(title.animOut, title.end - t, true);
+  return { alpha: Math.min(a.alpha, b.alpha), dx: a.dx + b.dx, dy: a.dy + b.dy, scale: a.scale * b.scale, blur: a.blur + b.blur, chars: Math.min(a.chars, b.chars) };
+}
+
+/**
+ * Every sound in the edit, as the preview and the export both mix it: which file, when it starts
+ * on the timeline, where in the file, for how long, and its volume over that time (from its start).
+ * Nothing sounds past the end of the picture.
+ */
+export interface SoundPart {
+  media: string;
+  at: number;
+  offset: number;
+  length: number;
+  curve: { t: number; v: number }[];
+}
+export function soundParts(p: Pick<EditProject, "music" | "sounds">, total: number): SoundPart[] {
+  const out: SoundPart[] = [];
+  if (!(total > 0)) return out;
+  if (p.music) out.push({ media: p.music.media, at: 0, offset: p.music.offset, length: total, curve: musicGain(p.music, total) });
+  for (const s of p.sounds) {
+    const length = Math.min(s.end, total) - s.start;
+    if (length > 0) out.push({ media: s.media, at: s.start, offset: s.offset, length, curve: musicGain(s, length) });
+  }
+  return out;
+}
+
 /** How much of a clip's picture shows through its own fades, at `local` seconds into it: 0 black, 1 full. */
 export function clipFade(c: Pick<Clip, "fadeIn" | "fadeOut">, local: number, duration: number): number {
   let k = 1;
@@ -496,15 +730,15 @@ export function keyTimeAt(p: Pick<EditProject, "clips" | "titles" | "overlays">,
   const local = clamp(t - span.start, 0, span.duration);
   if (ref.kind !== "clip") return local;
   const c = itemOf(p, ref) as Clip;
-  return clamp(c.in + local * c.speed, c.in, c.out);
+  return clamp(clipSrc(c, local), c.in, c.out);
 }
 
 /** Where a key time falls on the timeline (null when it is outside the item). */
 export function keyOnTimeline(p: Pick<EditProject, "clips" | "titles" | "overlays">, ref: ItemRef, kt: number): number | null {
   const span = spanOf(p, ref);
   if (!span) return null;
-  const local = ref.kind === "clip" ? (kt - (itemOf(p, ref) as Clip).in) / (itemOf(p, ref) as Clip).speed : kt;
-  return local < -1e-9 || local > span.duration + 1e-9 ? null : span.start + local;
+  const local = ref.kind === "clip" ? clipLocal(itemOf(p, ref) as Clip, kt) : kt;
+  return local === null || local < -1e-9 || local > span.duration + 1e-9 ? null : span.start + local;
 }
 
 /** The item's transform at timeline time `t`. */
@@ -517,7 +751,10 @@ export function transformOf(p: Pick<EditProject, "clips" | "titles" | "overlays"
 /** How near a keyframe must be to count as "at the playhead": half a frame, in the item's key time. */
 export function keyTolerance(p: Pick<EditProject, "clips" | "titles" | "overlays" | "media" | "frame">, ref: ItemRef): number {
   const half = 0.5 / timelineFps(p);
-  return ref.kind === "clip" ? half * ((itemOf(p, ref) as Clip | undefined)?.speed ?? 1) : half;
+  if (ref.kind !== "clip") return half;
+  const c = itemOf(p, ref) as Clip | undefined;
+  // a ramped clip covers more of its recording in a frame where it is fastest
+  return half * (c?.speed ?? 1) * (c && c.ramp !== "none" ? RAMP_PEAK : 1);
 }
 
 /** The index of the item's keyframe at timeline time `t`, or -1. */
@@ -563,13 +800,58 @@ export interface TitlePreset {
   size: TitleSize;
   place: TitlePlace;
   box: boolean;
+  color?: TitleColor;
+  animIn?: TitleAnim;
+  animOut?: TitleAnim;
+}
+
+/** A title a template brings: at the start or the end of the edit, for so many seconds. */
+export interface TemplateTitle extends Required<TitlePreset> {
+  at: "start" | "end";
+  seconds: number;
+}
+/**
+ * A template (stage D): a whole look for an edit, applied to the clips that are there. It sets every
+ * clip's filter, adjustments, effects and movement, the transition at every cut, the first clip's
+ * fade in and the last one's fade out, and (if it says) the frame's shape and a speed ramp; it adds
+ * its titles when the edit has none. A template with a shape of its own makes every clip fill it
+ * (a recording of another shape would otherwise sit small between black bars). It never touches
+ * what was cut, the speed, the crop, the overlays, the music or the sounds.
+ */
+export interface Template {
+  /** null keeps the edit's shape. */
+  frame: FrameShape | null;
+  look: Look;
+  adjust: { brightness: number; contrast: number; saturation: number };
+  amounts: Partial<Record<ClipAmount, number>>;
+  /** Clip after clip, round and round. */
+  motions: readonly Motion[];
+  /** Cut after cut, round and round; null is a plain cut. */
+  cuts: readonly (TransitionKind | null)[];
+  cutSeconds: number;
+  /** null keeps each clip's own. */
+  ramp: Ramp | null;
+  fadeIn: number;
+  fadeOut: number;
+  titles: readonly TemplateTitle[];
 }
 
 export type EditCommand =
   | { type: "addClip"; media: string; info: VideoMedia }
   /** A logo (a picture the user brought) or a sticker, at the playhead. */
-  | { type: "addOverlay"; at: number; overlay: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId } }
-  | { type: "overlay"; id: number; patch: Partial<Pick<Overlay, "start" | "end" | "color">> }
+  | { type: "addOverlay"; at: number; overlay: { kind: "image"; media: string; info: ImageMedia } | { kind: "sticker"; sticker: StickerId } | { kind: "video"; media: string; info: VideoMedia } }
+  | { type: "overlay"; id: number; patch: Partial<Pick<Overlay, "start" | "end" | "color" | "in">> }
+  /** Hold the picture at the playhead for a while: the clip is cut there and a still put in the cut. */
+  | { type: "freeze"; at: number; seconds?: number }
+  /** A mark on the timeline at the playhead: put one there, take it away, or whichever it is not. */
+  | { type: "marker"; at: number; op: "add" | "remove" | "toggle" }
+  | { type: "clearMarkers" }
+  /** A sound beside the music, from the playhead on: a voice-over recorded here, or a song or sound brought. */
+  | { type: "addSound"; at: number; kind: Sound["kind"]; media: string; info: AudioMedia }
+  | { type: "sound"; id: number; patch: Partial<Pick<Sound, "start" | "end" | "offset" | "volume" | "fadeIn" | "fadeOut">> }
+  | { type: "removeSound"; id: number }
+  /** Give the whole edit a template's look (one undo step). */
+  | { type: "applyTemplate"; template: Template }
   | { type: "removeOverlay"; id: number }
   /** Move, size, turn or fade an item. Without keyframes, its one transform; with them, the keyframe at the playhead (made there if there is none). */
   | { type: "transform"; target: ItemRef; at: number; patch: Partial<Transform> }
@@ -579,7 +861,7 @@ export type EditCommand =
   /** Remove every keyframe, keeping the item as it is at the playhead. */
   | { type: "clearKeys"; target: ItemRef; at: number }
   /** Delete several items at once (one undo step), and the music if asked. */
-  | { type: "removeMany"; refs: ItemRef[]; music?: boolean }
+  | { type: "removeMany"; refs: ItemRef[]; music?: boolean; sounds?: number[] }
   /** Paste what was copied: clips after the clip at the playhead, titles and overlays from the playhead on. */
   | { type: "paste"; at: number; items: Clipboard }
   | { type: "trim"; id: number; in: number; out: number }
@@ -610,6 +892,7 @@ const tooLong = (p: Pick<EditProject, "clips">) => totalLength(p) > EDIT_LIMITS.
 function pruneMedia(p: EditProject): EditProject {
   const used = new Set<string>(p.clips.map((c) => c.media));
   if (p.music) used.add(p.music.media);
+  for (const s of p.sounds) used.add(s.media);
   for (const o of p.overlays) if (o.media) used.add(o.media);
   const keys = Object.keys(p.media);
   if (keys.every((k) => used.has(k))) return p;
@@ -653,6 +936,20 @@ function spanFrom(p: EditProject, at: number, whole: boolean): { start: number; 
   return { start, end: Math.max(end, start + EDIT_LIMITS.minClip) };
 }
 
+/** A clip cut in two at `cut` in its recording: a plain cut, so the first part keeps how the clip came in, the second how it goes out. */
+function halves(clip: Clip, cut: number, id: number): [Clip, Clip] {
+  // a reversed clip plays from its out point down: its first part on the timeline is the later part of the recording
+  const first = clip.reverse ? { in: cut, out: clip.out } : { in: clip.in, out: cut };
+  const second = clip.reverse ? { in: clip.in, out: cut } : { in: cut, out: clip.out };
+  return [{ ...clip, ...first, fadeOut: 0 }, { ...clip, ...second, id, fadeIn: 0, transition: null }];
+}
+
+/** A span no longer than `max`: the edge that was not moved stays where it is. */
+function fitSpan<T extends { start: number; end: number }>(x: T, max: number, movedStart: boolean): T {
+  if (x.end - x.start <= max + 1e-9) return x;
+  return movedStart ? { ...x, start: x.end - max } : { ...x, end: x.start + max };
+}
+
 /** The first clip has nothing before it to turn from. */
 function settle(clips: Clip[]): Clip[] {
   if (clips[0]?.transition) clips[0] = { ...clips[0], transition: null };
@@ -680,6 +977,8 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       const i = p.clips.findIndex((c) => c.id === cmd.id);
       if (i < 0 || !finite(cmd.in) || !finite(cmd.out)) return p;
       const c = p.clips[i];
+      // a freeze frame has no slice to trim: its length is its hold (the "clip" command)
+      if (c.hold > 0) return p;
       const info = p.media[c.media];
       const mfps = info?.kind === "video" ? info.fps : fps;
       const dur = info?.kind === "video" ? info.duration : c.out;
@@ -702,15 +1001,49 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       const hit = locate(p, snap(cmd.at, fps));
       if (!hit) return p;
       const { clip, index } = hit;
+      const clips = p.clips.slice();
+      if (clip.hold > 0) {
+        // a freeze frame: two shorter ones
+        const a = snap(hit.local, fps);
+        if (a < EDIT_LIMITS.minClip - 1e-9 || clip.hold - a < EDIT_LIMITS.minClip - 1e-9) return p;
+        clips.splice(index, 1, { ...clip, hold: a, fadeOut: 0 }, { ...clip, id: p.nextId, hold: clip.hold - a, fadeIn: 0, transition: null });
+        return { ...p, nextId: p.nextId + 1, clips };
+      }
+      // a speed ramp runs over the whole clip: cut in two, each part would ramp on its own
+      if (clip.ramp !== "none") return p;
       const info = p.media[clip.media];
       const mfps = info?.kind === "video" ? info.fps : fps;
       const cut = snap(hit.src, mfps);
       const min = EDIT_LIMITS.minClip * clip.speed;
       if (cut - clip.in < min || clip.out - cut < min) return p;
-      const clips = p.clips.slice();
-      // the cut is a plain cut: the first part keeps how the clip came in, the second how it goes out
-      clips.splice(index, 1, { ...clip, out: cut, fadeOut: 0 }, { ...clip, id: p.nextId, in: cut, fadeIn: 0, transition: null });
+      clips.splice(index, 1, ...halves(clip, cut, p.nextId));
       return { ...p, nextId: p.nextId + 1, clips };
+    }
+    case "freeze": {
+      if (!finite(cmd.at)) return p;
+      const hit = locate(p, snap(cmd.at, fps));
+      // not a freeze of a freeze; and a ramped clip cannot be cut in two (see "split")
+      if (!hit || hit.clip.hold > 0 || hit.clip.ramp !== "none") return p;
+      const { clip, index } = hit;
+      const info = p.media[clip.media];
+      const mfps = info?.kind === "video" ? info.fps : fps;
+      const at = clamp(snap(hit.src, mfps), clip.in, clip.out);
+      const hold = clamp(snap(finite(cmd.seconds) ? cmd.seconds : 2, fps), EDIT_LIMITS.minClip, EDIT_LIMITS.holdMax);
+      // the still looks as the clip does at that moment (its filter, effects, crop and where it sits), and does not move
+      const still: Clip = { ...clip, id: p.nextId, in: at, out: at, speed: 1, reverse: false, hold, ramp: "none", motion: "none", fadeIn: 0, fadeOut: 0, transition: null, transform: tf(transformAt(clip.transform, clip.keys, at)), keys: [] };
+      const min = EDIT_LIMITS.minClip * clip.speed;
+      const clips = p.clips.slice();
+      let nextId = p.nextId + 1;
+      if (at - clip.in >= min && clip.out - at >= min) {
+        const [a, b] = halves(clip, at, nextId++);
+        clips.splice(index, 1, a, still, b);
+      } else if (hit.local < hit.duration / 2) {
+        // too near its start to cut: the still goes before it, and takes the way in
+        clips.splice(index, 1, { ...still, transition: clip.transition }, { ...clip, transition: null });
+      } else clips.splice(index + 1, 0, still);
+      if (clips.length > EDIT_LIMITS.clips) return p;
+      const next = { ...p, nextId, clips };
+      return tooLong(next) ? p : next;
     }
     case "removeClip": {
       if (!p.clips.some((c) => c.id === cmd.id)) return p;
@@ -740,7 +1073,16 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       const c = p.clips[i];
       const q = cmd.patch;
       const n: Clip = { ...c };
-      if (finite(q.speed)) n.speed = clamp(Math.round(q.speed * 100) / 100, EDIT_LIMITS.speedMin, Math.min(EDIT_LIMITS.speedMax, (c.out - c.in) / EDIT_LIMITS.minClip));
+      if (c.hold > 0) {
+        // a freeze frame: only how long it holds (it has no speed, direction or ramp)
+        if (finite(q.hold)) n.hold = clamp(snap(q.hold, fps), EDIT_LIMITS.minClip, EDIT_LIMITS.holdMax);
+      } else {
+        if (finite(q.speed)) n.speed = clamp(Math.round(q.speed * 100) / 100, EDIT_LIMITS.speedMin, Math.min(EDIT_LIMITS.speedMax, (c.out - c.in) / EDIT_LIMITS.minClip));
+        if (typeof q.reverse === "boolean") n.reverse = q.reverse;
+        if (has(RAMPS, q.ramp)) n.ramp = q.ramp;
+      }
+      // a crop leaves at least a tenth of the picture along each axis
+      for (const k of CROPS) if (finite(q[k])) n[k] = clamp(Math.round(q[k] * 1000) / 1000, 0, Math.max(0, EDIT_LIMITS.cropMax - n[CROP_ACROSS[k]]));
       if (has(FITS, q.fit)) n.fit = q.fit;
       if (has(LOOKS, q.look)) n.look = q.look;
       if (has(MOTIONS, q.motion)) n.motion = q.motion;
@@ -814,8 +1156,10 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
         style: has(TITLE_STYLES, q.style) ? q.style : "serif",
         size: has(TITLE_SIZES, q.size) ? q.size : "m",
         place: has(TITLE_PLACES, q.place) ? q.place : "bottom",
-        color: "white",
+        color: has(TITLE_COLORS, q.color) ? q.color : "white",
         box: q.box === true,
+        animIn: has(TITLE_ANIMS, q.animIn) ? q.animIn : "fade",
+        animOut: has(TITLE_ANIMS, q.animOut) ? q.animOut : "fade",
         transform: tf(IDENTITY),
         keys: [],
       };
@@ -833,6 +1177,8 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       if (has(TITLE_PLACES, q.place)) next.place = q.place;
       if (has(TITLE_COLORS, q.color)) next.color = q.color;
       if (typeof q.box === "boolean") next.box = q.box;
+      if (has(TITLE_ANIMS, q.animIn)) next.animIn = q.animIn;
+      if (has(TITLE_ANIMS, q.animOut)) next.animOut = q.animOut;
       if (finite(q.start)) next.start = clamp(snap(q.start, fps), 0, EDIT_LIMITS.totalSeconds - EDIT_LIMITS.minClip);
       if (finite(q.end)) next.end = clamp(snap(q.end, fps), EDIT_LIMITS.minClip, EDIT_LIMITS.totalSeconds);
       if (next.end - next.start < EDIT_LIMITS.minClip) {
@@ -857,17 +1203,30 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
           if (Object.keys(p.media).length >= EDIT_LIMITS.media) return p;
           media = { ...p.media, [q.media]: q.info };
         }
+      } else if (q.kind === "video") {
+        // a recording over the picture: a second video layer
+        const known = p.media[q.media];
+        if ((known && known.kind !== "video") || q.info?.kind !== "video") return p;
+        if (p.overlays.filter((o) => o.kind === "video").length >= EDIT_LIMITS.videoOverlays) return p;
+        if (!known) {
+          if (Object.keys(p.media).length >= EDIT_LIMITS.media) return p;
+          media = { ...p.media, [q.media]: q.info };
+        }
       } else if (!has(STICKERS, q.sticker)) return p;
-      const { start, end } = spanFrom(p, cmd.at, q.kind === "image");
+      let { start, end } = spanFrom(p, cmd.at, q.kind === "image");
+      // a recording lasts as long as it is (or to the longest an edit may be)
+      if (q.kind === "video") end = Math.min(EDIT_LIMITS.totalSeconds, start + Math.floor(q.info.duration * fps) / fps);
+      if (end - start < EDIT_LIMITS.minClip) start = Math.max(0, end - EDIT_LIMITS.minClip);
       const o: Overlay = {
         id: p.nextId,
         kind: q.kind,
-        media: q.kind === "image" ? q.media : null,
+        media: q.kind === "sticker" ? null : q.media,
         sticker: q.kind === "sticker" ? q.sticker : null,
         color: q.kind === "sticker" ? "amber" : "white",
         start,
         end,
-        transform: tf(q.kind === "image" ? LOGO_PLACE : IDENTITY),
+        in: 0,
+        transform: tf(q.kind === "image" ? LOGO_PLACE : q.kind === "video" ? PIP_PLACE : IDENTITY),
         keys: [],
       };
       return { ...p, media, nextId: p.nextId + 1, overlays: [...p.overlays, o] };
@@ -877,7 +1236,10 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       if (i < 0) return p;
       const o = p.overlays[i];
       const q = cmd.patch;
-      const next: Overlay = { ...o };
+      let next: Overlay = { ...o };
+      const rec = o.kind === "video" && o.media ? p.media[o.media] : null;
+      const recLength = rec?.kind === "video" ? rec.duration : 0;
+      if (rec?.kind === "video" && finite(q.in)) next.in = clamp(snap(q.in, rec.fps), 0, Math.max(0, recLength - EDIT_LIMITS.minClip));
       if (o.kind === "sticker" && has(TITLE_COLORS, q.color)) next.color = q.color;
       if (finite(q.start)) next.start = clamp(snap(q.start, fps), 0, EDIT_LIMITS.totalSeconds - EDIT_LIMITS.minClip);
       if (finite(q.end)) next.end = clamp(snap(q.end, fps), EDIT_LIMITS.minClip, EDIT_LIMITS.totalSeconds);
@@ -885,7 +1247,9 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
         if (finite(q.start) && !finite(q.end)) next.end = next.start + EDIT_LIMITS.minClip;
         else next.start = Math.max(0, next.end - EDIT_LIMITS.minClip);
       }
-      if (next.color === o.color && next.start === o.start && next.end === o.end) return p;
+      // a recording cannot show more than is left of it
+      if (rec?.kind === "video") next = fitSpan(next, Math.max(EDIT_LIMITS.minClip, recLength - next.in), finite(q.start) && !finite(q.end));
+      if (next.color === o.color && next.start === o.start && next.end === o.end && next.in === o.in) return p;
       const overlays = p.overlays.slice();
       overlays[i] = next;
       return { ...p, overlays };
@@ -954,8 +1318,10 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       const titles = p.titles.filter((x) => !t.has(x.id));
       const overlays = p.overlays.filter((x) => !o.has(x.id));
       const music = cmd.music ? null : p.music;
-      if (clips.length === p.clips.length && titles.length === p.titles.length && overlays.length === p.overlays.length && music === p.music) return p;
-      return pruneMedia({ ...p, clips: settle(clips), titles, overlays, music });
+      const quiet = new Set(cmd.sounds ?? []);
+      const sounds = quiet.size ? p.sounds.filter((x) => !quiet.has(x.id)) : p.sounds;
+      if (clips.length === p.clips.length && titles.length === p.titles.length && overlays.length === p.overlays.length && music === p.music && sounds.length === p.sounds.length) return p;
+      return pruneMedia({ ...p, clips: settle(clips), titles, overlays, music, sounds });
     }
     case "paste": {
       const cb = cmd.items;
@@ -971,7 +1337,8 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
         media[k] = info;
         return true;
       };
-      if (!cb.clips.every((c) => need(c.media, "video")) || !cb.overlays.every((o) => o.kind === "sticker" || need(o.media, "image"))) return p;
+      if (!cb.clips.every((c) => need(c.media, "video")) || !cb.overlays.every((o) => o.kind === "sticker" || need(o.media, o.kind === "video" ? "video" : "image"))) return p;
+      if (p.overlays.filter((o) => o.kind === "video").length + cb.overlays.filter((o) => o.kind === "video").length > EDIT_LIMITS.videoOverlays) return p;
       if (Object.keys(media).length > EDIT_LIMITS.media) return p;
       let id = p.nextId;
       const total = totalLength(p);
@@ -992,6 +1359,99 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       }
       const next = { ...p, nextId: id, media, clips, titles, overlays };
       return tooLong(next) ? p : next;
+    }
+    case "marker": {
+      if (!finite(cmd.at)) return p;
+      const at = clamp(snap(cmd.at, fps), 0, EDIT_LIMITS.totalSeconds);
+      const i = p.markers.findIndex((m) => Math.abs(m - at) < 0.5 / fps);
+      if (cmd.op === "remove" || (cmd.op === "toggle" && i >= 0)) return i < 0 ? p : { ...p, markers: p.markers.filter((_, j) => j !== i) };
+      if (i >= 0 || p.markers.length >= EDIT_LIMITS.markers) return p;
+      return { ...p, markers: [...p.markers, at].sort((a, b) => a - b) };
+    }
+    case "clearMarkers":
+      return p.markers.length ? { ...p, markers: [] } : p;
+    case "addSound": {
+      if (p.sounds.length >= EDIT_LIMITS.sounds || !finite(cmd.at) || cmd.info?.kind !== "audio") return p;
+      const known = p.media[cmd.media];
+      if (known && known.kind !== "audio") return p;
+      if (!known && Object.keys(p.media).length >= EDIT_LIMITS.media) return p;
+      const start = clamp(snap(cmd.at, fps), 0, EDIT_LIMITS.totalSeconds - EDIT_LIMITS.minClip);
+      const end = Math.min(EDIT_LIMITS.totalSeconds, start + cmd.info.duration);
+      if (end - start < EDIT_LIMITS.minClip) return p;
+      const voice = cmd.kind === "voice";
+      // fields in the order validateProject reads them
+      const sound: Sound = { id: p.nextId, kind: voice ? "voice" : "sound", media: cmd.media, start, end, offset: 0, volume: voice ? 1 : 0.8, fadeIn: 0, fadeOut: voice ? 0 : 1 };
+      return { ...p, media: known ? p.media : { ...p.media, [cmd.media]: cmd.info }, nextId: p.nextId + 1, sounds: [...p.sounds, sound] };
+    }
+    case "sound": {
+      const i = p.sounds.findIndex((x) => x.id === cmd.id);
+      if (i < 0) return p;
+      const was = p.sounds[i];
+      const info = p.media[was.media];
+      const length = info?.kind === "audio" ? info.duration : 0;
+      const q = cmd.patch;
+      let next: Sound = { ...was };
+      if (finite(q.offset)) next.offset = clamp(q.offset, 0, Math.max(0, length - EDIT_LIMITS.minClip));
+      if (finite(q.volume)) next.volume = clamp(q.volume, 0, 1);
+      if (finite(q.fadeIn)) next.fadeIn = clamp(q.fadeIn, 0, EDIT_LIMITS.fadeMax);
+      if (finite(q.fadeOut)) next.fadeOut = clamp(q.fadeOut, 0, EDIT_LIMITS.fadeMax);
+      if (finite(q.start)) next.start = clamp(snap(q.start, fps), 0, EDIT_LIMITS.totalSeconds - EDIT_LIMITS.minClip);
+      if (finite(q.end)) next.end = clamp(q.end, EDIT_LIMITS.minClip, EDIT_LIMITS.totalSeconds);
+      if (next.end - next.start < EDIT_LIMITS.minClip) {
+        if (finite(q.start) && !finite(q.end)) next.end = next.start + EDIT_LIMITS.minClip;
+        else next.start = Math.max(0, next.end - EDIT_LIMITS.minClip);
+      }
+      // it cannot sound for longer than is left of its file
+      next = fitSpan(next, Math.max(EDIT_LIMITS.minClip, length - next.offset), finite(q.start) && !finite(q.end));
+      if ((Object.keys(next) as (keyof Sound)[]).every((k) => next[k] === was[k])) return p;
+      const sounds = p.sounds.slice();
+      sounds[i] = next;
+      return { ...p, sounds };
+    }
+    case "removeSound":
+      return p.sounds.some((x) => x.id === cmd.id) ? pruneMedia({ ...p, sounds: p.sounds.filter((x) => x.id !== cmd.id) }) : p;
+    case "applyTemplate": {
+      const t = cmd.template;
+      if (!t || !p.clips.length || !has(LOOKS, t.look) || !Array.isArray(t.motions) || !Array.isArray(t.cuts) || !Array.isArray(t.titles)) return p;
+      if (!t.motions.length || !t.motions.every((m) => has(MOTIONS, m)) || !t.cuts.length || !t.cuts.every((k) => k === null || has(TRANSITIONS, k))) return p;
+      if ((t.frame !== null && !has(FRAMES, t.frame)) || (t.ramp !== null && !has(RAMPS, t.ramp))) return p;
+      const amount = (k: ClipAmount) => (finite(t.amounts?.[k]) ? clamp(t.amounts[k] as number, 0, 1) : 0);
+      const tone = (v: unknown) => (finite(v) ? clamp(v, -1, 1) : 0);
+      const fade = (v: unknown) => (finite(v) ? clamp(v, 0, EDIT_LIMITS.clipFadeMax) : 0);
+      const last = p.clips.length - 1;
+      const clips = p.clips.map((c, i): Clip => {
+        const kind = i > 0 ? t.cuts[(i - 1) % t.cuts.length] : null;
+        const n: Clip = {
+          ...c,
+          fit: t.frame !== null ? "cover" : c.fit,
+          look: t.look,
+          brightness: tone(t.adjust?.brightness),
+          contrast: tone(t.adjust?.contrast),
+          saturation: tone(t.adjust?.saturation),
+          // a freeze frame stays still
+          motion: c.hold > 0 ? "none" : t.motions[i % t.motions.length],
+          ramp: c.hold > 0 || t.ramp === null ? c.ramp : t.ramp,
+          fadeIn: i === 0 ? fade(t.fadeIn) : 0,
+          fadeOut: i === last ? fade(t.fadeOut) : 0,
+          transition: i > 0 ? transitionOf(kind, t.cutSeconds, null) : null,
+        };
+        for (const k of CLIP_AMOUNTS) n[k] = amount(k);
+        return n;
+      });
+      let next: EditProject = { ...p, frame: t.frame ?? p.frame, clips };
+      // its titles, when the edit has none of its own (so applying another template does not pile them up)
+      if (!p.titles.length) {
+        const total = totalLength(next);
+        for (const tt of t.titles.slice(0, EDIT_LIMITS.titles)) {
+          const len = clamp(finite(tt.seconds) ? tt.seconds : 2.5, EDIT_LIMITS.minClip, Math.max(EDIT_LIMITS.minClip, total));
+          const at = tt.at === "end" ? Math.max(0, total - len) : 0;
+          const made = applyEdit(next, { type: "addTitle", at, preset: tt });
+          const added = made.titles[made.titles.length - 1];
+          next = made === next ? next : { ...made, titles: [...made.titles.slice(0, -1), { ...added, end: Math.min(Math.max(total, EDIT_LIMITS.minClip), snap(added.start + len, fps)) }] };
+        }
+      }
+      if (tooLong(next)) return p;
+      return JSON.stringify(next) === JSON.stringify(p) ? p : next;
     }
   }
 }
@@ -1064,6 +1524,13 @@ function readKeys(v: unknown, min: number, max: number, what: string): Keyframe[
   });
 }
 
+/** A version 4 project as version 5: clips forwards, unramped and uncropped; titles fading as they did; no sounds or markers. */
+function upgradeV4(raw: unknown): unknown {
+  const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music"], "project");
+  const each = (v: unknown, more: object) => (Array.isArray(v) ? v.map((x) => (x && typeof x === "object" && !Array.isArray(x) ? { ...(x as object), ...more } : x)) : v);
+  return { ...o, v: 5, clips: each(o.clips, CLIP_V5), titles: each(o.titles, { animIn: "fade", animOut: "fade" }), overlays: each(o.overlays, { in: 0 }), sounds: [], markers: [] };
+}
+
 /** A version 3 project (stage C) as version 4: the new effects, each off. */
 function upgradeV3(raw: unknown): unknown {
   const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music"], "project");
@@ -1102,9 +1569,11 @@ function upgradeV1(raw: unknown): unknown {
  */
 export function validateProject(raw0: unknown): EditProject {
   const v = raw0 && typeof raw0 === "object" ? (raw0 as { v?: unknown }).v : undefined;
-  const raw = v === 1 ? upgradeV3(upgradeV2(upgradeV1(raw0))) : v === 2 ? upgradeV3(upgradeV2(raw0)) : v === 3 ? upgradeV3(raw0) : raw0;
-  const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music"], "project");
-  if (o.v !== 4) throw new Error("project version is not one this studio reads");
+  const ups = [upgradeV1, upgradeV2, upgradeV3, upgradeV4];
+  let raw = raw0;
+  if (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= ups.length) for (const up of ups.slice(v - 1)) raw = up(raw);
+  const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music", "sounds", "markers"], "project");
+  if (o.v !== 5) throw new Error("project version is not one this studio reads");
   const nextId = int(o.nextId, 1, 1e9, "nextId");
   const frame = oneOf(o.frame, FRAMES, "frame");
   if (!o.media || typeof o.media !== "object" || Array.isArray(o.media)) throw new Error("media is not an object");
@@ -1153,14 +1622,22 @@ export function validateProject(raw0: unknown): EditProject {
     return n;
   };
   const clips: Clip[] = o.clips.map((c, i) => {
-    const x = exact(c, ["id", "media", "in", "out", "speed", "fit", "look", "brightness", "contrast", "saturation", ...CLIP_AMOUNTS, "motion", "fadeIn", "fadeOut", "transition", "transform", "keys"], "clip");
+    const x = exact(c, ["id", "media", "in", "out", "speed", "fit", "look", "brightness", "contrast", "saturation", ...CLIP_AMOUNTS, "reverse", "hold", "ramp", ...CROPS, "motion", "fadeIn", "fadeOut", "transition", "transform", "keys"], "clip");
     const key = typeof x.media === "string" ? x.media : "";
     const info = media[key];
     if (!info || info.kind !== "video") throw new Error("a clip points at no recording");
     const a = num(x.in, 0, info.duration, "clip in");
     const b = num(x.out, 0, info.duration + 1e-6, "clip out");
     const speed = num(x.speed, EDIT_LIMITS.speedMin, EDIT_LIMITS.speedMax, "clip speed");
-    if ((b - a) / speed < EDIT_LIMITS.minClip - 1e-6) throw new Error("a clip is shorter than the shortest allowed");
+    const hold = num(x.hold, 0, EDIT_LIMITS.holdMax, "freeze frame");
+    if (typeof x.reverse !== "boolean") throw new Error("a clip's direction is not yes or no");
+    const ramp = oneOf(x.ramp, RAMPS, "speed ramp");
+    if (hold > 0) {
+      // a freeze frame is one picture: no slice, speed, direction or ramp of its own
+      if (b !== a || speed !== 1 || x.reverse || ramp !== "none" || hold < EDIT_LIMITS.minClip - 1e-6) throw new Error("a freeze frame is not one held picture");
+    } else if (b < a || (b - a) / speed < EDIT_LIMITS.minClip - 1e-6) throw new Error("a clip is shorter than the shortest allowed");
+    const crop = (k: CropSide) => num(x[k], 0, EDIT_LIMITS.cropMax, "crop");
+    if (crop("cropL") + crop("cropR") > EDIT_LIMITS.cropMax + 1e-9 || crop("cropT") + crop("cropB") > EDIT_LIMITS.cropMax + 1e-9) throw new Error("a crop leaves nothing of the picture");
     let transition: Transition | null = null;
     if (x.transition !== null) {
       if (i === 0) throw new Error("the first clip has a transition");
@@ -1184,6 +1661,8 @@ export function validateProject(raw0: unknown): EditProject {
       split: num(x.split, 0, 1, "colour split"),
       dust: num(x.dust, 0, 1, "dust"),
       focus: num(x.focus, 0, 1, "edge blur"),
+      reverse: x.reverse, hold, ramp,
+      cropL: crop("cropL"), cropT: crop("cropT"), cropR: crop("cropR"), cropB: crop("cropB"),
       motion: oneOf(x.motion, MOTIONS, "clip motion"),
       fadeIn: num(x.fadeIn, 0, EDIT_LIMITS.clipFadeMax, "clip fade in"),
       fadeOut: num(x.fadeOut, 0, EDIT_LIMITS.clipFadeMax, "clip fade out"),
@@ -1192,11 +1671,11 @@ export function validateProject(raw0: unknown): EditProject {
       keys: readKeys(x.keys, 0, info.duration, "clip keyframes"),
     };
   });
-  const p0: EditProject = { v: 4, nextId, frame, media, clips, titles: [], overlays: [], music: null };
+  const p0: EditProject = { v: 5, nextId, frame, media, clips, titles: [], overlays: [], music: null, sounds: [], markers: [] };
   if (tooLong(p0)) throw new Error("the edit is longer than the longest allowed");
   if (!Array.isArray(o.titles) || o.titles.length > EDIT_LIMITS.titles) throw new Error("titles is not a list within the limit");
   const titles: Title[] = o.titles.map((t) => {
-    const x = exact(t, ["id", "text", "start", "end", "style", "size", "place", "color", "box", "transform", "keys"], "title");
+    const x = exact(t, ["id", "text", "start", "end", "style", "size", "place", "color", "box", "animIn", "animOut", "transform", "keys"], "title");
     const start = num(x.start, 0, EDIT_LIMITS.totalSeconds, "title start");
     const end = num(x.end, 0, EDIT_LIMITS.totalSeconds, "title end");
     if (end - start < EDIT_LIMITS.minClip - 1e-6) throw new Error("a title ends before it starts");
@@ -1210,18 +1689,26 @@ export function validateProject(raw0: unknown): EditProject {
       place: oneOf(x.place, TITLE_PLACES, "title place"),
       color: oneOf(x.color, TITLE_COLORS, "title colour"),
       box: x.box,
+      animIn: oneOf(x.animIn, TITLE_ANIMS, "title animation"),
+      animOut: oneOf(x.animOut, TITLE_ANIMS, "title animation"),
       transform: readTransform(x.transform, "title transform"),
       keys: readKeys(x.keys, 0, EDIT_LIMITS.totalSeconds, "title keyframes"),
     };
   });
   if (!Array.isArray(o.overlays) || o.overlays.length > EDIT_LIMITS.overlays) throw new Error("overlays is not a list within the limit");
   const overlays: Overlay[] = o.overlays.map((v0) => {
-    const x = exact(v0, ["id", "kind", "media", "sticker", "color", "start", "end", "transform", "keys"], "overlay");
-    const kind = oneOf(x.kind, ["image", "sticker"] as const, "overlay kind");
+    const x = exact(v0, ["id", "kind", "media", "sticker", "color", "start", "end", "in", "transform", "keys"], "overlay");
+    const kind = oneOf(x.kind, OVERLAY_KINDS, "overlay kind");
     let mediaKey: string | null = null, sticker: StickerId | null = null;
+    let recLength = 0;
     if (kind === "image") {
       if (typeof x.media !== "string" || media[x.media]?.kind !== "image" || x.sticker !== null) throw new Error("a logo points at no picture");
       mediaKey = x.media;
+    } else if (kind === "video") {
+      const rec = typeof x.media === "string" ? media[x.media] : undefined;
+      if (rec?.kind !== "video" || x.sticker !== null) throw new Error("a video overlay points at no recording");
+      mediaKey = x.media as string;
+      recLength = rec.duration;
     } else {
       if (x.media !== null) throw new Error("a sticker points at a picture");
       sticker = oneOf(x.sticker, STICKERS, "sticker");
@@ -1229,10 +1716,12 @@ export function validateProject(raw0: unknown): EditProject {
     const start = num(x.start, 0, EDIT_LIMITS.totalSeconds, "overlay start");
     const end = num(x.end, 0, EDIT_LIMITS.totalSeconds, "overlay end");
     if (end - start < EDIT_LIMITS.minClip - 1e-6) throw new Error("an overlay ends before it starts");
+    const inn = num(x.in, 0, kind === "video" ? recLength : 0, "overlay in");
+    if (kind === "video" && end - start > Math.max(EDIT_LIMITS.minClip, recLength - inn) + 1e-6) throw new Error("a video overlay lasts longer than its recording");
     return {
       id: id(x.id), kind, media: mediaKey, sticker,
       color: oneOf(x.color, TITLE_COLORS, "overlay colour"),
-      start, end,
+      start, end, in: inn,
       transform: readTransform(x.transform, "overlay transform"),
       keys: readKeys(x.keys, 0, EDIT_LIMITS.totalSeconds, "overlay keyframes"),
     };
@@ -1251,7 +1740,34 @@ export function validateProject(raw0: unknown): EditProject {
       fadeOut: num(x.fadeOut, 0, EDIT_LIMITS.fadeMax, "music fade out"),
     };
   }
-  const p: EditProject = { ...p0, titles, overlays, music };
+  if (overlays.filter((x) => x.kind === "video").length > EDIT_LIMITS.videoOverlays) throw new Error("too many video overlays");
+  if (!Array.isArray(o.sounds) || o.sounds.length > EDIT_LIMITS.sounds) throw new Error("sounds is not a list within the limit");
+  const sounds: Sound[] = o.sounds.map((v0) => {
+    const x = exact(v0, ["id", "kind", "media", "start", "end", "offset", "volume", "fadeIn", "fadeOut"], "sound");
+    const key = typeof x.media === "string" ? x.media : "";
+    const info = media[key];
+    if (!info || info.kind !== "audio") throw new Error("a sound points at no audio");
+    const start = num(x.start, 0, EDIT_LIMITS.totalSeconds, "sound start");
+    const end = num(x.end, 0, EDIT_LIMITS.totalSeconds, "sound end");
+    const offset = num(x.offset, 0, info.duration, "sound offset");
+    if (end - start < EDIT_LIMITS.minClip - 1e-6) throw new Error("a sound ends before it starts");
+    if (end - start > Math.max(EDIT_LIMITS.minClip, info.duration - offset) + 1e-6) throw new Error("a sound lasts longer than its file");
+    return {
+      id: id(x.id), kind: oneOf(x.kind, ["voice", "sound"] as const, "sound kind"), media: key, start, end, offset,
+      volume: num(x.volume, 0, 1, "sound volume"),
+      fadeIn: num(x.fadeIn, 0, EDIT_LIMITS.fadeMax, "sound fade in"),
+      fadeOut: num(x.fadeOut, 0, EDIT_LIMITS.fadeMax, "sound fade out"),
+    };
+  });
+  if (!Array.isArray(o.markers) || o.markers.length > EDIT_LIMITS.markers) throw new Error("markers is not a list within the limit");
+  let lastMark = -1;
+  const markers = o.markers.map((m) => {
+    const t = num(m, 0, EDIT_LIMITS.totalSeconds, "marker");
+    if (!(t > lastMark)) throw new Error("markers are not in time order");
+    lastMark = t;
+    return t;
+  });
+  const p: EditProject = { ...p0, titles, overlays, music, sounds, markers };
   // nothing unused rides along
   if (pruneMedia(p) !== p) throw new Error("the project carries media nothing uses");
   return p;
@@ -1264,9 +1780,9 @@ export function cleanName(name: string): string {
 }
 
 /** The exported file's name: what it is, and nothing from outside the studio but its length. */
-export function editFileName(p: EditProject, size?: { width: number; height: number }): string {
+export function editFileName(p: EditProject, size?: { width: number; height: number }, ext = "mp4", fps?: number): string {
   const f = outputFrame(p);
   const secs = Math.round(totalLength(p) * 10) / 10;
   const s = size ?? f;
-  return f && s ? `studio-edit-${s.width}x${s.height}-${Math.round(f.fps)}fps-${secs}s.mp4` : "studio-edit.mp4";
+  return f && s ? `studio-edit-${s.width}x${s.height}-${Math.round(fps ?? f.fps)}fps-${secs}s.${ext}` : `studio-edit.${ext}`;
 }

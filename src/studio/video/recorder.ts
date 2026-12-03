@@ -26,8 +26,8 @@ export interface RecordJob {
   /** The full H.264 codec string and bitrate (`support.ts`). */
   codec: string;
   bitrate: number;
-  /** Draw frame `i` into the canvas. */
-  draw: (i: number) => void;
+  /** Draw frame `i` into the canvas (a camera move waits for the camera to be in place first). */
+  draw: (i: number) => void | Promise<void>;
   /** Throws if the GPU gave up (the WebGL context was lost). */
   check: () => void;
   /** After each frame: how many are done, and the time since the recording started, ms. */
@@ -69,7 +69,7 @@ export async function recordVideo(job: RecordJob): Promise<RecordResult> {
     await output.start();
     for (let i = 0; i < job.frames; i++) {
       if (job.signal.aborted) throw new VideoCancelled();
-      job.draw(i);
+      await job.draw(i);
       job.check();
       // resolves once the encoder and the file can take the next frame
       await source.add(frameTime(i, job.fps), 1 / job.fps);

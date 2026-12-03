@@ -1,6 +1,6 @@
 # PRD-007: Video (a turntable, camera moves, and your own moves, recorded in high resolution)
 
-Status: **Proposed.** Asked for by the owner on 2026-12-02 (people the owner works with suggested it). The owner read the research and the recommendations on 2026-12-02 and said "your recommendations are fine": the stages below in this order, 1080p and 1440p from the start and 4K after a memory check, no sound, and Mediabunny for writing the file. How it is built: ADR-014. Stage 1 is built (see "Built" at the end); stages 2 and 3 are not started.
+Status: **Proposed.** Asked for by the owner on 2026-12-02 (people the owner works with suggested it). The owner read the research and the recommendations on 2026-12-02 and said "your recommendations are fine": the stages below in this order, 1080p and 1440p from the start and 4K after a memory check, no sound, and Mediabunny for writing the file. How it is built: ADR-014. Stage 1 is built (see "Built" at the end); stages 2 and 3 were built on 2026-12-03 at the owner's request (ADR-014 "Stages 2 and 3 as built"), awaiting acceptance.
 
 ## Problem
 
@@ -15,8 +15,8 @@ The same people as the stills (PRD-001): someone lighting and shooting a product
 | Stage | What | Ships |
 | --- | --- | --- |
 | **1. Turntable** | One full turn of the product, as the viewfinder frames it, in Camera view with its effects. It loops: the last frame leads straight back into the first. | Built 2026-12-02 |
-| **2. Camera moves** | The camera glides through shots chosen in order (for example Hero, Front, Low hero), with the studio's own glide, while the turntable turns or rests. | After stage 1 is accepted |
-| **3. Record my moves** | The studio records what you do with the camera and the turntable (not the screen) and then renders that performance frame by frame. You work live; the video is still full resolution with no dropped frames. | After stage 2 |
+| **2. Camera moves** | The camera glides through shots chosen in order (for example Hero, Front, Low hero), with the studio's own glide, while the turntable turns or rests. | Built 2026-12-03 |
+| **3. Record my moves** | The studio records what you do with the camera and the turntable (not the screen) and then renders that performance frame by frame. You work live; the video is still full resolution with no dropped frames. | Built 2026-12-03 |
 
 ## Requirements
 
@@ -46,10 +46,12 @@ Sound and music; editing, trimming or titles; GIF; transparent backgrounds; a pa
 
 ## Open questions for the owner
 
-1. For stage 2: should a camera move hold on each shot for a moment, or glide continuously?
-2. For stage 3: how long may "Record my moves" record (a minute)?
+1. ~~For stage 2: should a camera move hold on each shot for a moment, or glide continuously?~~ Built as a choice: a rest of none, 0.5, 1 or 2 s on each shot. The owner may fix one.
+2. ~~For stage 3: how long may "Record my moves" record (a minute)?~~ Built as a minute.
 
 ## Built
+
+**Stages 2 and 3, camera moves and "Record my moves", built 2026-12-03, awaiting the owner's acceptance.** The Video dialog offers Turntable, Camera move and My moves. Details, measurements and what was not checked: ADR-014 "Stages 2 and 3 as built".
 
 **Stage 1, the turntable, built 2026-12-02, awaiting the owner's acceptance.** "Video…" in Camera view (beside Render…). Details, measurements and what was not checked: ADR-014 "Stage 1 as built"; evidence `perf/video-2026-12-02-apple-m3/`.
 

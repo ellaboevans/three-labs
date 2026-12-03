@@ -621,6 +621,31 @@ The owner asked for "logos and stickers and the keyframes next", and copy, cut a
 
 **Accepted by the owner on 2026-12-03** (stages A, B and C, and the performance pass), and committed at their request.
 
+### Editor stage D, and video stages 2 and 3 (2026-12-03)
+
+The owner listed what was missing from the recording source, the timeline, the layers and sound, the titles, the output and the workflow. Results in ADR-015 "Stage D", ADR-014 "Stages 2 and 3 as built" and `perf/editor-2026-12-03-stage-d/`.
+
+- [x] **Recording source:** camera moves and "Record my moves" (PRD-007 stages 2 and 3).
+- [x] **Timeline:** reverse, freeze frame, speed ramp, crop, markers, snapping to clip edges.
+- [x] **Layers and sound:** a second video layer; a voice-over; up to eight sounds beside the music.
+- [x] **Titles:** ten ways in and out.
+- [x] **Output:** WebM, GIF, a still.
+- [x] **Workflow:** eight templates.
+- [x] **The edit's document:** version 5; versions 1 to 4 upgraded on reading.
+- [x] **Gates:** `tsc`, lint and tests clean (547); production build made and run with the dev server stopped; 4K playback and GPU memory measured.
+- [ ] **Not built:** a still sequence; waveforms on sound blocks; crop by dragging on the picture.
+
+### Toasts and type (2026-12-03)
+
+The owner asked for the Sileo toast package, with the right variant for each message, and for the UI's fonts to be looked at. Results in ADR-017 and `perf/editor-2026-12-03-toasts-type/`.
+
+- [x] **Toasts:** Sileo through `ui/toast.tsx`; Sonner removed; six variants mapped; every message split into a title and a detail; the export's toast with live progress, Cancel and Download.
+- [x] **Sileo's gaps closed in the wrapper:** ids, sticky toasts that open, a Dismiss button, titles as written, the app's icons, reduce motion.
+- [x] **Type:** the whole app in Geist and Geist Mono (the studio was in Arial); four alternatives compared; 16 views checked for fit.
+- [x] **Measured:** 4K playback with and without toasts; the page does not move; the editor's chunk (178 KB gzipped, 142 KB before).
+- [x] **Gates:** `tsc`, lint and tests clean (530); production build made and run with the dev server stopped.
+- [ ] **Open, for the owner:** Sileo publishes no licence text (ADR-017 "The licence, as read").
+
 ### More presets (2026-12-03)
 
 The owner asked for many more stickers, effects and transitions. Results in ADR-015 "More presets" and `perf/editor-2026-12-03-presets/`.
