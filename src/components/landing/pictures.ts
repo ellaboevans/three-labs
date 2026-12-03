@@ -26,6 +26,11 @@ export const PICTURES = {
   shotHigh: { file: "shot-high.webp", width: 1685, height: 1123, alt: "High 45 degrees: raised and angled down, showing the shoulder, the cap and the turntable's surface." },
   shotMacro: { file: "shot-macro.webp", width: 1685, height: 1123, alt: "Label macro: close in on the label, the letters sharp and the edges soft." },
   shotOverhead: { file: "shot-overhead.webp", width: 1685, height: 1123, alt: "Overhead: looking straight down at the gold cap on the round turntable, with four yellow corner marks." },
+  clipPoster: { file: "turntable-bottle-noir-poster.webp", width: 1920, height: 1080, alt: "The first frame of the turntable clip: the bottle with its label facing the camera." },
+  editor: { file: "editor-turntable.webp", width: 2560, height: 1440, alt: "The studio's video editor: a media library on the left, the preview in the middle with the bottle, properties on the right, and the turntable clip as thumbnails on a timeline below." },
 } as const satisfies Record<string, LandingPicture>;
+
+/** The turntable clip (6 s, 1920 x 1080, H.264, no sound): listed in `captures.json` like the pictures, and tested the same way. */
+export const CLIP = { file: "turntable-bottle-noir.mp4", width: 1920, height: 1080, seconds: 6, label: "A six-second turntable of the bottle, recorded by the studio. It has no sound." } as const;
 
 export const pictureUrl = (p: LandingPicture) => `/landing/${p.file}`;

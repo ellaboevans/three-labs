@@ -148,6 +148,17 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added. |
 | Looked at | Yes | Desktop (light) and phone (dark) screenshots of the section; the six pictures are distinct and match their captions. |
 
+### Video section (PRD-009 4d), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Content | Sourced, with one limit | Three ways to record (Turntable, Camera move, My moves), the sizes, frame rates, MP4 with no sound, "every frame drawn, none dropped, may take longer than it lasts": the Video dialog, PRD-007, ADR-014. The editor line (trim, split, reorder, titles, transitions, effects, filters, a song with fades, MP4 export): PRD-008, ADR-015. **1440p is offered but was never recorded end to end (PRD-007 "Built"); 4K was recorded once at 6 s; 60 fps only at 1080p.** The page says "where your browser can make it" and promises nothing more. |
+| The clip | Verified | A native `<video>` with `preload="none"`, a poster, controls, no autoplay. Measured in Chrome: **0 requests for the clip on load and after scrolling to it**; after `play()` with a user gesture, one request (`bytes=0-`), 1920 x 1080 H.264 decodes, time advances and it loops past 6 s. A test checks the file, hash, 1920 x 1080, H.264, no audio and 6 s against the capture manifest. **Not confirmed: that a synthetic mouse click on the player starts it** (headless Chrome did not toggle play from one); it needs a hand check in a normal browser. Safari and Firefox were never tried. |
+| Break it | Verified | No new overflow at 195, 320, 390 or 1440 px. The clip and the editor picture are side by side from 1024 px and stacked below. |
+| Layout shift | Verified, with limits | Slow 4G, cache off, 4x CPU on phone widths, scrolling through: CLS 0, 12 of 12 images loaded, at all four widths. The video's box is reserved (`aspect-video`, width and height set). Dev server, not a production build. |
+| Animations | Approve | None added; no autoplay (A8). |
+| Looked at | Yes | Desktop (dark) and phone (light) screenshots of the section. The editor picture is small enough that its labels cannot be read on the page; it shows the editor's shape, and the line under it says what it is. |
+
 **A mistake in the capture, found at this gate, and its fix.** The capture script saved a wrong `room-daylight.webp`: it showed the gallery wall. When the gallery step was added, the studio's saved view (it keeps its setup and view on the device) was restored on the next page load, so the Daylight room picture was taken from the gallery view. It was caught only when the section was looked at, because the picture list's test checks sizes and hashes, not what a picture shows. The script now clears the studio's storage before every page load, and all 14 stills were looked at again after the re-run. **Rule from this: after every re-run of the capture, look at every output; a size and a hash do not say what a picture shows.**
 
 Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
