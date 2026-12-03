@@ -337,3 +337,17 @@ The pack zips' SHA-256 values are in `assets-used.txt` (for example Bodyparts 05
 
 **Not established:** the per-asset licence fields inside the pack zips (reported by the owner's machine, not read here); the "game_engine" rig file's own licence inside the add-on.
 
+
+## Landing page pictures and clip (PRD-009 step 2, 2026-12-03)
+
+Made by `scripts/landing-capture.mjs` from the studio itself, on this computer's real GPU (ANGLE Metal, Apple M3), Chrome, at the Cinema quality tier, driven with real mouse clicks. Each still is the file the studio's own "Capture PNG" saves (the two room pictures are window screenshots of Studio view, with the studio's real dock and hint; Next's development badge is hidden). Nothing is retouched or cropped afterwards; the PNG originals are kept in `landing-originals/` (not served, not committed) and the served files are WebP (`cwebp`, quality 86). The clip is the studio's own Video dialog output (6 s, 1920 × 1080, 30 fps, H.264 High, BT.709, no sound, 180 frames, not re-encoded), and its poster is its first frame. `public/landing/captures.json` lists every file with its pixel size, bytes, SHA-256, what it shows and the settings. A new run of the script can give different bytes (GPU, driver and Chrome versions).
+
+| Files in `public/landing/` | What | Licence and credit |
+| --- | --- | --- |
+| `hero-bottle-noir.webp` (1997 × 1123), `shot-hero`, `shot-front`, `shot-low`, `shot-high`, `shot-macro`, `shot-overhead` (1685 × 1123 each) | The Bottle (a made-up "AURÉ" label) in the studio's six camera shots, Noir | The owner's own project; every part is made in code. No third-party picture appears |
+| `preset-bottle-noir`, `preset-jewellery-noir` (899 × 1123) | The Bottle and Jewellery presets, Hero 3/4, 4:5 | As above |
+| `preset-watch-noir` (899 × 1123) | The Watch preset. **The dial shows "Caveman Accra" and the Ghana coat of arms.** | The owner's fan tribute (README 1a): **any page that shows it must carry "Unofficial fan tribute to Caveman Watches. Not affiliated with or endorsed by the brand."** |
+| `room-noir`, `room-daylight` (2560 × 1440) | Studio view in each mood, with the Ghana flag, the lights, the cyc, and the photographer partly at the right edge | The owner's own project (flag and set built in code). The photographer is the studio's own character (ASSETS.md, "Photographer v2") |
+| `turntable-bottle-noir.mp4`, `turntable-bottle-noir-poster.webp` | A looping turntable of the Bottle | As above |
+
+**Not established:** a capture on any machine but the Apple M3; a Safari or Firefox playback of the clip (never tried); the clip's size on a slow connection (5.5 MB, so it must load only on request, LANDING P1).

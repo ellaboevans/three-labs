@@ -1,0 +1,226 @@
+{
+  "made": "2026-12-03T19:33:02.639Z",
+  "script": "scripts/landing-capture.mjs",
+  "window": [
+    2560,
+    1440
+  ],
+  "quality": "Cinema",
+  "files": [
+    {
+      "file": "room-noir.webp",
+      "what": "Studio view in the Noir mood, the dock as it is",
+      "mood": "noir",
+      "kind": "window screenshot",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 206150,
+      "sha256": "ba339663455bd762dca020350d977be16819c73afcdb352bf1e28f9eb611dc70",
+      "originalPng": {
+        "bytes": 2080705,
+        "sha256": "3c5a24e9b3c18c65598c28417ef08a06b602998dbd158ab19713408b392c55c9"
+      }
+    },
+    {
+      "file": "room-daylight.webp",
+      "what": "Studio view in the Daylight mood, the dock as it is",
+      "mood": "daylight",
+      "kind": "window screenshot",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 226968,
+      "sha256": "eff09a79b94b4fb5235e7636aab3e0ee13b525e8f15f7ec32671bd7176eff7e7",
+      "originalPng": {
+        "bytes": 2120653,
+        "sha256": "1079507312dbebad080db383775cc8469ebc558f44bda28e565a9c7611b79aca"
+      }
+    },
+    {
+      "file": "hero-bottle-noir.webp",
+      "what": "The bottle on the turntable, Noir, the Hero 3/4 shot",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Hero 3/4",
+      "aspect": "16:9",
+      "width": 1997,
+      "height": 1123,
+      "bytes": 35526,
+      "sha256": "0793ce3f4199a4d39bce914735e90f52877dc05f57515dc00acddb211a5bbe01",
+      "originalPng": {
+        "bytes": 3196076,
+        "sha256": "f427f938c3be1a12f464f2cec2a9108c1e4ec0c38340fb8eee99e03bffdf3f44"
+      }
+    },
+    {
+      "file": "preset-bottle-noir.webp",
+      "what": "The Bottle preset, Noir, Hero 3/4",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Hero 3/4",
+      "aspect": "4:5",
+      "width": 899,
+      "height": 1123,
+      "bytes": 21858,
+      "sha256": "ee8400cc8d569d2215a591a39f54d6f0c6b9e0b6649d708fb567e62f8d5ac11f",
+      "originalPng": {
+        "bytes": 1454449,
+        "sha256": "a282afce9462a73c242d137bb0fab8ce683b3b2c7f1b466616d983b364223659"
+      }
+    },
+    {
+      "file": "preset-watch-noir.webp",
+      "what": "The Watch preset, Noir, Hero 3/4",
+      "mood": "noir",
+      "product": "Watch",
+      "shot": "Hero 3/4",
+      "aspect": "4:5",
+      "width": 899,
+      "height": 1123,
+      "bytes": 39160,
+      "sha256": "d18c3b3f9f8a71112e8970eda78bdf2ce98f3f81022c11e32794f5fc1f829631",
+      "originalPng": {
+        "bytes": 1487231,
+        "sha256": "4a385a9298c5ae2992c177502b119672bdb904cab3d28256e76e91e755a1b316"
+      }
+    },
+    {
+      "file": "preset-jewellery-noir.webp",
+      "what": "The Jewellery preset, Noir, Hero 3/4",
+      "mood": "noir",
+      "product": "Jewellery",
+      "shot": "Hero 3/4",
+      "aspect": "4:5",
+      "width": 899,
+      "height": 1123,
+      "bytes": 21772,
+      "sha256": "ab3649669f0616c137d30a0ed5852165abdcfe488173fc9646c9ed956b15a69a",
+      "originalPng": {
+        "bytes": 1373144,
+        "sha256": "d6fd3dd03d72646f8999199886fdfdaa51e9ff772507fd3bf8f9629b831c46d7"
+      }
+    },
+    {
+      "file": "shot-hero.webp",
+      "what": "Camera shot: Hero 3/4",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Hero 3/4",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 30528,
+      "sha256": "5ccf2726838d8f65189125f8215b4987fa0a2edc4ef54d53765a1671e92019a3",
+      "originalPng": {
+        "bytes": 2685155,
+        "sha256": "22a502dc49b4e6bad07d432243084e029936d5bfd9b4c4ee3e09a036a3d98bdd"
+      }
+    },
+    {
+      "file": "shot-front.webp",
+      "what": "Camera shot: Front",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Front",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 30642,
+      "sha256": "fa2285354eb1c99967e1814f1a0acfa87ae6cfab4e54346bb53df675ca8b3218",
+      "originalPng": {
+        "bytes": 2739157,
+        "sha256": "0616610ed84e878448e103a8b284ff2c31af50906a8741a6e44655e8a193c955"
+      }
+    },
+    {
+      "file": "shot-low.webp",
+      "what": "Camera shot: Low hero",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Low hero",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 31754,
+      "sha256": "18061ec792e27f32626e15baef4c3e14f85ad02b9ac2f48d82d5b057de1d7adc",
+      "originalPng": {
+        "bytes": 2697173,
+        "sha256": "5cf8a239dba90d94f1fff83551714d8dd3d05ef8d5ec0e724cbbf7beb9e350d1"
+      }
+    },
+    {
+      "file": "shot-high.webp",
+      "what": "Camera shot: High 45°",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "High 45°",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 42692,
+      "sha256": "e63c410cddb58b02d1e4074edb3ca785766ad1b953c3efb542643429e68567f0",
+      "originalPng": {
+        "bytes": 2869978,
+        "sha256": "c722e82d4587e2c59b433284852199456507ee1ccdd4ee0bf2232d804bea0788"
+      }
+    },
+    {
+      "file": "shot-macro.webp",
+      "what": "Camera shot: Label macro",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Label macro",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 36144,
+      "sha256": "76db4fa39a6b333772747863d44517a6ba6eca9f97ae0b0bef1922377b51e6a2",
+      "originalPng": {
+        "bytes": 2963426,
+        "sha256": "7d97a0fb3a9c348a5b05c1e71c68c857b10032e51341878b09181379ca87a9d1"
+      }
+    },
+    {
+      "file": "shot-overhead.webp",
+      "what": "Camera shot: Overhead",
+      "mood": "noir",
+      "product": "Bottle",
+      "shot": "Overhead",
+      "aspect": "3:2",
+      "width": 1685,
+      "height": 1123,
+      "bytes": 27530,
+      "sha256": "adadc94279722c57cd3c50e5f1368b1ede91b1ec76ad5434d690b432a4d0bcea",
+      "originalPng": {
+        "bytes": 2740424,
+        "sha256": "ae6881674c633e2bfb57e2703d3778eb622f868f865650196239ee6789de4340"
+      }
+    },
+    {
+      "file": "turntable-bottle-noir.mp4",
+      "what": "A 6 s looping turntable of the Bottle, Hero 3/4, 16:9, recorded by the studio's Video dialog",
+      "codec": "h264",
+      "profile": "High",
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "frames": 180,
+      "durationSeconds": 6,
+      "audioStreams": 0,
+      "bytes": 5479782,
+      "sha256": "35f5b0f3b71bf090eb3d8ce9f31a53d4d32ac40ab3b7c46b9bfc039d2d35b751",
+      "recordSeconds": 5.3
+    },
+    {
+      "file": "turntable-bottle-noir-poster.webp",
+      "what": "The clip's first frame, for its poster",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 27946,
+      "sha256": "abd50256323c1edb460d41d93a78a817b204322e7f6cb41b2e7b192b83ce93e0"
+    }
+  ],
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "clipDialog": "1920 × 1080 · 30 fps · 6 s · 180 frames · about 7.0 MB · MP4 (H.264 level 4.0), no sound",
+  "clipMade": "Made video-turntable-bottle-16x9-1080p-30fps-6s.mp4: 5.5 MB, in 5 s."
+}

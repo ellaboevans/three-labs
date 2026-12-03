@@ -53,3 +53,4 @@ next-env.d.ts
 # Photographer v2 spike (ADR-005): files sent back from the owner's Blender machine, checked and recorded in
 # ASSETS.md before anything is used (docs/studio/briefs/photographer-v2-blender.md)
 /crew-incoming/
+/landing-originals/
