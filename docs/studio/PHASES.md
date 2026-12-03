@@ -619,7 +619,7 @@ The owner asked for "logos and stickers and the keyframes next", and copy, cut a
 - **Found and fixed:** an item at its first (faded) frame could not be grabbed; Escape closed the editor with something selected.
 - **Not checked:** Safari and Firefox; JPEG and WebP logos in the browser; a project file with a logo through the UI; dragging a title on the picture.
 
-**Next, for the owner:** accept stages A, B and C.
+**Accepted by the owner on 2026-12-03** (stages A, B and C, and the performance pass), and committed at their request.
 
 ## Order and dependencies
 

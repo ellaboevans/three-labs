@@ -8,7 +8,7 @@ Status: **Proposed** (2026-12-02). The owner approved the direction ("Let's go w
 - Opus where AAC cannot be made, labelled;
 - two OFL fonts.
 
-Product side: PRD-008. **Stages A, B and C are built, awaiting acceptance:** see "Stage A as built", "Stage B as built" and "Stage C as built" (2026-12-03: logos, stickers, keyframes, copy and paste; the user's own pictures let in as logos at the owner's request).
+Product side: PRD-008. **Stages A, B and C are built and accepted by the owner (2026-12-03):** see "Stage A as built", "Stage B as built" and "Stage C as built" (2026-12-03: logos, stickers, keyframes, copy and paste; the user's own pictures let in as logos at the owner's request).
 
 ## Context
 

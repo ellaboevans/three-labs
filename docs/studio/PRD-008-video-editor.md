@@ -8,7 +8,7 @@ Status: **Proposed.** Asked for by the owner on 2026-12-02: "something that has 
 - Opus sound where the browser cannot make AAC, labelled;
 - two free OFL fonts for titles.
 
-How it is built: ADR-015. Stages A, B and C are built (see "Built" at the end), awaiting the owner's acceptance.
+How it is built: ADR-015. Stages A, B and C are built (see "Built" at the end), and the owner accepted them on 2026-12-03 and asked for them to be committed.
 
 ## Problem
 
@@ -87,7 +87,7 @@ The same people as the recordings: someone shooting a product in the browser, wh
 
 ## Built
 
-**Stage C, 2026-12-03, awaiting the owner's acceptance.** Asked for by the owner: "logos and stickers and the keyframes next", and copy, cut and paste "like the usual one".
+**Stage C, 2026-12-03, accepted by the owner (2026-12-03).** Asked for by the owner: "logos and stickers and the keyframes next", and copy, cut and paste "like the usual one".
 - **Built:**
   - logos (the user's PNG, JPEG or WebP, checked before they are decoded);
   - 12 stickers drawn in code;
@@ -99,11 +99,11 @@ The same people as the recordings: someone shooting a product in the browser, wh
 - **Checked:** in dev and production, and in the exported frames. At 4K 60 fps with five keyed overlays the preview holds 60 fps, alternated with the same clip without them.
 - **Details and what was not checked:** ADR-015 "Stage C as built".
 
-**Stage B, 2026-12-03, awaiting the owner's acceptance.** The owner asked for a standard editor's layout and its effects, with a CapCut screenshot as the reference. Built: the layout above and every item in the stage B row. What was checked, measured and left out: ADR-015 "Stage B as built". Not built: a second video or logo layer (it needs the user's own pictures, which the owner left out), keyframes (stage C).
+**Stage B, 2026-12-03, accepted by the owner (2026-12-03).** The owner asked for a standard editor's layout and its effects, with a CapCut screenshot as the reference. Built: the layout above and every item in the stage B row. What was checked, measured and left out: ADR-015 "Stage B as built". Not built: a second video or logo layer (it needs the user's own pictures, which the owner left out), keyframes (stage C).
 
 **Performance pass, 2026-12-03** (the owner's report: blank timeline pictures, and slow). The studio now rests behind the open editor; timeline pictures cost a frame each and are never left blank; dragging the playhead and typing no longer pile up decoding; 4K plays at 60 fps. Numbers: ADR-015 "Performance pass".
 
-**Stage A, 2026-12-02, awaiting the owner's acceptance.** Details, measurements and what was not checked: ADR-015 "Stage A as built"; evidence `perf/editor-2026-12-02-apple-m3/`.
+**Stage A, 2026-12-02, accepted by the owner (2026-12-03).** Details, measurements and what was not checked: ADR-015 "Stage A as built"; evidence `perf/editor-2026-12-02-apple-m3/`.
 
 | | Status |
 | --- | --- |
