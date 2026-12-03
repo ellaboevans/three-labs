@@ -244,6 +244,18 @@
   }
 }
 
+/* The landing page in the system's dark setting: the page's own background and text already follow it
+   (above); these are the other tokens it uses (the button, the quiet text, the focus ring), set to the
+   dark values so they stay readable. Scoped to the page: the studio and the editor are not changed. */
+@media (prefers-color-scheme: dark) {
+  .landing {
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --ring: oklch(0.708 0 0);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -253,6 +265,13 @@
   }
   html {
     @apply font-sans;
+    /* phones (docs/studio/LANDING.md, M2): no grey flash on tap, no font inflation in landscape */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* no double-tap-zoom wait on anything pressable */
+  button, a, [role="button"] {
+    touch-action: manipulation;
   }
 }
 
