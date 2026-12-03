@@ -21,7 +21,8 @@ const titleSerif = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Big Studio",
+  // The name is Big Studio (owner, 2026-12-03). A page sets its own part ("Photo studio"), the rest follows.
+  title: { default: "Big Studio", template: "%s · Big Studio" },
   description:
     "A photo studio in your browser. Light a product, move the camera, and take the picture. No account; everything stays on your device.",
 };
