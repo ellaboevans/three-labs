@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
  * (RULES 2: no account, nothing uploaded, everything on the device; README: desktop only).
  * The copy is a draft for the owner to approve. The real sections come after this.
  */
+// Press feedback (LANDING.md A3 to A6): named properties, not `transition: all`; the strong ease-out; 150 ms;
+// a press to 0.97 that reduced motion leaves out. Hover styles come from the Button and are gated for touch.
+const PRESS =
+  "transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100";
+
 export default function Home() {
   return (
     <div className="landing flex min-h-svh flex-1 flex-col">
@@ -19,19 +24,19 @@ export default function Home() {
       </a>
       <header className="mx-auto flex w-full max-w-[1220px] items-center justify-between gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <span className="min-w-0 truncate text-sm font-semibold tracking-tight">Big Studio</span>
-        <Button asChild variant="link" size="sm" className="shrink-0">
+        <Button asChild variant="link" size="sm" className={`shrink-0 ${PRESS}`}>
           <Link href="/studio">Open the studio</Link>
         </Button>
       </header>
       <main id="main" className="mx-auto flex w-full max-w-[1220px] flex-1 flex-col justify-center px-5 py-16">
-        <h1 className="max-w-[18ch] text-balance text-5xl font-semibold tracking-tight sm:text-6xl">
+        <h1 className="max-w-[18ch] text-balance text-4xl font-semibold tracking-tight [overflow-wrap:anywhere] min-[420px]:text-5xl sm:text-6xl">
           A photo studio in your browser.
         </h1>
         <p className="mt-5 max-w-[46ch] text-pretty text-lg text-muted-foreground">
           Light a product, move the camera, and take the picture.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button asChild size="lg" className="h-11 rounded-xl px-5 text-base">
+          <Button asChild size="lg" className={`h-11 max-w-full rounded-xl px-4 text-base min-[360px]:px-5 ${PRESS}`}>
             <Link href="/studio">Open the studio</Link>
           </Button>
         </div>

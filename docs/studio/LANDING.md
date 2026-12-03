@@ -105,6 +105,20 @@ Each rule is checkable. "Checked how" says what counts as proof.
 
 The result of each gate is written down as verified, done but not verified, or not done, as for every other phase.
 
+## 4a. Gate results
+
+### Placeholder page (`/`), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Break it (B1 to B3) | Verified after one fix | No data to stress. At 195 px wide (a 390 px phone at 200% zoom) the page was 12 px too wide: the headline's last word and the button row overflowed. Fixed (smaller headline on narrow screens, anywhere-breaking, less button padding). No horizontal overflow at 195, 320, 390 or 1440 px. The wordmark truncates to an ellipsis at 195 px by design; the full name is in the footer. |
+| Layout shift (S1 to S4) | Verified, with limits | Slow 4G, cache off, 4x CPU slowdown on phone widths, Layout Instability API: CLS 0, no shifts, at 1440, 390, 320 and 195 px. Dev server, not a production build. No interaction on the page to shift. No videos (the skill's script needs `playwright-core`, not installed). |
+| Phones (M1 to M6) | Code and screenshots only | Hover is inside `@media (hover: hover)`; no inputs; `svh`, not `100vh`; `viewport-fit=cover`; light and dark `theme-color`; zoom on. Not tried on a real phone (M6 open). Safe-area padding is in the code and not seen on a notch. |
+| Animations (A1 to A10) | Approve | The only motion is the button press: named properties, 150 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, scale 0.97, left out for reduced motion. |
+| Design engineering | Done by reading | Press state added. |
+
+Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
+
 ## 5. The skills this came from
 
 Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Emil Kowalski) in `github.com/emilkowalski/skills`: `break-ui`, `fix-layout-shift`, `mobile-native`, `review-animations`, `emil-design-eng`. They were read from that repository on 2026-12-03. The rules above are written in our own words and adapted to the studio's rules; they are not a copy. The owner approved installing them on 2026-12-03. They are in `.claude/skills/` (source and commit in `.claude/skills/SOURCE.txt`, licence kept beside them). The official installer (`npx skills@latest add`) needs Node 22.20 or newer and this machine has Node 20, so the folders were copied by hand from the repository instead. Skills they refer to but that were not asked for (`choreograph`, `animate`, `apple-design`) are not installed. The `fix-layout-shift` skill's Playwright script (`scripts/shifts.cjs`) was read: it only works locally, and deletes only its own output folder. It has not been run. It needs `playwright-core`, which is not a dependency yet; adding it is a separate decision.
