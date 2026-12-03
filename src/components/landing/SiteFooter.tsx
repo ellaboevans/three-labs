@@ -15,7 +15,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer">
           <ul className="-my-1.5 flex flex-wrap gap-x-4 text-sm text-[var(--lp-muted)]">
-            {NAV.map((n) => (
+            {[...NAV, { id: "credits", label: "Credits" }].map((n) => (
               <li key={n.id}>
                 <a href={`#${n.id}`} className="inline-block rounded px-1 py-2 outline-none transition-colors duration-150 hover:text-[var(--lp-text)] focus-visible:ring-2 focus-visible:ring-ring">
                   {n.label}

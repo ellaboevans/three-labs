@@ -10,8 +10,10 @@ export const NAV: { id: string; label: string }[] = [
   { id: "light", label: "Light" },
   { id: "camera", label: "Camera" },
   { id: "video", label: "Video" },
+  { id: "look-around", label: "Look around" },
   { id: "privacy", label: "Privacy" },
   { id: "limits", label: "Limits" },
+  { id: "faq", label: "FAQ" },
 ];
 
 export function SiteNav() {

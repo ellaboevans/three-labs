@@ -442,6 +442,30 @@
     animation-delay: calc(var(--i, 0) * 70ms);
   }
 }
+/* An FAQ item (FaqSection.tsx; the owner asked for backgrounds, 2026-12-03): its own card, so the list reads as separate questions. Opening one warms it: a faint brass
+   glow in the corner the toggle is in, and a brass-tinted edge. (The glow is the page's own --lp-glow, so it is weaker in Daylight.) */
+.lp-faq {
+  border-radius: 1.25rem;
+  background: var(--lp-surface);
+  box-shadow: inset 0 0 0 1px var(--lp-line);
+  transition: box-shadow 200ms var(--lp-ease);
+}
+.lp-faq[open] {
+  background:
+    radial-gradient(ellipse 70% 140% at 100% 0%, color-mix(in oklab, var(--lp-brass) var(--lp-glow), transparent), transparent 72%),
+    var(--lp-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lp-brass) 40%, var(--lp-line));
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-faq:not([open]):hover {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lp-brass) 30%, var(--lp-line));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq {
+    transition: none;
+  }
+}
 /* A feature card (FeatureCard.tsx): a column whose drawing, if it has one, fills what is left and is cropped by the card's edge. */
 .lp-feature {
   display: flex;

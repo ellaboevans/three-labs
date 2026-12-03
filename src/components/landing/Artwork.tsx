@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { BRIEFS } from "@/studio/play/briefs";
+import { VIEWS } from "@/studio/shots";
 
 /**
  * The line drawings on the landing page's feature cards (FeatureCard.tsx), in the manner of a product page's bento:
@@ -413,6 +415,42 @@ export function DownloadAskArt() {
           <span className="rounded-md border border-[var(--ln)] px-2.5 py-1 text-[10px] tracking-[0.02em] text-[var(--lp-muted)]">Not now</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ Look around */
+
+/** The Walk card's named views (read from `shots.ts`) and its two other ways in, the first view picked out. */
+export function ViewsArt() {
+  const names = [...VIEWS.map((v) => v.label), "Auto tour", "Walk in first person"];
+  return (
+    <div className="absolute inset-0 flex flex-wrap content-start items-start gap-2 overflow-hidden px-6 pt-1">
+      {names.map((n, i) => (
+        <span
+          key={n}
+          data-part
+          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] tracking-[0.04em] ${i === 0 ? "border-[var(--br)] text-[var(--lp-text)]" : "border-[var(--ln-2)] text-[var(--lp-muted)]"}`}
+        >
+          <span className="size-1.5 rounded-full" style={{ background: i === 0 ? "var(--br)" : "var(--ln-2)" }} />
+          {n}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The studio's own briefs, in its own order: the tutorial first, then the three jobs, each from a made-up client. */
+export function BriefsArt() {
+  const rows = [...BRIEFS].sort((a, b) => a.order - b.order);
+  return (
+    <div className="absolute inset-0 flex flex-col gap-2 overflow-hidden px-6 pt-1">
+      {rows.map((b, i) => (
+        <div key={b.id} data-part className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: i === 0 ? "var(--br)" : "var(--ln-2)", background: "var(--fl)" }}>
+          <span className="truncate text-[11px] tracking-[0.04em]" style={{ color: i === 0 ? "var(--lp-text)" : "var(--lp-muted)" }}>{b.title}</span>
+          <span className="shrink-0 rounded-md border border-[var(--ln-2)] px-1.5 py-0.5 text-[9px] tracking-[0.08em] text-[var(--lp-muted)]">{b.kind === "tutorial" ? "TUTORIAL" : "OPTIONAL"}</span>
+        </div>
+      ))}
     </div>
   );
 }

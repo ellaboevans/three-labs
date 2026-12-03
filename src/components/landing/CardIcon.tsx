@@ -2,6 +2,7 @@
 
 import {
   CameraIcon,
+  ClipboardTextIcon,
   CropIcon,
   DownloadSimpleIcon,
   FilmStripIcon,
@@ -48,6 +49,8 @@ const ICONS = {
   share: ShareNetworkIcon,
   video: FilmStripIcon,
   download: DownloadSimpleIcon,
+  brief: ClipboardTextIcon,
+  gallery: ImageSquareIcon,
 } satisfies Record<string, Icon>;
 
 export type CardIconName = keyof typeof ICONS;

@@ -1,8 +1,10 @@
 import { CameraSection } from "@/components/landing/CameraSection";
 import { ClosingCta } from "@/components/landing/ClosingCta";
+import { FaqSection } from "@/components/landing/FaqSection";
 import { Hero } from "@/components/landing/Hero";
 import { LightSection } from "@/components/landing/LightSection";
 import { LimitsSection } from "@/components/landing/LimitsSection";
+import { LookAroundSection } from "@/components/landing/LookAroundSection";
 import { PrivacySection } from "@/components/landing/PrivacySection";
 import { ProductSection } from "@/components/landing/ProductSection";
 import { SiteFooter } from "@/components/landing/SiteFooter";
@@ -33,8 +35,10 @@ export default function Home() {
         <LightSection />
         <CameraSection />
         <VideoSection />
+        <LookAroundSection />
         <PrivacySection />
         <LimitsSection />
+        <FaqSection />
         <ClosingCta />
       </main>
       <SiteFooter />
