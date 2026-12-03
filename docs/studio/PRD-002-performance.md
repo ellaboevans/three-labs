@@ -495,3 +495,38 @@ A recording is an on-demand job, like the Cinema tier: it has no frame-rate targ
 - **Found, not fixed (older than this work): changing the quality by hand leaks about 100 MB when the turntable's mirror is rebuilt.** In Camera view, Medium → Cinema → Medium left +100 MB of 1024 px buffers: drei's `MeshReflectorMaterial` never frees its four render targets, and three keeps a glass (transmission) buffer for the reflector's own camera (RULES 23a). Every change of the mirror's size or switching it on rebuilds it. A recording avoids it by keeping the live mirror. A fix would mean a reflector that frees what it makes (drei's has no way to), which is a change of its own.
 - **Not measured:** any other machine; Low, High and Cinema as the live tier at 4K; 4K at 60 fps; power and heat.
 
+## Video editor results (2026-12-02; ADR-015, PRD-008)
+
+The editor is an on-demand tool beside the live studio: it uses no WebGL and loads only when it is opened, so the studio's draw calls, triangles and GPU memory are unchanged.
+- **Production build:** the editor's own chunk is 17 KB gzipped. Mediabunny's lazy chunk grew from 64 KB to 140 KB gzipped (the editor reads and decodes as well as writes); it still loads only on Record or when the editor opens.
+- **Measured on the Apple M3:**
+  - a 7 s edit (two clips, a title, music) exported in 0.86 s, and an 11 s one in 1.28 s, both at 1080 × 1350, 30 fps, with AAC;
+  - a seek in the preview: 15 ms at the median at 1080p, 46 ms at 4K;
+  - decoding a 1080p clip: 659 fps.
+- **Not measured:** long edits, 4K recordings in the editor, memory over a long session, other machines.
+
+### Video editor performance pass (2026-12-03; ADR-015 "Performance pass")
+
+- **The live studio no longer draws behind the open editor.** With the turntable spinning it drew 47 frames a second at Camera view's full quality; now 0, and 60 again after the editor closes. That one change took the editor's preview from 17 to 60 fps.
+- **In the editor** (Apple M3, 1440 × 900 at 2×):
+  - timeline pictures for four clips in 0.1 s (was 1.2 s and 2,482 decoded frames);
+  - 4K 60 fps clips play at 60 fps (was 29);
+  - a playhead drag over 4K clips settles in 0.2 s (was 21.6 s, with the page frozen for up to 2.3 s);
+  - typing a title decodes nothing (was 424 frames).
+- **Not measured:** other machines; more than four clips; long clips.
+
+### Video editor, stage C (2026-12-03; ADR-015 "Stage C as built")
+
+Still no WebGL and still loaded only when opened. The editor's chunk is 40 KB gzipped, up from 29 KB.
+
+On the Apple M3, a shared machine, a 4K 60 fps clip with a logo and four stickers, all moving on keyframes, played at 60 fps. Alternated three times with the same clip without the overlays:
+- the median gap was 16.7 ms in every run, and no gap was over 50 ms;
+- the worst gap was 50.0 ms with the overlays and 33.5 ms without.
+
+Two earlier runs, not alternated and while another dev server and browser were busy, had long gaps (up to 150 ms). The 4K export varied from 9.3 to 24.4 s on the shared machine and was not alternated, so it is not compared with stage B.
+
+Not measured: other machines and browsers, and many logos at once.
+
+### Video editor, stage B (2026-12-03; ADR-015 "Stage B as built")
+
+Still no WebGL and still loaded only when opened (the editor's chunk is 29 KB gzipped). On the Apple M3 the preview holds 60 fps with every effect on 4K 60 fps clips through a transition; an 8.5 s 1080p edit with a transition, effects, a title and music exports in 1.4 s, and 8 s of 4K 60 fps in 15.9 s. One 1.8 s stall was seen once and not reproduced. Not measured: other machines and browsers.

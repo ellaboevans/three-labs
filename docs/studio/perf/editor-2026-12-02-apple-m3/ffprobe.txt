@@ -1,0 +1,9 @@
+== e1/edit.mp4 (5032297 bytes)
+codec_name=h264|profile=High|codec_type=video|width=1080|height=1350|r_frame_rate=30/1|duration=11.000000|nb_frames=330
+codec_name=aac|profile=LC|codec_type=audio|sample_rate=48000|channels=2|r_frame_rate=0/0|duration=11.028000|nb_frames=519
+== e2/edit.mp4 (3181920 bytes)
+codec_name=h264|profile=High|codec_type=video|width=1080|height=1350|r_frame_rate=30/1|duration=7.000000|nb_frames=210
+codec_name=aac|profile=LC|codec_type=audio|sample_rate=48000|channels=2|r_frame_rate=0/0|duration=7.038687|nb_frames=332
+== prod/dl/studio-edit-1080x1350-30fps-6s.mp4 (3397179 bytes)
+codec_name=h264|profile=High|codec_type=video|width=1080|height=1350|r_frame_rate=30/1|duration=6.000000|nb_frames=180
+codec_name=aac|profile=LC|codec_type=audio|sample_rate=48000|channels=2|r_frame_rate=0/0|duration=6.036000|nb_frames=285

@@ -42,6 +42,8 @@ Sound and music; editing, trimming or titles; GIF; transparent backgrounds; a pa
 - No dropped or repeated frames (checked frame by frame); the loop has no visible jump.
 - After a recording or a cancel, GPU memory returns to where it was and the canvas rests (measured).
 
+**Editing (2026-12-02):** a finished recording can be opened in the video editor ("Edit video…"), which cuts recordings together and adds music and titles: PRD-008, ADR-015.
+
 ## Open questions for the owner
 
 1. For stage 2: should a camera move hold on each shot for a moment, or glide continuously?

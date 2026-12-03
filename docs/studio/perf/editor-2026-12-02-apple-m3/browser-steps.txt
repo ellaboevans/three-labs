@@ -1,0 +1,160 @@
+######## e1
+   -> undefined
+   -> undefined
+   -> undefined
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> done
+   -> ok Edit video…
+   -> ok editor with clip 1
+   -> doc saved
+   -> {"setupUnchanged":true,"clips":0,"hist":{"past":0,"future":1}}
+   -> {"setupUnchanged":true,"clips":1,"hist":{"past":1,"future":0}}
+   -> ok Close
+   -> undefined
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> done
+   -> ok Edit video…
+   -> ok editor with clip 2
+   -> {"clips":[[1,"49112e",0,6],[2,"18824a",0,6]],"titles":[],"music":null,"media":["video:video-turntable-bottle-16x9-1080p-30fps-6s.mp4:1920x1080","video:video-turntable-bottle-4x5-1080p-30fps-6s.mp4:1080x1350"],"hist":{"past":1,"future":0}}
+   -> ok music added
+   -> 0.6
+   -> ok Add title
+   -> ok title added
+   -> AURÉ — Eau de Parfum
+   -> seek 2
+   -> ok split
+   -> timeout deleted {"v":1,"nextId":5,"media":{"49112e268cea6603ad6dcd2104bb9ab966cc58bc60a2d5439edd9626494c7634":{"kind":"video","name":"video-turntable-bottle-16x9-1080p-30fps-6s.mp4","bytes":5467927,"duration":6,"width":1920,"height":1080,"fps":30},"18824a05fd61f1e0567c527e5a35ce3de6859ec0d717f570434
+   -> {"clips":[[1,"49112e",0,2],[4,"49112e",2,6],[2,"18824a",0,6]],"titles":[],"music":{"v":0.6,"fi":1,"fo":2,"off":0},"media":["video:video-turntable-bottle-16x9-1080p-30fps-6s.mp4:1920x1080","video:video-turntable-bottle-4x5-1080p-30fps-6s.mp4:1080x1350","audio:music.mp3:"],"hist":{"past":7,"future":0}
+   -> {"clips":[[1,"49112e",0,2],[4,"49112e",2,6],[2,"18824a",1,6]],"titles":[],"music":{"v":0.6,"fi":1,"fo":2,"off":0},"media":["video:video-turntable-bottle-16x9-1080p-30fps-6s.mp4:1920x1080","video:video-turntable-bottle-4x5-1080p-30fps-6s.mp4:1080x1350","audio:music.mp3:"],"hist":{"past":8,"future":0}
+   -> {"clips":[[2,"18824a",1,6],[1,"49112e",0,2],[4,"49112e",2,6]],"titles":[],"music":{"v":0.6,"fi":1,"fo":2,"off":0},"media":["video:video-turntable-bottle-16x9-1080p-30fps-6s.mp4:1920x1080","video:video-turntable-bottle-4x5-1080p-30fps-6s.mp4:1080x1350","audio:music.mp3:"],"hist":{"past":9,"future":0}
+   -> [1,4,2]
+   -> [2,1,4]
+   -> seek 0
+   -> ok ▶ Play
+   -> {"t":1.33,"playing":true}
+   -> ok ❚❚ Pause
+   -> {"t":1.41,"playing":false}
+   -> seek 1.5
+   -> 1080 × 1350 · 30 fps · 0:11.0 · MP4 (H.264 + AAC sound)
+   -> ok Export MP4
+   -> {"kind":"done","ms":1284,"bytes":5032297,"w":1080,"h":1350,"fps":30,"frames":330,"sound":"aac"}
+   -> ok Save project…
+   -> Project saved (10 MB): the edit and every clip and song in it, in one file. Open it here again with "Open project…".
+   -> {"clips":[[2,"18824a",1,6],[1,"49112e",0,2],[4,"49112e",2,6]],"titles":[],"music":{"v":0.6,"fi":1,"fo":2,"off":0},"media":["video:video-turntable-bottle-16x9-1080p-30fps-6s.mp4:1920x1080","video:video-turntable-bottle-4x5-1080p-30fps-6s.mp4:1080x1350","audio:music.mp3:"],"hist":{"past":9,"future":0}
+######## e2
+   -> undefined
+   -> undefined
+   -> undefined
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> done
+   -> ok Edit video…
+   -> ok clip 1
+   -> ok Close
+   -> undefined
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> done
+   -> ok Edit video…
+   -> ok clip 2
+   -> ok music
+   -> 0.6
+   -> seek 0.5
+   -> ok Add title
+   -> ok title
+   -> AURÉ — Eau de Parfum
+   -> seek 2
+   -> ok split
+   -> {"selectedClip":true}
+   -> ok deleted the piece, kept the title
+   -> {"clips":[[2,"6c870b",1,6],[1,"802edf",0,2]],"titles":[[3,"AURÉ — Eau de Parfum",0.5,3]],"music":{"v":0.6,"fi":1,"fo":2},"hist":{"past":9,"future":0}}
+   -> seek
+   -> ok Export MP4
+   -> ok Cancel export
+   -> {"kind":"cancelled"}
+   -> ok Export MP4
+   -> {"kind":"done","ms":863,"bytes":3181920,"w":1080,"h":1350,"frames":210,"sound":"aac"}
+   -> ok Save project…
+   -> Project saved (10 MB): the edit and every clip and song in it, in one file. Open it here again with "Open project…".
+   -> snapshot
+   -> reloading
+   -> studio back
+   -> undefined
+   -> ok Video…
+   -> ok Open the editor
+   -> ok project restored after reload
+   -> {"sameAsBeforeReload":false,"notice":null}
+   -> seek
+   -> no Delete
+   -> {"notice":"Opened studio-edit-project.studioedit.","sameAsSaved":false,"hist":{"past":0,"future":0}}
+   -> ok Close
+######## e3
+   -> undefined
+   -> undefined
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> done
+   -> ok Edit video…
+   -> ok clip
+   -> ok music
+   -> ok Add title
+   -> ok title
+   -> Persisted title
+   -> ok Save project…
+   -> snapshot
+   -> reloading
+   -> studio back
+   -> undefined
+   -> ok Video…
+   -> ok Open the editor
+   -> ok restored after reload
+   -> {"sameAsBeforeReload":true,"notice":null}
+   -> ok music removed
+   -> {"notice":"Opened studio-edit-project.studioedit.","sameAsSaved":true,"music":true}
+   -> ok Close
+######## e4
+   -> undefined
+   -> ok Video…
+   -> ok Open the editor
+   -> {"clips":0,"notice":null}
+   -> This browser cannot play that file as music. MP3, M4A (AAC), WAV and FLAC work everywhere.
+   -> This browser cannot play that file as music. MP3, M4A (AAC), WAV and FLAC work everywhere.
+   -> This project file is damaged ("music.mp3" does not match its record).
+   -> {"clips":0,"music":false}
+######## prod
+   -> ok Noir
+   -> marker: studio loaded
+   -> camera tab
+   -> marker: camera view
+   -> ok Video…
+   -> ok 6 s
+   -> ok 30 fps
+   -> ok 1080p
+   -> ok Record
+   -> Made video-turntable-bottle-4x5-1080p-30fps-6s.mp4: 4.1 MB, in 4 s.
+   -> marker: before Edit video
+   -> ok Edit video…
+   -> marker: editor open
+   -> ok Add title
+   -> marker: title added
+   -> 1080 × 1350 · 30 fps · 0:06.0 · MP4 (H.264 + AAC sound)
+   -> ok Export MP4
+   -> Made studio-edit-1080x1350-30fps-6s.mp4: 3.4 MB, in 1 s, with AAC sound.
+   -> ok Download MP4

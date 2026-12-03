@@ -154,10 +154,13 @@ describe("video: boundaries", () => {
     readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
 
   it("loads the encoder and the file writer only when Record is pressed", () => {
-    // Mediabunny is imported by the recorder and nowhere else
+    // Mediabunny's code is imported only by the recorder, the file saver and the editor's media and
+    // export modules, all reached only through import() (a type-only import is erased)
+    const MAY = [/video\/recorder\.ts$/, /video\/save\.ts$/, /edit\/media\.ts$/, /edit\/exporter\.ts$/];
     for (const f of all("src")) {
-      if (f.endsWith("recorder.ts")) continue;
-      assert.doesNotMatch(read(f), /from\s+["']mediabunny["']|import\(["']mediabunny["']\)/, f);
+      if (MAY.some((r) => r.test(f))) continue;
+      for (const m of read(f).matchAll(/^import\s+(type\s+)?[^;]*from\s+["']mediabunny["']/gm)) assert.ok(m[1], `${f} imports Mediabunny's code`);
+      assert.doesNotMatch(read(f), /import\(["']mediabunny["']\)/, f);
     }
     // the recorder is reached only through import() (a type-only import is erased)
     for (const f of all("src")) {

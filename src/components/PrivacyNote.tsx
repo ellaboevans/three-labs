@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PHOTOGRAPHER_CREDIT } from "@/studio/crew/credit";
 import { VIDEO_SOFTWARE_CREDIT } from "@/studio/video/credit";
+import { EDITOR_FONTS, EDITOR_LOGOS, EDITOR_MUSIC, EDITOR_PRIVACY } from "@/studio/edit/credit";
 import { Presence } from "@/components/ui/presence";
 import { CHAIR_NOTE, EQUIPMENT, EQUIPMENT_DISCLAIMER } from "@/studio/workstation/brands";
 import { WATCH_TRIBUTE_CREDIT } from "@/studio/products/credit";
@@ -118,6 +119,10 @@ export function PrivacyNote() {
 
               <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">Video</h3>
               <p className="mt-2">Videos are made on this computer and never uploaded. {VIDEO_SOFTWARE_CREDIT}</p>
+              <p className="mt-2">{EDITOR_PRIVACY}</p>
+              <p className="mt-2">{EDITOR_MUSIC}</p>
+              <p className="mt-2">{EDITOR_LOGOS}</p>
+              <p className="mt-2">{EDITOR_FONTS}</p>
 
               <h3 className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#ffd7a1]/80">Everything else</h3>
               <p className="mt-2">

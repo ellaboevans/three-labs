@@ -1,0 +1,47 @@
+######## b1
+   -> {"allPicturesAfterMs":1198,"strips":[0.66,0.67,0.62,0.61]}
+   -> settled after 0 ms
+   -> {"measure":"open","seconds":3.11,"decoders":13,"decodes":2482,"longTasks":4,"longMs":250,"pageFps":54.7,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":133.3,"studioDrawsPerSec":1.3}
+   -> {"measure":"play","seconds":6.01,"decoders":0,"decodes":0,"longTasks":1,"longMs":187,"pageFps":58.4,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":166.6,"studioDrawsPerSec":0,"editorTime":0,"playing":true}
+   -> settled after 590 ms
+   -> {"measure":"scrub","seconds":6.85,"decoders":121,"decodes":3653,"longTasks":0,"longMs":0,"pageFps":55.6,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":66.8,"studioDrawsPerSec":0,"editorTime":31.8}
+   -> {"measure":"spin-idle","seconds":3.18,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":46.8,"frameGapP50":16.7,"frameGapP95":50,"frameGapMax":66.7,"studioDrawsPerSec":46.8}
+   -> {"measure":"spin-play","seconds":6.12,"decoders":1,"decodes":318,"longTasks":0,"longMs":0,"pageFps":17.2,"frameGapP50":50,"frameGapP95":99.9,"frameGapMax":150,"studioDrawsPerSec":17.2,"editorTime":5.12}
+   -> settled after 1087 ms
+   -> {"measure":"type","seconds":2.22,"decoders":26,"decodes":424,"longTasks":1,"longMs":85,"pageFps":53.6,"frameGapP50":16.7,"frameGapP95":33.3,"frameGapMax":83.3,"studioDrawsPerSec":0}
+   -> {"measure":"export","ms":15332,"frames":1920,"w":1920,"h":1080,"fps":60,"bytes":70562874,"sound":"aac"}
+######## b2
+   -> {"firstPictureAfterMs":1792,"allPicturesAfterMs":3155,"strips":[0.65,0.63]}
+   -> settled after 0 ms
+   -> {"measure":"open4k","seconds":5.59,"decoders":5,"decodes":560,"longTasks":8,"longMs":1059,"pageFps":34.7,"frameGapP50":16.7,"frameGapP95":50.1,"frameGapMax":416.6,"studioDrawsPerSec":34.7}
+   -> {"measure":"play4k","seconds":5.01,"decoders":1,"decodes":315,"longTasks":0,"longMs":0,"pageFps":29.1,"frameGapP50":33.3,"frameGapP95":66.7,"frameGapMax":66.7,"studioDrawsPerSec":29.1,"editorTime":5.06}
+   -> settled after 1205 ms
+   -> {"measure":"scrub4k","seconds":21.58,"decoders":121,"decodes":1121,"longTasks":51,"longMs":10948,"pageFps":14.1,"frameGapP50":16.7,"frameGapP95":266.6,"frameGapMax":2333.3,"studioDrawsPerSec":14.1,"editorTime":11.92}
+   -> {"measure":"after-close","seconds":3.29,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":37.7,"frameGapP50":16.7,"frameGapP95":33.5,"frameGapMax":199.9,"studioDrawsPerSec":37.7}
+######## a1
+   -> {"allPicturesAfterMs":106,"strips":[0.66,0.65,0.62,0.64]}
+   -> settled after 0 ms
+   -> {"measure":"open","seconds":2.05,"decoders":3,"decodes":2,"longTasks":1,"longMs":52,"pageFps":54.2,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":100,"studioDrawsPerSec":2}
+   -> {"measure":"play","seconds":6.02,"decoders":1,"decodes":341,"longTasks":1,"longMs":116,"pageFps":59.2,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":100,"studioDrawsPerSec":0,"editorTime":5.52,"playing":true}
+   -> settled after 26 ms
+   -> {"measure":"scrub","seconds":4.37,"decoders":121,"decodes":3654,"longTasks":0,"longMs":0,"pageFps":60,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":16.8,"studioDrawsPerSec":0,"editorTime":31.8}
+   -> {"measure":"spin-idle","seconds":3,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":59.9,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":16.8,"studioDrawsPerSec":0}
+   -> {"measure":"spin-play","seconds":6.02,"decoders":1,"decodes":361,"longTasks":0,"longMs":0,"pageFps":60,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":16.8,"studioDrawsPerSec":0,"editorTime":5.82}
+   -> {"measure":"spin-after-close","seconds":3,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":59.9,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":16.8,"studioDrawsPerSec":59.9}
+   -> settled after 0 ms
+   -> {"measure":"type","seconds":0.75,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":59.8,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":16.8,"studioDrawsPerSec":0}
+   -> {"measure":"export","ms":9248,"frames":1920,"w":1920,"h":1080,"fps":60,"bytes":70543424,"sound":"aac"}
+######## a3
+   -> {"firstPictureAfterMs":105,"allPicturesAfterMs":105,"strips":[0.65,0.63]}
+   -> settled after 0 ms
+   -> {"measure":"open4k","seconds":2.13,"decoders":3,"decodes":2,"longTasks":1,"longMs":61,"pageFps":57.3,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":83.4,"studioDrawsPerSec":41.8}
+   -> {"measure":"play4k","seconds":5.01,"decoders":1,"decodes":317,"longTasks":0,"longMs":0,"pageFps":60.1,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":16.8,"studioDrawsPerSec":0,"editorTime":5.07}
+   -> settled after 203 ms
+   -> {"measure":"scrub4k","seconds":4.6,"decoders":59,"decodes":1701,"longTasks":0,"longMs":0,"pageFps":60,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":16.8,"studioDrawsPerSec":0,"editorTime":11.92}
+   -> {"measure":"after-close","seconds":3,"decoders":0,"decodes":0,"longTasks":0,"longMs":0,"pageFps":60,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":16.8,"studioDrawsPerSec":60}
+######## f1
+   -> [0.94,0.98]
+   -> {"clips":[[1,0,6],[2,0,6]],"titles":0,"hist":{"past":1,"future":0},"time":3,"timecode":"0:03.0 / 0:12.0","playheadX":289}
+   -> {"clips":[[2,1,6],[1,0,3],[3,3,6]],"titles":0,"hist":{"past":4,"future":0},"time":3,"timecode":"0:03.0 / 0:11.0","playheadX":311}
+   -> [0.99,0.94,0.94]
+   -> {"clips":[[2,1,6],[1,0,3],[3,3,6]],"titles":0,"hist":{"past":4,"future":0},"time":3.033,"timecode":"0:03.0 / 0:11.0","playheadX":314}

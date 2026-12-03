@@ -83,6 +83,8 @@ Stage 1 (turntable) is this ADR's build. Stage 2 (camera moves) reuses the same 
 - ffmpeg.wasm: [repository, LICENSE, core package and performance page](https://github.com/ffmpegwasm/ffmpeg.wasm).
 - WebGL limits: [web3dsurvey, MAX_RENDERBUFFER_SIZE](https://web3dsurvey.com/webgl2/parameters/MAX_RENDERBUFFER_SIZE).
 
+*2026-12-02: the recorder's result now always carries the video (read back from the picked file when one was used), and writing to a picked file moved to `video/save.ts`, shared with the video editor's export (ADR-015 §5).*
+
 ## Stage 1 as built (2026-12-02)
 
 Evidence: `perf/video-2026-12-02-apple-m3/`. Code: `src/studio/video/` (`plan.ts`, `support.ts`, `recorder.ts`, `VideoDriver.tsx`, `hold.ts`, `video.test.ts`) and `src/components/video/VideoDialog.tsx`; wired in `StudioScene.tsx` (the Video… button beside Render…, `runVideo`), `subject.tsx` (the turntable set, not spun) and `qualityRuntime.tsx` (`hold`).

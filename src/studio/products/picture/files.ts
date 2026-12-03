@@ -40,7 +40,7 @@ export function sniff(b: Uint8Array): PictureFormat | "glb" | "gltf" | "gif" | "
  * Check a picture from its size and first bytes (64 KB is plenty for any header). Never throws.
  * Decoding happens afterwards; a file that passes here can still turn out to be damaged.
  */
-export function checkPicture(head: Uint8Array, fileSize: number): PictureCheck {
+export function checkPicture(head: Uint8Array, fileSize: number, use: "product" | "overlay" = "product"): PictureCheck {
   const L = PICTURE_LIMITS;
   if (fileSize === 0) return { ok: false, error: "The file is empty." };
   if (fileSize > L.maxBytes) return { ok: false, error: `The picture is ${mb(fileSize)}. The limit is ${mb(L.maxBytes)}.` };
@@ -57,7 +57,7 @@ export function checkPicture(head: Uint8Array, fileSize: number): PictureCheck {
   if (Math.max(size.w, size.h) > L.maxSide || size.w * size.h > L.maxPixels) {
     return { ok: false, error: `The picture is ${size.w} × ${size.h} pixels, too large to open here. Make it smaller than ${L.maxSide} pixels on a side and ${L.maxPixels / 1e6} megapixels.` };
   }
-  if (Math.min(size.w, size.h) < L.minSide) return { ok: false, error: `The picture is ${size.w} × ${size.h} pixels, too small to make a product from.` };
+  if (Math.min(size.w, size.h) < L.minSide) return { ok: false, error: `The picture is ${size.w} × ${size.h} pixels, too small to ${use === "overlay" ? "use" : "make a product from"}.` };
   return { ok: true, format: kind, width: size.w, height: size.h };
 }
 

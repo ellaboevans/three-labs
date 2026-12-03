@@ -15,6 +15,19 @@ This file was started on 2026-11-29 (Phase 7). Assets added before then were not
 
 Before adding one, read its licence (RULES 38) and add a row here: source URL, author, licence, date, and what it is used for.
 
+### The video editor's stickers (PRD-008 stage C, ADR-015)
+
+Recorded on 2026-12-03. The 12 stickers (`src/studio/edit/stickers.ts`: star, heart, sparkle, arrow, circle, check, NEW, SALE, LIMITED, PREMIUM, speech bubble, underline) are **this project's own work**, drawn in code with Canvas 2D paths. No picture, icon set or font outside the two recorded below is used. Their words are plain English and no one's mark. **No new third-party asset.** A logo the user adds is theirs and stays on their device; it is not an asset of the project.
+
+### Fonts for the video editor's titles (PRD-008, ADR-015)
+
+Recorded on 2026-12-02, **before the editor used them**. Each licence was read in full in Google Fonts' own repository (`google/fonts`, the file next to the font), and its SHA-256 is given so the copy read can be checked. Both are built into the site by `next/font/google` when it is built and served from this site; the browser never asks Google for them (Next's font docs, read in `node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md`: "No requests are sent to Google by the browser").
+
+| Asset | Source | Author | Licence | Added | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Playfair Display (variable) | `next/font/google` `Playfair_Display`, Latin subset; https://github.com/google/fonts/tree/main/ofl/playfairdisplay | Claus Eggers Sørensen; © 2017 The Playfair Display Project Authors | **SIL Open Font License 1.1** (`ofl/playfairdisplay/OFL.txt`, read in full; SHA-256 `566be814f8e96e93dfa16101331557eb6b5467e9e03f627c0910fe93ca12300e`) | 2026-12-02 | The editor's serif titles, drawn into exported videos. Not preloaded: downloaded only when a title is drawn with it. **Reserved Font Name "Playfair Display":** used unmodified, so the name may be used; a modified copy could not carry it. The licence allows bundling and embedding with software, and forbids selling the font by itself. |
+| Geist (variable) | `next/font/google` `Geist`, Latin subset (the app's face since it was created); https://github.com/google/fonts/tree/main/ofl/geist; also `public/fonts/Geist-Regular.ttf` (SHA-256 `bde046ddd9f20be35b0bd56cc79eb752b967fb6661a3fe76cb067bb09f871d76`, used for in-canvas labels) | Andrés Briganti, Mateo Zaragoza, Guillermo Rauch, Evil Rabbit, José Rago, Facundo Santana; © 2024 The Geist Project Authors | **SIL Open Font License 1.1** (`ofl/geist/OFL.txt`, read in full; SHA-256 `1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f`) | In the app before this register; **recorded here 2026-12-02** | The editor's sans titles. It was in use before it was recorded: found while recording Playfair Display. No Reserved Font Name. |
+
 ### Code for video (PRD-007, ADR-014)
 
 Installed on 2026-12-02 with `--save-exact` for the measurements in ADR-014 (the colour round trip and the H.264 level check, in scratch pages outside the studio), and recorded here the same day, before the studio's own code used it. npm checked the tarball against the registry's hash on install. The licence was read in full from the file in the installed package.

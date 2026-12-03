@@ -1,0 +1,35 @@
+Stage C (logos, stickers, keyframes, copy/cut/paste), 2026-12-03. Apple M3, Chrome (DevTools driver), Metal.
+Test media made with ffmpeg: a.mp4 1920x1080 30 fps 6 s, b.mp4 1080x1350 30 fps 5 s, k4.mp4 3840x2160 60 fps 8 s
+(H.264, keyframe each second); logo.png 600x300. Added through window.__editor.addRecording (dev only, same probeRecording check).
+
+Dev, headless, 1600x1000 at 1x
+- Logo through the real file input: placed at x 0.34, y -0.34, from 0 to the end (11 s), selected.
+- Stickers tab: 12 tiles. Star added at the playhead (1 s to 3.5 s), selected.
+- On the picture: drag moved it by (+0.20, -0.15), one undo step; corner handle sized it to 156%; round handle with Shift turned it to 105 deg.
+- Keyframes: diamond at 1 s; the x slider at 3 s added a second keyframe (x -100%); at 2 s the inspector read -40% (smooth);
+  timeline diamonds at 1.000 and 3.000; "previous keyframe" seeked to 1 s.
+- Shift-click selected the logo and the star; Cmd-C ("Copied 2 items"); Cmd-V at 6 s pasted them at 6 s and 7 s (spacing kept), new ids 5 and 6, selected.
+- Clip: Cut button, then Paste at 1 s: [2, 7] (after the clip under the playhead). Cmd-Z undid it.
+- Escape cleared the selection; the editor stayed open.
+- Export: 1080x1350, 330 frames, 1.4 to 1.8 s. ffprobe: stream|codec_name=h264|width=1080|height=1350|r_frame_rate=30/1|nb_frames=330
+  Frames looked at (stage-c-export-frames-*.png): the star fading in at 1.05 s, moved and turned at 2.0 s, gone at 3.4 s;
+  the pasted logo at 6.6 s; the pasted star at 7.6 s; the logo in its corner throughout.
+- Reload: the project identical, byte for byte (2,605 characters).
+- Console by type: only the studio's existing THREE.Clock deprecation warning. Requests leaving the site: none.
+
+Production (next build, next start, dev server stopped)
+- window.__editor absent. Logo imported, star added (bars: logo.png, Star sticker).
+- A text file named fake.png refused: "This is not a PNG, JPEG or WebP picture."
+- Requests leaving the site: none. Editor chunk 130,070 bytes, 40,469 gzipped (stage B: 29,449 gzipped).
+
+4K 60 fps preview, headed, 1600x1000: k4.mp4 with the logo and 4 stickers; the clip and all 5 overlays keyed (move, turn, scale).
+Page frame gaps over 5 s of playing, started with Space. B = with overlays, A = the same clip without (one undo step apart), alternated:
+  B  p50 16.7  p99 33.5  max 33.9  >50ms 0
+  A  p50 16.7  p99 17.4  max 33.5  >50ms 0
+  B  p50 16.7  p99 17.4  max 17.6  >50ms 0
+  A  p50 16.7  p99 17.5  max 17.7  >50ms 0
+  B  p50 16.7  p99 17.7  max 50.0  >50ms 0
+  A  p50 16.7  p99 17.6  max 32.4  >50ms 0
+Earlier, not alternated, with overlays: runs of max 17.7, 17.7, 149.9 (2 over 50 ms) and 117.4 (7 over 50 ms).
+The machine was shared (another dev server and browser in use); the alternated runs did not reproduce the long gaps.
+4K export of the same (480 frames): 9.3, 10.1, 12.3, 14.0 and 24.4 s across runs on the shared machine; not alternated.

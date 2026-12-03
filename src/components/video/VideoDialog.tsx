@@ -48,6 +48,8 @@ export interface VideoDialogProps {
   product: string;
   run: RunVideo;
   onDownload: (blob: Blob, name: string) => void;
+  /** Open the editor (PRD-008), with this recording added to the project when one is given. */
+  onEdit: (clip: { blob: Blob; name: string } | null) => void;
   onClose: () => void;
 }
 
@@ -73,7 +75,7 @@ interface DevApi {
   url: () => string | null;
 }
 
-export default function VideoDialog({ aspect, product, run, onDownload, onClose }: VideoDialogProps) {
+export default function VideoDialog({ aspect, product, run, onDownload, onEdit, onClose }: VideoDialogProps) {
   const [chosen, setOpts] = useState<TurntableOptions>(DEFAULT_TURNTABLE);
   const [support, setSupport] = useState<{ fps: FrameRate; sizes: Partial<Record<VideoSize, VideoCodecChoice | null>> } | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
@@ -162,11 +164,11 @@ export default function VideoDialog({ aspect, product, run, onDownload, onClose 
           }
         },
       });
-      if (result.blob && process.env.NODE_ENV === "development") {
+      if (!result.savedToFile && process.env.NODE_ENV === "development") {
         if (devUrl.current) URL.revokeObjectURL(devUrl.current);
         devUrl.current = URL.createObjectURL(result.blob);
       }
-      setPhase({ kind: "done", result, name, saved: !!file });
+      setPhase({ kind: "done", result, name, saved: result.savedToFile });
     } catch (e) {
       if (ctl.signal.aborted) setPhase({ kind: "cancelled" });
       else setPhase({ kind: "failed", reason: e instanceof Error ? e.message : String(e) });
@@ -294,20 +296,33 @@ export default function VideoDialog({ aspect, product, run, onDownload, onClose 
             </button>
           ) : (
             <>
-              {phase.kind === "done" && phase.result.blob ? (
-                <button type="button" className={primary} onClick={() => phase.result.blob && onDownload(phase.result.blob, phase.name)} data-autofocus>
-                  Download MP4
-                </button>
+              {phase.kind === "done" ? (
+                <>
+                  {/* edit it: cut, add music and titles, then export (PRD-008) */}
+                  <button type="button" className={primary} onClick={() => onEdit({ blob: phase.result.blob, name: phase.name })} data-autofocus>
+                    Edit video…
+                  </button>
+                  {!phase.saved ? (
+                    <button type="button" className={pill} onClick={() => onDownload(phase.result.blob, phase.name)}>
+                      Download MP4
+                    </button>
+                  ) : null}
+                </>
               ) : null}
               <button
                 type="button"
-                className={phase.kind === "done" && phase.result.blob ? pill : primary}
+                className={phase.kind === "done" ? pill : primary}
                 disabled={!choice}
                 onClick={() => void record()}
-                data-autofocus={phase.kind === "done" && phase.result.blob ? undefined : true}
+                data-autofocus={phase.kind === "done" ? undefined : true}
               >
                 {phase.kind === "setup" ? "Record" : "Record again"}
               </button>
+              {phase.kind !== "done" ? (
+                <button type="button" className={pill} onClick={() => onEdit(null)} title="Cut recordings together, add music and titles, then export">
+                  Open the editor
+                </button>
+              ) : null}
               <button type="button" className={pill} onClick={onClose}>
                 Close
               </button>

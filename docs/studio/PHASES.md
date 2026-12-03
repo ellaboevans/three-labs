@@ -568,6 +568,59 @@ The owner reworked the character on their machine (modelled on themselves, at th
 
 **Next, for the owner:** accept stage 1; then stage 2 (camera moves) and stage 3 (record my moves), and PRD-007's open questions.
 
+## Phase 14 — Video editor (PRD-008): stage A, the essentials
+
+**Goal.** Finish a video inside the studio: cut recordings together, add music and titles, export. **Not a phase of the original plan:** asked for by the owner on 2026-12-02, "something like CapCut … in the browser", as an option beside the recording. The owner accepted the recommendations the same day. Decisions in ADR-015 (Proposed); product side in PRD-008.
+
+### Definition of Done (results 2026-12-02; evidence in `perf/editor-2026-12-02-apple-m3/`)
+
+- [x] **Researched and decided:** adopt versus build (licences read: Remotion, etro, Twick, Diffusion, Omniclip, VideoContext); audio encoding per browser; music sources; fonts; storage (ADR-015, sources cited).
+- [x] **Measured before building:** decode, seek, thumbnails, a trim, storage, and a whole edit with music and a title.
+- [x] **Recorded before use:** Playfair Display and Geist in `ASSETS.md`, their OFL read in full. Geist had been in use unrecorded; now recorded.
+- [x] **Built:** the edit document, undo, strict reading; storage and the project file; preview; export; the dialog and the timeline; "Edit video…" and "Open the editor".
+- [x] **Checked in the browser:** every stage A feature through the editor's own buttons, keys and mouse; cancel; reload; the project file; bad files refused; the production build (ADR-015 "Stage A as built").
+- [x] **Gates.**
+  - G1: `tsc`, lint and tests clean (new: `edit.test.ts`, 25 tests).
+  - G2: no console errors by type in any run, both moods.
+  - G3: above.
+  - G4: the live studio's counters are unchanged (the editor uses no WebGL and loads only when opened).
+  - G5: no request leaves the site (dev and production); fonts served by this site.
+  - G6: PRD-008, ADR-015, SPEC §9g, README, PRD-002, RULES 28j, `ASSETS.md`, "Privacy and credits", this section.
+  - G7: "Not checked" in ADR-015.
+  - G8: production build made and run with the dev server stopped first.
+
+**Performance pass, 2026-12-03.** The owner reported blank timeline pictures and a slow editor. Measured, fixed and re-measured (ADR-015 "Performance pass"): the studio rests behind the editor, pictures come from keyframes one recording at a time and are never left blank, seeks keep only the latest, the playhead's time is out of React state, 4K frames are drawn once. The blank pictures were not reproduced; the cause given is inferred. `tsc`, lint and tests clean (5 new tests).
+
+### Stage B, 2026-12-03: a standard editor
+
+The owner asked for a standard editor's layout and effects, with a CapCut screenshot as the reference. Results in ADR-015 "Stage B as built".
+
+- [x] **Layout:** top bar, library with seven tabs, player, properties, toolbar, labelled tracks with badges and cut markers.
+- [x] **Features:** five transitions; speed; seven filters; brightness, contrast, saturation; vignette, blur, grain, fades, zoom, pan; the frame's shape; fit or fill; duplicate; title presets, colours, box; export sizes.
+- [x] **The document** is version 2; version 1 projects are upgraded; byte-stable (tested).
+- [x] **Checked in the browser** through the editor's own controls, in dev and production; the exported frames looked at.
+- [x] **Measured:** 60 fps with each effect at 1080p and with all of them at 4K 60 fps through a transition; one 1.8 s stall seen once and not reproduced.
+- [x] **Gates:** `tsc`, lint and tests clean (488; 12 new); no console errors by type; no request leaves the site; production build made and run with the dev server stopped.
+- **Not built:** keyframes, stickers and overlays, more tracks. **Not checked:** Safari and Firefox (the filters rest on `ctx.filter`).
+
+### Stage C, 2026-12-03: logos, stickers, keyframes, copy and paste
+
+The owner asked for "logos and stickers and the keyframes next", and copy, cut and paste "like the usual one". Results in ADR-015 "Stage C as built".
+
+- [x] **Logos:** the user's PNG, JPEG or WebP, `checkPicture`ed before every decode, on a new Overlay track; a fake picture refused in production.
+- [x] **Stickers:** 12, drawn in code, in five colours; no files.
+- [x] **Keyframes:** on clips, titles and overlays; smooth or linear; auto-keying; diamonds on the timeline; previous and next.
+- [x] **On the picture:** select, move, size, turn (Shift snaps to 15°); one undo step a drag.
+- [x] **Copy, cut, paste** of several items (Shift- or ⌘-click), by keys and buttons; the page's own clipboard.
+- [x] **The document** is version 3; versions 1 and 2 upgraded; byte-stable, also in a project file with a logo (tested).
+- [x] **Checked in the browser** in dev and production; the exported frames looked at; reload byte for byte.
+- [x] **Measured:** 60 fps at 4K 60 fps with five keyed overlays, alternated with the same clip without them.
+- [x] **Gates:** `tsc`, lint and tests clean (496; 8 new); no console errors by type; no request leaves the site; production build made and run with the dev server stopped.
+- **Found and fixed:** an item at its first (faded) frame could not be grabbed; Escape closed the editor with something selected.
+- **Not checked:** Safari and Firefox; JPEG and WebP logos in the browser; a project file with a logo through the UI; dragging a title on the picture.
+
+**Next, for the owner:** accept stages A, B and C.
+
 ## Order and dependencies
 
 ```

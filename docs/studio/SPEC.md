@@ -81,6 +81,11 @@ The front wall carries the gallery, opposite the set and more than 10 m from bot
 | `src/studio/render/session.ts`, `pathtracer.d.ts` | **[Phase 8b]** One Render: WebGPU tracer first, WebGL fallback, the stop rule, Stop, and freeing everything when it ends |
 | `src/studio/video/plan.ts`, `support.ts` | **[Phase 13]** A video before anything is drawn: sizes, H.264 levels and bitrates, the turntable's frames and times, the file name, the look matched to the viewfinder (plain, unit-tested in `video.test.ts`); which sizes the browser can encode (asks WebCodecs; loads no encoder library) |
 | `src/studio/video/VideoDriver.tsx`, `hold.ts` | **[Phase 13]** Inside the canvas: takes it over for a recording (frame loop `never`, the video's size, the viewfinder's view offset, the grain from 0), draws one frame at an exact time, and puts everything back; the turntable's recording angle |
+| `src/studio/edit/project.ts`, `container.ts`, `compose.ts` | **[Phase 14]** The video editor's document (clips, titles, music; commands, undo, strict reading), the project file, and the one frame-drawing function (plain, unit-tested in `edit.test.ts`) |
+| `src/studio/edit/library.ts`, `media.ts`, `player.ts`, `exporter.ts`, `fonts.ts`, `credit.ts` | **[Phase 14]** The editor's storage (OPFS and `localStorage`), checking and reading recordings and songs, the preview, the export, the title fonts, and its lines in "Privacy and credits". All but `credit.ts` load only with the editor |
+| `src/components/edit/EditorDialog.tsx`, `Timeline.tsx`, `panels.tsx`, `CanvasHandles.tsx`, `clock.ts` | **[Phase 14]** The editor: preview, toolbar, timeline, library and properties, handles on the picture, export and project file (loaded when it is opened) |
+| `src/studio/edit/stickers.ts`, `clipboard.ts` | **[Phase 14, stage C]** The 12 stickers, drawn in code; the editor's in-page clipboard |
+| `src/studio/video/save.ts` | **[Phase 14]** Writing to a picked file, kept only if it finishes (shared by the recorder and the editor's export) |
 | `src/studio/video/recorder.ts`, `src/components/video/VideoDialog.tsx` | **[Phase 13]** The encoder and the file (WebCodecs H.264 through Mediabunny; loaded only when Record is pressed); the Video dialog (loaded when "Video…" is pressed) |
 | `src/components/render/RenderDialog.tsx`, `src/studio/render/render.test.ts` | **[Phase 8b]** The dialog (lazy; with the four files above it is the Render's own chunk), and the Render's tests |
 | `src/studio/cycGeometry.ts` | **[Phase 8b]** The cyc's sweep and end caps as plain geometry, shared by the live backdrop and the Render |
@@ -360,6 +365,66 @@ Respect rules: RULES.md §1.5a.
 - **File name.** `video-turntable-<product>-<aspect>-<size>-<fps>fps-<seconds>s.mp4`.
 - **Not part of.** The scene document, share links, the Journal, the analyser, a Render; never scored (RULES 28i).
 - **Cost.** ADR-014 "Stage 1 as built"; PRD-002 "Video results".
+
+## 9g. The video editor [stage A built 2026-12-02, B and C 2026-12-03; PRD-008, ADR-015]
+
+- **What.** Cut studio recordings together, with speed, filters, effects and transitions, add one song and titles, export one MP4. Opened from the Video dialog: "Edit video…" after a recording (it is added at the end), or "Open the editor".
+- **Layout [stage B, 2026-12-03].** A top bar (facts, status, project file, export size, Export); the library on the left (`panels.tsx`: Media, Audio, Text, Transitions, Effects, Filters, Adjust); the player in the centre (with the frame's shape); the selection's properties on the right; a toolbar over labelled tracks (Text, Video, Music) at the bottom.
+- **Version 2 of the document [stage B].**
+  - Clips also carry `speed`, `fit`, `look`, `brightness`, `contrast`, `saturation`, `vignette`, `blur`, `grain`, `motion`, `fadeIn`, `fadeOut` and `transition` (kind, duration).
+  - Titles also carry `color` and `box`; the project carries `frame` (auto, 16:9, 9:16, 1:1, 4:5).
+  - A clip lasts (out − in) ÷ speed; a transition overlaps it with the clip before (at most half of either). `layersAt(t)` gives the one or two clips on screen.
+  - Version 1 projects are read and upgraded.
+- **Version 3 of the document [stage C, 2026-12-03].**
+  - Every clip, title and overlay carries a `transform`:
+    - `x`, `y`: −1 to 1, a share of the frame from its centre;
+    - `scale`: 0.05 to 5;
+    - `rotation`: −360° to 360°;
+    - `opacity`: 0 to 1.
+  - Every clip, title and overlay also carries `keys`: up to 40 whole-transform keyframes, `smooth` or `linear`.
+  - Key times:
+    - a clip's keys are in its recording's time;
+    - a title's or overlay's keys are seconds from its start.
+  - With keyframes, a change at the playhead sets or adds the keyframe there.
+  - `overlays` (up to 30), drawn above clips and below titles:
+    - a logo: an `image` media entry, `checkPicture`ed whenever it is read;
+    - a sticker: one of 12 in `stickers.ts`, drawn in code.
+  - Versions 1 and 2 are upgraded.
+  - `drawFrame` returns where it drew each item (`Box`), for the handles on the picture (`CanvasHandles.tsx`).
+- **Copy, cut and paste [stage C].**
+  - ⌘C, ⌘X, ⌘V and toolbar buttons, on a selection of several (Shift- or ⌘-click).
+  - Clips are pasted after the clip under the playhead; titles and overlays from the playhead, keeping their spacing.
+  - The clipboard is the page's own (`clipboard.ts`), never the system's.
+  - Escape clears the selection before it closes the editor.
+- **Drawing [stage B].** `drawFrame` draws each clip fitted, moved, filtered (the canvas's CSS-style filters), with its vignette, seeded grain and fades, and mixes two for a transition. No shaders.
+- **The document.** `EditProject` (`studio/edit/project.ts`):
+  - `media`: recordings and songs by SHA-256, with name, bytes, duration, and for video the size and fps;
+  - `clips`: `id`, `media`, `in`, `out`;
+  - `titles`: `id`, `text`, `start`, `end`, `style` sans|serif, `size` s|m|l, `place` top|middle|bottom;
+  - `music`: `media`, `offset`, `volume` 0–1, `fadeIn`, `fadeOut` 0–10 s;
+  - `nextId`.
+
+  Limits in `EDIT_LIMITS`: 60 clips, 20 titles, 10 minutes, 0.2 s minimum clip, recordings up to 400 MB and 4096 px, songs up to 60 MB and 10 minutes. Commands clamp and land on whole frames; 100 undo steps.
+- **The timeline.** Clips one after another; the first clip sets the export's size and frame rate, and other shapes are fitted whole on black. Titles sit on the timeline and fade over 0.25 s. The music runs the edit's length from `offset`, with the `musicGain` curve.
+- **Interaction.**
+  - Mouse: drag the selected clip's edges to trim, drag a clip to reorder, drag a title or its edges, click or drag the ruler to seek.
+  - Inspector: typed times; Earlier and Later.
+  - Keys: Space plays, S splits, Delete removes the selection, ←/→ step a frame, ⌘Z and ⇧⌘Z undo and redo, ⌘C ⌘X ⌘V copy, cut and paste [stage C], Escape clears the selection. Quick runs of one control fold into one undo step. The studio's undo keys are ignored while the editor is open.
+- **Preview.** `player.ts`: real time, clocked by the music when there is music, may skip late frames; draws with `drawFrame`.
+  - Playing draws each decoded frame straight into the preview.
+  - Seeks run one at a time and keep only the latest request; the last frame read is kept and redrawn when only titles or music change.
+  - The playhead's time is a small store (`components/edit/clock.ts`), not React state.
+- **Timeline pictures.** `media.ts`, `thumbnailsFor`: keyframes only, one decoder a recording, one recording at a time, one sheet each, kept for the visit; a failure is retried once and then shown on the clip.
+- **The studio behind it.** While the editor is open the turntable rests, so the live canvas draws nothing; it resumes on close.
+- **Export.** `exporter.ts`:
+  - every frame; H.264 at `video/support.ts`'s level and bitrate;
+  - music mixed by `OfflineAudioContext` at 48 kHz, AAC 192 kb/s, or Opus 160 kb/s where AAC cannot be made (said in the dialog);
+  - written beside the picture a second at a time;
+  - a picked file (kept only if it finishes) or a download. `studio-edit-<W>x<H>-<fps>fps-<s>s.mp4`.
+- **Storage.** Media in OPFS `studio-edit/media/<sha256>`, or in memory where there is no OPFS; the project in `localStorage` `studio-edit-v1`, validated on read. The project file `.studioedit` holds the JSON and every media file, checked by length and hash (`container.ts`).
+- **Fonts.** Geist and Playfair Display (SIL OFL 1.1), built into the site by `next/font/google`. Playfair is not preloaded.
+- **Not part of.** The scene document, share links, the Journal, the analyser, a Render, the live studio's renderer (no WebGL). Never scored.
+- **Cost.** ADR-015 "Stage A as built", "Stage B as built", "Stage C as built"; PRD-002 "Video editor results".
 
 ## 10. Performance [measurement and tiers built; targets are placeholders, PRD-002]
 

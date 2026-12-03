@@ -1,0 +1,96 @@
+######## u1
+   -> ok Edit video…
+   -> ok clip 1
+   -> NO Close
+   -> ok Edit video…
+   -> ok clip 2
+   -> ok tile Cross-dissolve
+   -> ok tab filters
+   -> ok tile Vintage
+   -> ok tab effects
+   -> ok tile Vignette
+   -> ok tile Zoom in
+   -> speed=2
+   -> ok tab adjust
+   -> brightness=0.2
+   -> ok tab text
+   -> ok tile Lower third
+   -> ok title
+   -> amber
+   -> ok music
+   -> {"v":2,"frame":"auto","clips":[{"id":1,"in":0,"out":6,"speed":2,"look":"none","vig":0,"motion":"none","fit":"contain","tr":null},{"id":2,"in":0,"out":6,"speed":1,"look":"vintage","vig":0.6,"motion":"zoomIn","fit":"contain","tr":"cross:0.5"}],"titles":[["Name · detail","s",true,"amber",0.5,3]],"music
+   -> [data-frame-shape]=9:16
+   -> 1080 × 1920 · 30 fps · 0:08.5 · MP4 (H.264 + AAC sound)
+   -> [data-frame-shape]=auto
+   -> transition middle at 2.75
+   -> {"measure":"play","seconds":3.03,"decoders":2,"decodes":148,"longTasks":1,"longMs":230,"pageFps":56.2,"frameGapP50":16.7,"frameGapP95":16.8,"frameGapMax":216.6,"studioDrawsPerSec":0,"editorTime":4,"playing":true}
+   -> vignette=0.3
+   -> vignette=0.5
+   -> vignette=0.8
+   -> {"measure":"slide","seconds":0.46,"decoders":1,"decodes":16,"longTasks":0,"longMs":0,"pageFps":60.5,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":16.7,"studioDrawsPerSec":0}
+   -> ok Export
+   -> {"kind":"done","name":"studio-edit-1920x1080-30fps-8.5s.mp4","ms":1436,"frames":255,"w":1920,"h":1080,"sound":"aac","bytes":5277538}
+   -> [data-export-size]=720
+   -> ok Export again
+   -> {"kind":"done","name":"studio-edit-1280x720-30fps-8.5s.mp4","ms":1076,"frames":255,"w":1280,"h":720,"sound":"aac","bytes":2972273}
+   -> {"v":2,"frame":"auto","clips":[{"id":1,"in":0,"out":6,"speed":2,"look":"none","vig":0,"motion":"none","fit":"contain","tr":null},{"id":2,"in":0,"out":6,"speed":1,"look":"vintage","vig":0.6,"motion":"zoomIn","fit":"contain","tr":"cross:0.5"}],"titles":[["Name · detail","s",true,"amber",0.5,3]],"music
+   -> reloading
+   -> studio back
+   -> ok restored
+   -> {"sameAfterReload":true,"strips":[0.66,0.65]}
+######## u2
+   -> ok Edit video…
+   -> ok clip 1
+   -> closed
+   -> ok Edit video…
+   -> ok clip 2
+   -> {"measure":"4k60 plain, through a 1 s cross-dissolve","seconds":4.06,"decoders":2,"decodes":344,"longTasks":1,"longMs":50,"pageFps":58.6,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":83.4,"studioDrawsPerSec":0,"editorTime":7.55}
+   -> {"measure":"4k60 with look, vignette, grain, zoom, then blur, through the dissolve","seconds":4.24,"decoders":2,"decodes":350,"longTasks":0,"longMs":0,"pageFps":34.4,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":1800,"studioDrawsPerSec":0,"editorTime":7.71}
+   -> {"measure":"4k60 at 2x with effects","seconds":2.52,"decoders":2,"decodes":345,"longTasks":0,"longMs":0,"pageFps":58.3,"frameGapP50":16.7,"frameGapP95":16.7,"frameGapMax":50.1,"studioDrawsPerSec":0,"editorTime":2.45}
+   -> ok Export
+   -> {"measure":"export 4k60 with effects","ms":15893,"frames":480,"w":3840,"h":2160}
+######## u3
+   -> ok Edit video…
+   -> ok clip 1
+   -> {"measure":"plain","fps":60,"p95":16.8,"max":16.8,"long":0}
+   -> {"measure":"look (vintage) first","fps":60,"p95":16.8,"max":16.8,"long":0}
+   -> {"measure":"look again","fps":59.7,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"vignette first","fps":60.1,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"grain first","fps":60.1,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"grain again","fps":59.8,"p95":16.8,"max":16.8,"long":0}
+   -> {"measure":"blur first","fps":60.2,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"blur again","fps":59.6,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"zoom","fps":60.1,"p95":16.7,"max":16.8,"long":0}
+   -> {"measure":"everything","fps":57.7,"p95":16.8,"max":83.3,"long":86}
+######## u4
+   -> ok Edit video…
+   -> ok clip 1
+   -> closed
+   -> ok Edit video…
+   -> ok clip 2
+   -> {"measure":"4k plain dissolve","fps":58.9,"p95":16.8,"max":83.3,"long":0,"t":7}
+   -> {"measure":"4k blur on clip 2, first","fps":60,"p95":16.7,"max":16.8,"long":0,"t":7}
+   -> {"measure":"4k blur again","fps":60.1,"p95":16.7,"max":16.8,"long":0,"t":7.02}
+   -> {"measure":"4k looks+grain+zoom, no blur, first","fps":60.2,"p95":16.8,"max":16.8,"long":0,"t":7.02}
+   -> {"measure":"again","fps":59.9,"p95":16.7,"max":16.8,"long":0,"t":7.01}
+   -> {"measure":"4k everything, first","fps":60,"p95":16.8,"max":16.8,"long":0,"t":7}
+   -> {"measure":"4k everything, again","fps":60.2,"p95":16.8,"max":16.8,"long":0,"t":7.02}
+######## prod
+   -> ok Noir
+   -> camera tab
+   -> Made video-turntable-bottle-4x5-1080p-30fps-6s.mp4: 4.1 MB, in 4 s.
+   -> ok Edit video…
+   -> ok Duplicate
+   -> {"clips":2,"cuts":1}
+   -> ok tile Slide
+   -> ok tab filters
+   -> ok tile Warm
+   -> ok tab text
+   -> ok tile Headline
+   -> [data-frame-shape]=9:16
+   -> 1080 × 1920 · 30 fps · 0:11.5 · MP4 (H.264, no sound)
+   -> [data-frame-shape]=auto
+   -> 1080 × 1350 · 30 fps · 0:11.5 · MP4 (H.264 + AAC sound)
+   -> ok Export
+   -> Made studio-edit-1080x1350-30fps-11.5s.mp4: 7.8 MB, in 3 s, with AAC sound.
+   -> ok Download MP4

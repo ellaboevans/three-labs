@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import type { Group } from "three";
 import { Plastic } from "./materialsLib";
@@ -16,6 +16,12 @@ export function Subject({
   const turntable = useRef<Group>(null);
   // where the turntable was when a video recording took it over, to put it back afterwards
   const restAngle = useRef<number | null>(null);
+  // spinning asks for its own next frame, so when it is switched back on (after the Render dialog
+  // or the video editor rested it) something has to ask for the first one (RULES 23)
+  const invalidate = useThree((st) => st.invalidate);
+  useEffect(() => {
+    if (spin) invalidate();
+  }, [spin, invalidate]);
   useFrame((state, dt) => {
     const t = turntable.current;
     if (!t) return;

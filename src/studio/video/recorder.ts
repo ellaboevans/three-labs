@@ -7,7 +7,8 @@
  * the next frame waits until the encoder and the file are ready for it. Nothing is uploaded: the
  * file is written to a place the user picked, or built in memory and handed back.
  */
-import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, StreamTarget, type StreamTargetChunk } from "mediabunny";
+import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, StreamTarget } from "mediabunny";
+import { fileStream } from "./save";
 import { frameTime, KEYFRAME_SECONDS } from "./plan";
 
 /** The recording was cancelled: nothing was saved. */
@@ -40,45 +41,10 @@ export interface RecordResult {
   bytes: number;
   /** How long it took, ms. */
   ms: number;
-  /** The video, when it was built in memory (no file was picked). */
-  blob: Blob | null;
-}
-
-/**
- * The picked file as a stream Mediabunny can write to, which keeps what was written only when told
- * to. Mediabunny closes its stream when it is cancelled too, and closing a file stream commits it:
- * so a cancel would have left half a video behind. Here, a close before `commit()` throws it away.
- */
-async function fileStream(handle: FileSystemFileHandle) {
-  // the save dialog makes an empty file for a new name; an existing file keeps its old contents until a commit
-  const wasNew = (await handle.getFile()).size === 0;
-  const out = await handle.createWritable();
-  let keep = false;
-  const stream = new WritableStream<StreamTargetChunk>({
-    write: (c) => out.write({ type: "write", position: c.position, data: c.data }),
-    close: () => (keep ? out.close() : out.abort()),
-    abort: (reason) => out.abort(reason),
-  });
-  return {
-    stream,
-    commit: () => {
-      keep = true;
-    },
-    /** After a cancel: remove the empty file the dialog made (never a file that was there before). */
-    discard: async () => {
-      try {
-        await out.abort();
-      } catch {
-        /* already closed */
-      }
-      if (!wasNew) return;
-      try {
-        await (handle as unknown as { remove?: () => Promise<void> }).remove?.();
-      } catch {
-        /* not every browser lets a page remove a file it saved; it stays, empty */
-      }
-    },
-  };
+  /** The video: built in memory, or read back from the file that was picked. */
+  blob: Blob;
+  /** Whether it was written to a file the user picked (so it needs no download). */
+  savedToFile: boolean;
 }
 
 export async function recordVideo(job: RecordJob): Promise<RecordResult> {
@@ -124,8 +90,11 @@ export async function recordVideo(job: RecordJob): Promise<RecordResult> {
     }
   }
   const ms = performance.now() - t0;
-  if (job.file) return { bytes: (await job.file.getFile()).size, ms, blob: null };
+  if (job.file) {
+    const saved = await job.file.getFile();
+    return { bytes: saved.size, ms, blob: saved, savedToFile: true };
+  }
   const buffer = (target as BufferTarget).buffer;
   if (!buffer) throw new Error("The video was not written.");
-  return { bytes: buffer.byteLength, ms, blob: new Blob([buffer], { type: "video/mp4" }) };
+  return { bytes: buffer.byteLength, ms, blob: new Blob([buffer], { type: "video/mp4" }), savedToFile: false };
 }

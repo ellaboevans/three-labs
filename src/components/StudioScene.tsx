@@ -125,6 +125,8 @@ const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("
 const RenderDialog = lazy(() => import("./render/RenderDialog"));
 // the Video dialog (PRD-007): loads when "Video…" is pressed; its encoder only when Record is pressed
 const VideoDialog = lazy(() => import("./video/VideoDialog"));
+// the video editor (PRD-008): loads when it is opened, with everything under studio/edit/
+const EditorDialog = lazy(() => import("./edit/EditorDialog"));
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
 RectAreaLightUniformsLib.init();
@@ -636,6 +638,12 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [rendering, setRendering] = useState<{ doc: StudioDoc; frameShare: number } | null>(null);
   // Video (PRD-007, ADR-014): the dialog, the recording's look while one runs, and the contact-shadow bakes owed
   const [videoOpen, setVideoOpen] = useState(false);
+  // the editor, and the recording it was opened with ("Edit video…"), if any
+  const [editing, setEditing] = useState<{ incoming: { blob: Blob; name: string } | null } | null>(null);
+  const editingRef = useRef(false);
+  useEffect(() => {
+    editingRef.current = editing !== null;
+  }, [editing]);
   const [videoLook, setVideoLook] = useState<RecordingLook | null>(null);
   const [videoShadow, setVideoShadow] = useState(0);
   const videoShadowNow = useRef(0);
@@ -908,6 +916,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       if (!mod || e.altKey) return;
       // a video is being recorded from this setup: it must not change under it
       if (videoBusy.current) return;
+      // the editor has its own undo; the setup is not touched from there
+      if (editingRef.current) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) keys.current.undo();
       else if ((k === "z" && e.shiftKey) || (k === "y" && e.ctrlKey)) keys.current.redo();
@@ -1502,7 +1512,8 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           masksRef={maskFn}
           crew={crew}
           carrying={crewStatus.carrying}
-          tracing={rendering !== null}
+          // the studio rests behind the Render dialog and behind the video editor: the turntable stops, so nothing is drawn
+          tracing={rendering !== null || editing !== null}
           videoRef={videoDriver}
           videoLook={videoLook}
           videoShadow={videoShadow}
@@ -2217,7 +2228,24 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
       <Presence>
       {videoOpen && (
         <Suspense fallback={null}>
-          <VideoDialog aspect={aspect} product={product.name} run={runVideo} onDownload={downloadBlob} onClose={() => setVideoOpen(false)} />
+          <VideoDialog
+            aspect={aspect}
+            product={product.name}
+            run={runVideo}
+            onDownload={downloadBlob}
+            onEdit={(clip) => {
+              setVideoOpen(false);
+              setEditing({ incoming: clip });
+            }}
+            onClose={() => setVideoOpen(false)}
+          />
+        </Suspense>
+      )}
+      </Presence>
+      <Presence>
+      {editing && (
+        <Suspense fallback={null}>
+          <EditorDialog incoming={editing.incoming} onDownload={downloadBlob} onClose={() => setEditing(null)} />
         </Suspense>
       )}
       </Presence>

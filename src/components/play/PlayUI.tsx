@@ -49,7 +49,7 @@ function Bar({ score }: { score: number }) {
  * dialog motion (`ui/presence.tsx`): show it inside `Presence`. While it is closing it stands down,
  * and focus goes back at once rather than when the animation ends.
  */
-export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide = false, full = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Nearly the whole window (the video editor). */ full?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const closing = usePresenceClosing();
@@ -76,14 +76,14 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   }, [closing]);
   const id = `dialog-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <div className="dialog-backdrop absolute inset-0 z-20 grid place-items-center bg-black/55 p-6 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`dialog-backdrop absolute inset-0 z-20 grid place-items-center ${full ? "bg-black/90 p-3" : "bg-black/55 p-6 backdrop-blur-sm"}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
-        className={`dialog-panel flex max-h-full w-full ${wide ? "max-w-5xl" : "max-w-3xl"} flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-950/95 text-white shadow-2xl outline-none`}
+        className={`dialog-panel flex max-h-full w-full ${full ? "h-full max-w-[1600px]" : wide ? "max-w-5xl" : "max-w-3xl"} flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-950/95 text-white shadow-2xl outline-none`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
           <h2 id={id} className="text-sm font-medium">
@@ -93,7 +93,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
             ✕
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className={full ? "min-h-0 flex-1 overflow-hidden p-4" : "overflow-y-auto p-5"}>{children}</div>
       </div>
     </div>
   );
