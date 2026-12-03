@@ -279,3 +279,10 @@ Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Em
 - The live preview was chosen over recorded clips. Open: which scene it shows, whether it is the real `/studio` canvas or a smaller one, and its memory cost (to be measured on a real GPU, P3).
 - The studio's own colours and type scale, to be read from `theme.ts` and `globals.css` before any design is drawn.
 - Whether `src/app/page.tsx` is replaced in place, or the landing page lives in a route group so the studio keeps its own layout.
+
+## Share card (Open Graph and Twitter), 2026-12-03
+
+- One 1200×630 picture, `src/components/landing/shareCard.tsx`, served by `src/app/opengraph-image.tsx` and `twitter-image.tsx`. Drawn like the page's cards: Noir ground, brass line art (a top-down light plan: two softboxes, the product on its turntable, the camera), viewfinder corner marks. No photograph and no image file; the readout is read from `SHOTS[0]` with `shotReadout`. Geist Regular only, from `public/fonts`.
+- Cached (`"use cache"`, `cacheLife("max")`), so a production build prerenders both as static files.
+- `layout.tsx` sets `metadataBase` (Vercel production domain for production builds, the deployment address for previews, localhost here), plus `openGraph` and `twitter` (`summary_large_image`).
+- Checked: the picture was viewed; `tsc` and `eslint` clean; `next build` lists both as static; `next start` served the tags and the PNG (200, image/png). Not checked: how Slack, X, WhatsApp, LinkedIn or iMessage actually render it (needs a public URL); the Daylight mood is not offered as a card.
