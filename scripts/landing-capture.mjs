@@ -66,6 +66,14 @@ const mouse = async (text, nth = 0) => {
   for (const [type, extra] of [["mouseMoved", {}], ["mousePressed", { button: "left", clickCount: 1 }], ["mouseReleased", { button: "left", clickCount: 1 }]]) await send("Input.dispatchMouseEvent", { type, x: pos.x, y: pos.y, ...extra });
 };
 
+/** Open the studio in a mood from clean storage: the studio saves its setup and view on this device, so without this a
+ *  view left by one capture (the gallery wall, say) would be restored in the next and every later picture would be wrong. */
+const openStudio = async (moodName) => {
+  await send("Storage.clearDataForOrigin", { origin: BASE, storageTypes: "local_storage,indexeddb" });
+  await send("Page.navigate", { url: `${BASE}/studio?mood=${moodName}` });
+  await waitFor("!!document.querySelector('canvas')", 120000, "the studio");
+};
+
 /** Open a dock card and press one thing in it (a card closes when something in it is chosen, so it is reopened each time). */
 const inCard = async (card, item) => { await mouse(card, 0); await sleep(800); await mouse(item); await sleep(900); };
 
@@ -96,8 +104,7 @@ try {
   };
 
   for (const [file, roomMood, what] of ROOMS) {
-    await send("Page.navigate", { url: `${BASE}/studio?mood=${roomMood}` });
-    await waitFor("!!document.querySelector('canvas')", 120000, "the studio");
+    await openStudio(roomMood);
     await sleep(7000); // the room settles
     await windowShot(file, what, roomMood, "window screenshot");
     if (roomMood === "noir") { // the Sankofa wall: the Walk card's named view
@@ -109,8 +116,7 @@ try {
   let mood = null;
   for (const [file, wantMood, product, shot, aspect, what] of SHOTS) {
     if (mood !== wantMood) { // a mood is fixed for a session: a fresh page for each
-      await send("Page.navigate", { url: `${BASE}/studio?mood=${wantMood}` });
-      await waitFor("!!document.querySelector('canvas')", 120000, "the studio");
+      await openStudio(wantMood);
       await sleep(3500);
       await mouse("Camera", -1); await sleep(4000); // the Studio/Camera switch
       await inCard("Camera", "Cinema"); await sleep(1000);
