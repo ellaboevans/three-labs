@@ -1,6 +1,8 @@
 import { OpenStudio } from "@/components/landing/OpenStudio";
 import { CameraSection } from "@/components/landing/CameraSection";
 import { LightSection } from "@/components/landing/LightSection";
+import { LimitsSection } from "@/components/landing/LimitsSection";
+import { PrivacySection } from "@/components/landing/PrivacySection";
 import { ProductSection } from "@/components/landing/ProductSection";
 import { VideoSection } from "@/components/landing/VideoSection";
 
@@ -45,6 +47,8 @@ export default function Home() {
         <LightSection />
         <CameraSection />
         <VideoSection />
+        <PrivacySection />
+        <LimitsSection />
       </main>
       <footer className="mx-auto w-full max-w-[1220px] px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground">
         Big Studio

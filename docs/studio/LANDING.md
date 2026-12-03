@@ -159,6 +159,18 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added; no autoplay (A8). |
 | Looked at | Yes | Desktop (dark) and phone (light) screenshots of the section. The editor picture is small enough that its labels cannot be read on the page; it shows the editor's shape, and the line under it says what it is. |
 
+### Privacy and "What it won't do" sections (PRD-009 5 and 6), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Content | Sourced | Privacy: RULES 2; the Product card's own words ("Pictures and models you bring stay on this device"); ADR-004 (autosave on this device; the share link's fragment, which a browser does not send to any server, never a picture or a model); PRD-007 V6; and Relief's own prompt ("from this studio's own server… Your picture is not sent anywhere"). Limits: desktop only (README 1a, RULES 5); Card, Revolve and Relief and "about 25° off-axis, no back" (PRD-005, the catalogue); no automatic cut-out (README 1a, ADR-006); the editor takes studio recordings (RULES 28j, PRD-008 E2); where it was tested (PHASES, ADR-015 "Not checked"). |
+| The privacy claim, measured | Verified, with limits | In Chrome, with the cache off, on the development server: the landing page made 35 requests and the studio (opened, in Camera view, one "Capture PNG") 65, **every one to the page's own origin and none other than GET**. Not measured: a production build, the Relief download, a video recording, a share link being made, other browsers. The page tells the visitor to check the network panel themselves, which is RULES 2's own words. |
+| A test failed and was right | Fixed | The brand test (`workstation.test.ts`) rejected "MacBook" in my copy and in a comment: only `brands.ts` may name real equipment (RULES 10), though "Apple M3" for a measured machine is allowed. The copy now says "Apple M3 laptop". |
+| Break it | Verified | No new overflow at 195, 320, 390 or 1440 px. Two columns from 640 px, one below. |
+| Layout shift | Verified, with limits | CLS 0 at all four widths, 12 of 12 images, throttled and cold; dev server. These sections are text only. |
+| Animations | Approve | None added. |
+| Looked at | Yes | Desktop (dark) and phone (light) screenshots of both sections. |
+
 **A mistake in the capture, found at this gate, and its fix.** The capture script saved a wrong `room-daylight.webp`: it showed the gallery wall. When the gallery step was added, the studio's saved view (it keeps its setup and view on the device) was restored on the next page load, so the Daylight room picture was taken from the gallery view. It was caught only when the section was looked at, because the picture list's test checks sizes and hashes, not what a picture shows. The script now clears the studio's storage before every page load, and all 14 stills were looked at again after the re-run. **Rule from this: after every re-run of the capture, look at every output; a size and a hash do not say what a picture shows.**
 
 Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
