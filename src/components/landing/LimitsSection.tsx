@@ -1,5 +1,4 @@
-import { Points } from "./Points";
-import { Section } from "./Section";
+import { Reveal, Section } from "./Section";
 
 /**
  * "What it won't do" (PRD-009 section 6). Every limit is one the project's own documents state:
@@ -10,6 +9,7 @@ import { Section } from "./Section";
  *  - the editor works on recordings made in this studio, plus logos and pictures: RULES 28j, PRD-008 E2;
  *  - where it has been tested: PHASES (Chrome on one Apple M3 laptop; other machines not verified) and ADR-015
  *    "Not checked" (Safari and Firefox). This says what was tested, not what is supported.
+ * Set as a plain list with hairlines, not cards: the limits are the one place the page should look sober.
  */
 const LIMITS: { title: string; text: string }[] = [
   { title: "Desktop only", text: "It needs a computer with a mouse and keyboard. Phones and tablets are not supported." },
@@ -21,8 +21,19 @@ const LIMITS: { title: string; text: string }[] = [
 
 export function LimitsSection() {
   return (
-    <Section id="limits" title="What it won't do." lede="The limits, so you know before you start.">
-      <Points items={LIMITS} />
+    <Section id="limits" eyebrow="Limits" title="What it won't do." lede="The limits, so you know before you start.">
+      <ul className="border-t border-[var(--lp-line)]">
+        {LIMITS.map((l, i) => (
+          <li key={l.title} className="border-b border-[var(--lp-line)]">
+            <Reveal i={i}>
+              <div className="grid gap-2 py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10">
+                <p className="font-medium">{l.title}</p>
+                <p className="max-w-[60ch] text-pretty text-[var(--lp-muted)]">{l.text}</p>
+              </div>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

@@ -83,5 +83,5 @@ One short prompt per step, in the form: "Landing step N. Read `docs/studio/LANDI
 1. ~~The name~~ Decided: Big Studio.
 2. ~~The preview~~ Decided: option A now; B stays a later spike.
 3. **Is it free**, and may the page say so? Until answered, it says nothing about price.
-4. **Light or dark:** the page follows the system's setting. The studio itself is dark and moody; should the landing page be dark by default?
+4. ~~Light or dark~~ Decided (2026-12-03): the redesigned page stays as built, Noir by default and Daylight when the system asks for a light page. The owner accepted it ("What we have is okay") after asking for a more modern, sleek, lively look; the redesign is recorded in `LANDING.md`.
 5. **Which browsers** may the page name? Only Chrome on one Apple M3 has been tested.

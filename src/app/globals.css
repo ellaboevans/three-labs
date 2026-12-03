@@ -244,15 +244,145 @@
   }
 }
 
-/* The landing page in the system's dark setting: the page's own background and text already follow it
-   (above); these are the other tokens it uses (the button, the quiet text, the focus ring), set to the
-   dark values so they stay readable. Scoped to the page: the studio and the editor are not changed. */
-@media (prefers-color-scheme: dark) {
+/* ===== The landing page (docs/studio/LANDING.md, PRD-009) =====
+   Two moods, the studio's own: Noir (the default: warm graphite, the studio's pictures are Noir) and Daylight
+   (when the system asks for a light page). The colours are read off the studio's own pictures: the graphite is the
+   average of the hero frame, the brass is the bottle cap's highlight and the floor tape. Brass marks things the way a
+   viewfinder does (corners, readouts, focus); it is never a fill. Every text pair is at least 4.5:1 in both moods.
+   Scoped to the page: the studio and the editor are not changed. */
+.landing {
+  --lp-bg: #0e0d0d;
+  --lp-surface: #161514;
+  --lp-surface-2: #1e1c1b;
+  --lp-line: #2a2827;
+  --lp-text: #ede9e3;
+  --lp-muted: #a19c94;
+  --lp-brass: #d9be75;
+  --lp-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* the shadcn tokens the page's Button and focus rings read */
+  --background: var(--lp-bg);
+  --foreground: var(--lp-text);
+  --primary: var(--lp-text);
+  --primary-foreground: var(--lp-bg);
+  --muted: var(--lp-surface-2);
+  --muted-foreground: var(--lp-muted);
+  --border: var(--lp-line);
+  --ring: var(--lp-brass);
+  background: var(--lp-bg);
+  color: var(--lp-text);
+}
+@media (prefers-color-scheme: light) {
   .landing {
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --ring: oklch(0.708 0 0);
+    --lp-bg: #f4f4f2;
+    --lp-surface: #ffffff;
+    --lp-surface-2: #ecebe8;
+    --lp-line: #e2e0db;
+    --lp-text: #141211;
+    --lp-muted: #5f5a53;
+    --lp-brass: #7a5f17;
+  }
+}
+
+/* A picture framed like a viewfinder: rounded, hairline-edged, with corner marks in brass. */
+.lp-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--lp-surface);
+  box-shadow: inset 0 0 0 1px var(--lp-line);
+}
+.lp-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0.9rem;
+  pointer-events: none;
+  --b: var(--lp-brass);
+  --l: 1.1rem;
+  --t: 1.5px;
+  background:
+    linear-gradient(var(--b), var(--b)) top left / var(--l) var(--t),
+    linear-gradient(var(--b), var(--b)) top left / var(--t) var(--l),
+    linear-gradient(var(--b), var(--b)) top right / var(--l) var(--t),
+    linear-gradient(var(--b), var(--b)) top right / var(--t) var(--l),
+    linear-gradient(var(--b), var(--b)) bottom left / var(--l) var(--t),
+    linear-gradient(var(--b), var(--b)) bottom left / var(--t) var(--l),
+    linear-gradient(var(--b), var(--b)) bottom right / var(--l) var(--t),
+    linear-gradient(var(--b), var(--b)) bottom right / var(--t) var(--l);
+  background-repeat: no-repeat;
+  opacity: 0.85;
+}
+/* a small cell: no corner marks, only the readout */
+.lp-frame[data-plain="true"]::after {
+  display: none;
+}
+/* The readout: what the studio's own viewfinder prints (lens, aperture, frame). Always light-on-dark, whichever mood,
+   because it sits on a picture. */
+.lp-readout {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(10 9 9 / 0.62);
+  color: #ede9e3;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.lp-readout::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: #d9be75;
+}
+/* A quiet surface for text cells. */
+.lp-card {
+  border-radius: 1.25rem;
+  background: var(--lp-surface);
+  box-shadow: inset 0 0 0 1px var(--lp-line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-card,
+  .lp-lift {
+    transition: transform 200ms var(--lp-ease), box-shadow 200ms var(--lp-ease);
+  }
+  .lp-card:hover,
+  .lp-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lp-brass) 45%, var(--lp-line));
+  }
+}
+
+/* Motion (LANDING A1 to A10): a page-load sequence for the hero, and a scrubbed reveal as sections come into view.
+   Transform and opacity only; the strong ease-out; staggers of 60 to 70 ms; none of it when the visitor asks for less
+   motion, and without scroll-driven animation support the content simply stays visible. */
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lp-reveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-rise {
+    animation: lp-rise 700ms var(--lp-ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  @supports (animation-timeline: view()) {
+    .lp-reveal {
+      animation: lp-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 5%) entry calc(40% + var(--i, 0) * 5%);
+    }
   }
 }
 

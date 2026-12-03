@@ -14,6 +14,7 @@ export interface LandingPicture {
 }
 
 export const PICTURES = {
+  heroBottle: { file: "hero-bottle-noir.webp", width: 1997, height: 1123, alt: "The Bottle, a glass bottle of amber liquid with a cream label and a gold cap, on a black turntable in the Noir studio, lit from the side." },
   presetBottle: { file: "preset-bottle-noir.webp", width: 899, height: 1123, alt: "The Bottle preset: a glass bottle of amber liquid with a cream label and a gold cap, standing on a black turntable." },
   // the dial carries a maker's name by the owner's decision; only src/studio/products/credit.ts may name it (a test checks), so the alt text does not
   presetWatch: { file: "preset-watch-noir.webp", width: 899, height: 1123, alt: "The Watch preset: a gold wristwatch with a brown leather strap and a dark dial, standing on a black turntable." },

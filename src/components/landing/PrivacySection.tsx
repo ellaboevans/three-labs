@@ -1,5 +1,4 @@
-import { Points } from "./Points";
-import { Section } from "./Section";
+import { Reveal, Section } from "./Section";
 
 /**
  * "Privacy" (PRD-009 section 5). Every line has a source:
@@ -25,8 +24,19 @@ const POINTS: { title: string; text: string }[] = [
 
 export function PrivacySection() {
   return (
-    <Section id="privacy" title="No account. Nothing uploaded." lede="Everything happens on your computer. You can check: open your browser's network panel and watch.">
-      <Points items={POINTS} />
+    <Section id="privacy" eyebrow="Privacy" title="No account. Nothing uploaded." lede="Everything happens on your computer. You can check: open your browser's network panel and watch.">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {POINTS.map((p, i) => (
+          <li key={p.title}>
+            <Reveal i={i}>
+              <div className="lp-card h-full p-6">
+                <p className="font-medium">{p.title}</p>
+                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
+              </div>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

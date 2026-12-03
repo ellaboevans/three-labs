@@ -1,6 +1,5 @@
-import Image from "next/image";
-import { Section } from "./Section";
-import { PICTURES, pictureUrl, type LandingPicture } from "./pictures";
+import { CompareMoods } from "./CompareMoods";
+import { Reveal, Section } from "./Section";
 
 /**
  * "Light" (PRD-009 section 4b). What it says is what the studio's Lighting card and README say today:
@@ -9,13 +8,8 @@ import { PICTURES, pictureUrl, type LandingPicture } from "./pictures";
  *    softbox size and height;
  *  - the photographer can be asked to move the key light (one undo step);
  *  - the room is lit in one of two moods, Noir or Daylight, chosen when you come in (README 1a, ADR-002).
- * The two pictures are Studio view in each mood, window screenshots made by scripts/landing-capture.mjs.
+ * The picture is Studio view in each mood, window screenshots made by scripts/landing-capture.mjs, one over the other.
  */
-const MOODS: { name: string; picture: LandingPicture }[] = [
-  { name: "Noir", picture: PICTURES.roomNoir },
-  { name: "Daylight", picture: PICTURES.roomDaylight },
-];
-
 const POINTS: { title: string; text: string }[] = [
   { title: "Six setups to start from", text: "Rembrandt, Glass edge, Butterfly, Clamshell, High-key and Rim-lit." },
   { title: "Three lights, all yours", text: "A key, a fill and a rim light. Choose each one's shape, power, colour temperature, size and height." },
@@ -24,30 +18,20 @@ const POINTS: { title: string; text: string }[] = [
 
 export function LightSection() {
   return (
-    <Section id="light" title="Place the light. See where it falls." lede="Pick a mood when you come in, Noir or Daylight, then light the product from the setups or by hand.">
-      <ul className="grid gap-6 md:grid-cols-2">
-        {MOODS.map(({ name, picture }) => (
-          <li key={name}>
-            <figure>
-              <Image
-                src={pictureUrl(picture)}
-                alt={picture.alt}
-                width={picture.width}
-                height={picture.height}
-                unoptimized
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="h-auto w-full rounded-2xl bg-muted"
-              />
-              <figcaption className="mt-3 text-sm font-medium">{name}</figcaption>
-            </figure>
-          </li>
-        ))}
-      </ul>
-      <ul className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-3">
-        {POINTS.map((p) => (
+    <Section id="light" eyebrow="Light" title="Place the light. See where it falls." lede="Pick a mood when you come in, Noir or Daylight, then light the product from the setups or by hand.">
+      <Reveal>
+        <CompareMoods />
+        <p className="mt-3 text-sm text-[var(--lp-muted)]">The same room in both moods. Drag the line.</p>
+      </Reveal>
+      <ul className="mt-10 grid gap-3 sm:grid-cols-3">
+        {POINTS.map((p, i) => (
           <li key={p.title}>
-            <p className="font-medium">{p.title}</p>
-            <p className="mt-1.5 text-pretty text-sm text-muted-foreground">{p.text}</p>
+            <Reveal i={i}>
+              <div className="lp-card h-full p-6">
+                <p className="font-medium">{p.title}</p>
+                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
+              </div>
+            </Reveal>
           </li>
         ))}
       </ul>
