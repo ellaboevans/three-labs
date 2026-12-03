@@ -11,7 +11,7 @@
  * Deterministic (seeded). Browser only (a canvas).
  */
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { mulberry32 } from "../../dataviz/rng";
+import { mulberry32 } from "../rng";
 import { strapPoint, WATCH_MM } from "./shapes";
 
 /** Pixels per millimetre in the texture. */

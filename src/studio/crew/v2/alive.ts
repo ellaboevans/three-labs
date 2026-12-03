@@ -11,7 +11,7 @@
  * Blinks follow a fixed, seeded schedule on his own clock, so the same moment always looks the same
  * (RULES 29): every 2.4 to 5.6 s, a fifth of a second each.
  */
-import { mulberry32 } from "../../../dataviz/rng";
+import { mulberry32 } from "../../rng";
 
 /** Frames a second while only the idle moves. */
 export const IDLE_HZ = 12;

@@ -10,7 +10,7 @@
  * It also says where each item was drawn (`Box`), so the preview can put handles on the selected
  * one and find what was clicked.
  */
-import { mulberry32 } from "../../dataviz/rng";
+import { mulberry32 } from "../rng";
 import { clipFade, titleAlpha, titlePose, transformAt, type Clip, type ClipAmount, type CropSide, type Fit, type ItemKind, type Look, type Motion, type Overlay, type Title, type TitleColor, type TitlePlace, type TitlePose, type TitleSize, type TitleStyle, type TransitionKind } from "./project";
 import { drawSticker, STICKER_DEFS } from "./stickers";
 

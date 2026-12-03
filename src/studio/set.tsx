@@ -10,7 +10,7 @@ import {
   RepeatWrapping,
   type Texture,
 } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { EnvContext } from "./envmap";
 import { Rod } from "./softbox";
 import { CYC, ROOM, poseToPos, type CamPose } from "./shots";

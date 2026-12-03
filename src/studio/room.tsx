@@ -12,7 +12,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
 } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { Rod } from "./softbox";
 import { BACKDROPS, type LightCfg, type LightId, type Vec3 } from "./lights";
 import { ROOM, TETHER } from "./shots";

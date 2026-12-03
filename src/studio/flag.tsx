@@ -16,7 +16,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import type { ChartId } from "./bake/atlas";
 import { GHANA_FLAG, US_FLAG } from "./identity";
 import { useBaked, withChart } from "./roomLight";

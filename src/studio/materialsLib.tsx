@@ -8,7 +8,7 @@
  */
 import { useContext } from "react";
 import { AdditiveBlending, CanvasTexture, DoubleSide, RepeatWrapping, type Side, type Texture } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { EnvContext } from "./envmap";
 import { FABRICS, GEM_DEFS, GLASSES, MATTE, METALS, PAPER, PICTURE_SURFACES, PLASTICS, type FabricKind, type GlassKind, type MetalFinish, type PictureSurfaceDef, type PlasticKind } from "./materials";
 import type { GemKind, PictureMaterial } from "./products/catalog";

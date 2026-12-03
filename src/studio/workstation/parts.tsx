@@ -11,7 +11,7 @@
  */
 import { useMemo } from "react";
 import { CanvasTexture, CatmullRomCurve3, ExtrudeGeometry, Path, RepeatWrapping, Shape, SRGBColorSpace, TubeGeometry, Vector3 } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { Rod } from "../softbox";
 import { slab } from "./geo";
 import { PhotoQuads } from "./PhotoQuads";

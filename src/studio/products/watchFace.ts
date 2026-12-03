@@ -11,7 +11,7 @@
  * come from `arms.ts`.
  */
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { mulberry32 } from "../../dataviz/rng";
+import { mulberry32 } from "../rng";
 import { ARMS_H, ARMS_W, COAT_ASPECT } from "./arms";
 import { drawWatchBrandMark, WATCH_BRAND } from "./credit";
 import { WATCH_MM as W } from "./shapes";

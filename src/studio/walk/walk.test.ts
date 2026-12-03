@@ -8,7 +8,7 @@
  */
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mulberry32 } from "../../dataviz/rng";
+import { mulberry32 } from "../rng";
 import { defaultDoc, lightCfg, LIGHT_IDS, reduce, type StudioDoc } from "../doc";
 import { PRESETS } from "../lights";
 import { SHOTS } from "../shots";

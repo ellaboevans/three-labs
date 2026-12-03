@@ -9,7 +9,7 @@
  * interfaces, and not their code.
  */
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { MARKS, PHOTO_APPS } from "./brands";
 import { LAPTOP_CANVAS, MONITOR_CANVAS } from "./screenLayout";
 export { LAPTOP_CANVAS, LAPTOP_PHOTOS, MONITOR_CANVAS, MONITOR_PHOTOS } from "./screenLayout";

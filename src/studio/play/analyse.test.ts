@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { mulberry32 } from "../../dataviz/rng";
+import { mulberry32 } from "../rng";
 import { decodePng } from "../products/picture/testset/decodePng";
 import {
   analyse,

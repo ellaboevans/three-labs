@@ -6,7 +6,7 @@
  * Marks and names come from `brands.ts`, the one file that has them.
  */
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { CAMERA, CAMERA_LCD } from "../camera/spec";
 import { BOX_MAKER, CAMERA_TEXT, drawCameraWordmark, drawLaptopMark, drawMonitorWordmark, MARKS, TETHER_LABEL } from "./brands";
 

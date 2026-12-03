@@ -1,7 +1,7 @@
 /** Phase 5 (ADR-004 §5): share links carry the scene document, are read strictly, and never carry pictures or models. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mulberry32 } from "../dataviz/rng";
+import { mulberry32 } from "./rng";
 import { defaultDoc, reduce, validateDoc, type StudioDoc } from "./doc";
 import { decodeShare, encodeShare, fromBase64Url, shareable, shareCodeIn, SHARE_MAX_CHARS, SHARE_MAX_JSON, toBase64Url } from "./share";
 import type { ImportRef, PictureRef } from "./products/catalog";

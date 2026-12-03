@@ -1,4 +1,4 @@
-/** Small seeded PRNG so every reload draws the same "dataset". */
+/** Small seeded PRNG so every reload draws the same scene: the same set dressing, textures and presets. */
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {

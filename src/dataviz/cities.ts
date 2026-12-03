@@ -1,4 +1,4 @@
-import { mulberry32 } from "./rng";
+import { mulberry32 } from "@/studio/rng";
 
 export interface City {
   name: string;

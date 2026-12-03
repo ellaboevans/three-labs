@@ -1,4 +1,4 @@
-import { gauss, mulberry32 } from "./rng";
+import { gauss, mulberry32 } from "@/studio/rng";
 
 export type Layout = "clusters" | "sphere" | "grid" | "galaxy";
 

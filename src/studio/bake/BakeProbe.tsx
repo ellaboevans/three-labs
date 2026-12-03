@@ -43,7 +43,7 @@ import {
   type WebGLRenderTarget,
 } from "three";
 import { ProgressiveLightMap } from "three/examples/jsm/misc/ProgressiveLightMap.js";
-import { mulberry32 } from "@/dataviz/rng";
+import { mulberry32 } from "@/studio/rng";
 import { FLAG_CENTRE, FLAG_W, PICTURE_LIGHT, US_FLAG_CENTRE, US_FLAG_W, US_FLAG_YAW } from "../flagGeometry";
 import { BAKE_COMPONENTS, MOOD_SPECS, type BakeComponent, type BakeMix, type Mood } from "../mood";
 import { ROOM } from "../shots";
