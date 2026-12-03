@@ -20,6 +20,12 @@ export const PICTURES = {
   presetJewellery: { file: "preset-jewellery-noir.webp", width: 899, height: 1123, alt: "The Jewellery preset: a gold ring with a single stone, standing upright on a black turntable." },
   roomNoir: { file: "room-noir.webp", width: 2560, height: 1440, alt: "Studio view in the Noir mood: a brick loft with windows showing a deep blue evening, softboxes on stands, and a bottle on a turntable against a black backdrop." },
   roomDaylight: { file: "room-daylight.webp", width: 2560, height: 1440, alt: "The same studio in the Daylight mood: bright windows, paler brick and a lighter floor, with the same lights and the bottle on its turntable." },
+  shotHero: { file: "shot-hero.webp", width: 1685, height: 1123, alt: "Hero 3/4: the bottle slightly off-axis and a touch above, with the glass sphere and a black cylinder soft behind it." },
+  shotFront: { file: "shot-front.webp", width: 1685, height: 1123, alt: "Front: the bottle dead centre at label height, the clean packshot." },
+  shotLow: { file: "shot-low.webp", width: 1685, height: 1123, alt: "Low hero: the camera near the floor looking up, so the bottle stands tall against the dark backdrop." },
+  shotHigh: { file: "shot-high.webp", width: 1685, height: 1123, alt: "High 45 degrees: raised and angled down, showing the shoulder, the cap and the turntable's surface." },
+  shotMacro: { file: "shot-macro.webp", width: 1685, height: 1123, alt: "Label macro: close in on the label, the letters sharp and the edges soft." },
+  shotOverhead: { file: "shot-overhead.webp", width: 1685, height: 1123, alt: "Overhead: looking straight down at the gold cap on the round turntable, with four yellow corner marks." },
 } as const satisfies Record<string, LandingPicture>;
 
 export const pictureUrl = (p: LandingPicture) => `/landing/${p.file}`;

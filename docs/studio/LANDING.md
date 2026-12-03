@@ -138,6 +138,16 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added. |
 | Phones | Code and screenshots only | Two pictures stack on a phone and sit side by side from 768 px. Not tried on a real phone (M6 open). |
 
+### Camera section (PRD-009 4c), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Content | Sourced | The six shots from `src/studio/shots.ts`; exposure, focal length and aperture, the four frame shapes and the quality names from the Camera card; "Capture PNG saves a PNG". One draft line was reworded after a check: "Cinema takes longer and looks best" had no source for stills; ADR-009 supports "the highest setting", so that is what it says. The Render (path traced) button is left out on purpose: its limits are not yet summed up in a line the page can stand behind. |
+| Break it | Verified | No new overflow at 195, 320, 390 or 1440 px. The six shots are a 2-column grid on a phone and 3 columns from 640 px, so nothing needs a swipe. |
+| Layout shift | Verified, with limits | Slow 4G, cache off, 4x CPU on phone widths, scrolling through: CLS 0, 11 of 11 images loaded, at all four widths. Dev server, not a production build. |
+| Animations | Approve | None added. |
+| Looked at | Yes | Desktop (light) and phone (dark) screenshots of the section; the six pictures are distinct and match their captions. |
+
 **A mistake in the capture, found at this gate, and its fix.** The capture script saved a wrong `room-daylight.webp`: it showed the gallery wall. When the gallery step was added, the studio's saved view (it keeps its setup and view on the device) was restored on the next page load, so the Daylight room picture was taken from the gallery view. It was caught only when the section was looked at, because the picture list's test checks sizes and hashes, not what a picture shows. The script now clears the studio's storage before every page load, and all 14 stills were looked at again after the re-run. **Rule from this: after every re-run of the capture, look at every output; a size and a hash do not say what a picture shows.**
 
 Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
