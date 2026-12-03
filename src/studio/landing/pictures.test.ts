@@ -27,13 +27,15 @@ test("every picture the page lists is in the manifest, at the size it says, with
 });
 
 test("the clip the page offers is the one the capture recorded: same file, bytes, hash, 1920 x 1080, H.264, no sound", () => {
-  const m = manifest.files.find((f) => f.file === CLIP.file) as ({ bytes: number; sha256: string; codec?: string; width: number; height: number; audioStreams?: number; durationSeconds?: number }) | undefined;
+  const m = manifest.files.find((f) => f.file === CLIP.file) as ({ bytes: number; sha256: string; codec?: string; width: number; height: number; audioStreams?: number; durationSeconds?: number; fps?: string }) | undefined;
   assert.ok(m, "the clip is not in captures.json");
   assert.equal(m.width, CLIP.width);
   assert.equal(m.height, CLIP.height);
   assert.equal(m.codec, "h264");
   assert.equal(m.audioStreams, 0, "the page says the clip has no sound");
+  assert.equal(CLIP.audio, false, "the player shows \"No sound\" rather than a volume control");
   assert.equal(Math.round(m.durationSeconds ?? 0), CLIP.seconds);
+  assert.equal(`${CLIP.fps}/1`, m.fps, "frame stepping uses the clip's own rate");
   const file = path.join(ROOT, "public/landing", CLIP.file);
   assert.equal(statSync(file).size, m.bytes);
   assert.equal(createHash("sha256").update(readFileSync(file)).digest("hex"), m.sha256);

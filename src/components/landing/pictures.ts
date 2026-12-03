@@ -31,7 +31,7 @@ export const PICTURES = {
   editor: { file: "editor-turntable.webp", width: 2560, height: 1440, alt: "The studio's video editor: a media library on the left, the preview in the middle with the bottle, properties on the right, and the turntable clip as thumbnails on a timeline below." },
 } as const satisfies Record<string, LandingPicture>;
 
-/** The turntable clip (6 s, 1920 x 1080, H.264, no sound): listed in `captures.json` like the pictures, and tested the same way. */
-export const CLIP = { file: "turntable-bottle-noir.mp4", width: 1920, height: 1080, seconds: 6, label: "A six-second turntable of the bottle, recorded by the studio. It has no sound." } as const;
+/** The turntable clip (6 s, 1920 x 1080, 30 fps, H.264, no sound): listed in `captures.json` like the pictures, and tested the same way. */
+export const CLIP = { file: "turntable-bottle-noir.mp4", width: 1920, height: 1080, seconds: 6, fps: 30, audio: false, label: "A six-second turntable of the bottle, recorded by the studio. It has no sound." } as const;
 
 export const pictureUrl = (p: LandingPicture) => `/landing/${p.file}`;

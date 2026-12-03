@@ -1,8 +1,9 @@
 import { MiniTimelineArt, RecordModesArt, SizeLadderArt, WaveformArt } from "./Artwork";
 import { Em, FeatureCard } from "./FeatureCard";
 import { Frame } from "./Frame";
-import { CLIP, PICTURES, pictureUrl } from "./pictures";
+import { PICTURES } from "./pictures";
 import { Reveal, Section } from "./Section";
+import { VideoDialog } from "./VideoDialog";
 
 /**
  * "Video" (PRD-009 section 4d). What it says is what PRD-007, PRD-008 and ADR-014/015 say, and what the studio's
@@ -12,9 +13,9 @@ import { Reveal, Section } from "./Section";
  *  - every frame is drawn one at a time, none dropped, so making it can take longer than it lasts;
  *  - the editor: trim, split and reorder, titles, transitions, effects, filters, a song with fades, MP4 export;
  *  - everything on this computer.
- * The clip is a native <video> with preload="none" and a poster: the 5.5 MB file is not fetched until someone presses
- * play (LANDING P1), it never autoplays (A8), and the page needs no client JavaScript for it. (The hero plays the same
- * clip in place, on request, with its own button.)
+ * The clip is its first frame in a viewfinder frame (VideoDialog.tsx); pressing it opens the clip in a dialog with the
+ * page's own player (MediaPlayer.tsx). The 5.5 MB file is not fetched until then (LANDING P1) and nothing plays by
+ * itself (A8). (The hero plays the same clip in place, on request, with its own button.)
  */
 
 export function VideoSection() {
@@ -23,24 +24,7 @@ export function VideoSection() {
       <div className="grid gap-3 lg:grid-cols-2">
         <Reveal>
           <figure>
-            <div className="lp-frame aspect-video">
-              {/* preload="none": nothing of the clip is fetched until play is pressed */}
-              <video
-                controls
-                playsInline
-                loop
-                preload="none"
-                poster={pictureUrl(PICTURES.clipPoster)}
-                width={CLIP.width}
-                height={CLIP.height}
-                aria-label={CLIP.label}
-                className="absolute inset-0 h-full w-full object-cover outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--lp-brass)]"
-              >
-                <source src={`/landing/${CLIP.file}`} type="video/mp4" />
-                Your browser cannot play this video.
-              </video>
-              <span className="lp-readout top-9 left-9">Turntable · {CLIP.seconds} s · {CLIP.height}p</span>
-            </div>
+            <VideoDialog />
             <figcaption className="mt-3 text-sm text-[var(--lp-muted)]">Made by the studio. Press play.</figcaption>
           </figure>
         </Reveal>

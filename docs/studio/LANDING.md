@@ -161,6 +161,19 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added; no autoplay (A8). |
 | Looked at | Yes | Desktop (dark) and phone (light) screenshots of the section. The editor picture is small enough that its labels cannot be read on the page; it shows the editor's shape, and the line under it says what it is. |
 
+### The video player (owner's request), 2026-12-03
+
+The native `<video controls>` in the Video section is replaced by the page's own player, opened in a dialog. **Built:** `VideoDialog.tsx` (the poster in its frame, a play button and the length; pressing it opens a shadcn Dialog), `MediaPlayer.tsx` (the player) and `playback.ts` (time formatting, keys and speeds, tested in `src/studio/landing/playback.test.ts`). Controls: play and pause (also a click on the picture), a scrubber that shows how much has loaded and the time under the pointer, the time, "No sound" in place of a volume control because the clip has none (L4; a clip with sound gets mute and a volume slider), speed (0.25× to 2×), loop, picture in picture where the browser has it, full screen (also a double-click), frame by frame when paused (`,` and `.`, at the clip's 30 fps), YouTube's keys, a list of the keys, and loading and error states with a retry. The controls fade while the clip plays and the pointer rests; they come back on movement, a key or keyboard focus.
+
+**Rules kept:** P1, because the player and its `<video>` mount only while the dialog is open, and closing it empties the element, which stops the download and frees the decoder. P2, because the playhead, the loaded bar and the time are written to the DOM from one `requestAnimationFrame` loop that runs only while playing (no React render per frame). A8, because it plays only when opened. A3 to A6 (easing, durations, scale from 0.95, transform and opacity only, reduced motion keeps the fades). 16a (four Speaker icons and Repeat added to `icons.ts`) and 16b (Dialog, DropdownMenu, Popover, Tooltip, Slider and Button from `src/components/ui`). The scrubber is a hand-built `role="slider"`, as the editor's timeline is, because shadcn's Slider re-renders to move and shows no loaded range. `DialogContent` gained an `overlayClassName` prop, used here for a darker backdrop.
+
+**Two Chrome findings, worked around:** a `<video>` without `controls` reports `tabIndex` 0 but cannot take focus, so the dialog's focus trap wrapped Tab to it and got stuck (fixed with `tabIndex={-1}`). Also, the trap pulls focus back to the dialog when a node inside it is removed while focus is between two controls, which tooltips opening and closing did. So the player's tooltips go in a layer outside the dialog (inside the player in full screen) and open on hover only.
+
+| Check | Result | How |
+| --- | --- | --- |
+| Interactions, with real input | Verified | Chrome (installed, headless), development server: 0 requests for the clip before opening and 1 after. It plays on opening and the player has focus. K pauses; Home then `.` `.` lands at 0.083 s (2.5 frames) and `,` at 0.05 s; 5 jumps to 3 s; `>` sets 1.5×; the menu sets 0.5×; a mouse drag on the scrubber from 25% to 75% lands at 4.5 s; with loop off it ends and offers Play again, which replays; F enters and leaves full screen with the dialog still open. Escape closes the dialog (after any open layer), the `<video>` is gone and focus is back on the trigger. It reopens and plays. Tab cycles through all controls 40 times with no drop. Controls hide after 2.5 s at rest while playing. No console errors or warnings, in dark and light. |
+| Not done | Open | Safari and Firefox (fastSeek, webkit full screen, no picture in picture in Firefox); a real screen reader; a production build; the size the player adds to the page's script (it loads with the page, not on demand); a real phone. |
+
 ### Privacy and "What it won't do" sections (PRD-009 5 and 6), 2026-12-03
 
 | Gate | Result | What it rests on |

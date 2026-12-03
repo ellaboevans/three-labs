@@ -529,3 +529,39 @@
 @media (prefers-reduced-motion: reduce) {
   .capture-wrap, .capture-wrap[data-open="true"] { transition: none; }
 }
+
+/* The landing page's video player (MediaPlayer.tsx), opened in a dialog that is portalled outside `.landing`: always dark,
+   because it frames a picture, and with its own tokens so its tooltips and menus (portalled inside it, so they also show
+   in full screen) take the same colours. The accent is the light brass of the frames' corner marks. */
+.lp-player,
+.lp-player-tips {
+  color-scheme: dark;
+  --lp-player-accent: #d9be75;
+  --background: #0e0d0d;
+  --foreground: #ede9e3;
+  --popover: #1e1c1b;
+  --popover-foreground: #ede9e3;
+  --accent: #2a2827;
+  --accent-foreground: #ede9e3;
+  --muted: rgb(255 255 255 / 0.2);
+  --muted-foreground: #a19c94;
+  --primary: #ede9e3;
+  --primary-foreground: #0e0d0d;
+  --border: #2a2827;
+  --ring: #d9be75;
+}
+/* the loading ring appears only if loading lasts, so a quick start shows no flash of it */
+@keyframes lp-player-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.lp-player-wait {
+  animation: lp-player-wait 150ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both;
+}
+/* the player's tooltips are put here, outside the dialog (MediaPlayer.tsx, Tip): a layer of their own above it */
+.lp-player-tips {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}

@@ -67,6 +67,12 @@ export {
   CornersInIcon,
   GridNineIcon,
   MonitorPlayIcon,
+  // the landing page's video player
+  RepeatIcon,
+  SpeakerHighIcon,
+  SpeakerLowIcon,
+  SpeakerSlashIcon,
+  SpeakerXIcon,
   // the editor: stage D (timeline tools, layers and sound, output, templates)
   CropIcon,
   FlagIcon,
