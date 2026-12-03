@@ -1,22 +1,32 @@
 "use client";
 
 /**
- * The editor's timeline (PRD-008): labelled tracks (text, overlay, video, music) under a ruler, with
- * the playhead across them. Clips carry pictures from their recordings and small badges for what
- * has been done to them (speed, filter, effects); each cut has a marker that opens its transition;
- * every item shows its keyframes as diamonds (click one to go to it).
+ * The editor's timeline (PRD-008; ADR-015 "A modern editor"): a ruler in timecode over the tracks
+ * (text, overlay, video, music), with the playhead across them.
  *
- * Click to select; Shift- or ⌘-click to add to the selection (for Copy, Cut and Delete). Drag a clip
+ * - Clips carry pictures from their recordings and small badges for what has been done to them.
+ *   Clips joined by a transition meet at a seam halfway through it, with the transition's marker
+ *   on the seam: it overlaps them in time, not on the screen.
+ * - The music shows its waveform, shaped by its volume and fades.
+ * - Every item shows its keyframes as diamonds (click one to go to it).
+ *
+ * Click to select; Shift- or ⌘-click to add to the selection; right-click for a menu. Drag a clip
  * to move it, drag the edges of the selected clip to trim it, drag a title or an overlay or their
- * edges, click or drag the ruler to move the playhead. A drag shows its result as it goes and
- * becomes one undo step when it is let go.
+ * edges, click or drag the ruler to move the playhead. ⌘ or Ctrl with the wheel zooms. A drag shows
+ * its result as it goes and becomes one undo step when it is let go. While playing, the view follows.
  */
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { clipDuration, clipStarts, EDIT_LIMITS, keyOnTimeline, snap, timelineFps, titleRows, totalLength, transitionInto, type Clip, type EditProject, type ItemRef, type Keyframe } from "@/studio/edit/project";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { clipDuration, clipSeams, clipStarts, EDIT_LIMITS, gainAt, hasEffects, keyOnTimeline, musicGain, snap, timelineFps, titleRows, totalLength, transitionInto, type Clip, type EditProject, type ItemRef, type Keyframe } from "@/studio/edit/project";
 import { LOOK_NAME } from "@/studio/edit/compose";
 import { STICKER_DEFS } from "@/studio/edit/stickers";
-import { tileAt, type Thumbs } from "@/studio/edit/media";
+import { tileAt, type Peaks, type Thumbs } from "@/studio/edit/media";
+import { formatTime, rulerSteps, timecode } from "@/studio/edit/timecode";
+import { CornersOutIcon, FilmStripIcon, GaugeIcon, ImageSquareIcon, IntersectIcon, MusicNotesIcon, PaletteIcon, PlusIcon, SlidersHorizontalIcon, SparkleIcon, StickerIcon, TextTIcon, type Icon } from "@/components/ui/icons";
 import { useClock, type Clock } from "./clock";
+import { T } from "./theme";
+import { cx, mono, Tip } from "./ui";
+
+export { formatTime, timecode } from "@/studio/edit/timecode";
 
 export type Selection = { kind: "clip"; id: number } | { kind: "title"; id: number } | { kind: "overlay"; id: number } | { kind: "music" } | null;
 /** A recording's pictures, `"failed"` when they could not be made, or absent while they are. */
@@ -24,26 +34,24 @@ export type ClipPictures = Thumbs | "failed" | undefined;
 
 export const sameSel = (a: Selection, b: Selection) => !!a && !!b && a.kind === b.kind && (a.kind === "music" || (b.kind !== "music" && a.id === b.id));
 
-export const formatTime = (t: number) => {
-  const s = Math.max(0, t);
-  const m = Math.floor(s / 60);
-  return `${m}:${(s - m * 60).toFixed(1).padStart(4, "0")}`;
-};
-
 type Drag =
   | { kind: "trim"; id: number; edge: "in" | "out"; x0: number; a: number; b: number }
   | { kind: "move"; id: number; x0: number; dx: number }
   | { kind: "span"; item: "title" | "overlay"; id: number; mode: "move" | "start" | "end"; x0: number; s: number; e: number }
-  | { kind: "seek" };
+  /** Moving the playhead: `dx` is where it was taken hold of, from its line (0 for a click on the ruler). */
+  | { kind: "seek"; dx: number };
 
 interface Props {
   project: EditProject;
   clock: Clock;
+  playing: boolean;
   /** Everything selected; the last is the one the properties show. */
   selected: readonly Selection[];
   /** Pixels a second. */
   pps: number;
   thumbs: Record<string, ClipPictures>;
+  /** The song's waveform, when it has been worked out. */
+  peaks: Peaks | null;
   onSeek: (t: number) => void;
   /** `additive`: Shift or ⌘ was held, so it is added to (or taken from) the selection. */
   onSelect: (s: Selection, additive: boolean) => void;
@@ -53,13 +61,64 @@ interface Props {
   onAddMusic: () => void;
   /** A cut's marker was clicked: the clip after the cut. */
   onCut: (id: number) => void;
+  /** ⌘ or Ctrl and the wheel: zoom by this factor. */
+  onZoom: (factor: number) => void;
+  /** A right-click on an item: the page's context menu (which opens by itself) is for this one. */
+  onMenu: (s: NonNullable<Selection>) => void;
 }
 
-const ROW = { ruler: 24, video: 64, title: 26, overlay: 26, music: 30, gap: 6 } as const;
-const HANDLE = 9;
-/** The track labels' column, pixels. */
-export const HEADER_W = 76;
+const ROW = { ruler: 28, title: 28, overlay: 28, video: 60, music: 44, gap: 4 } as const;
+const HANDLE = 8;
+/** The track names' column, pixels. */
+export const HEADER_W = 112;
 const additive = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => e.shiftKey || e.metaKey || e.ctrlKey;
+
+/** The family a CSS variable names, for drawing on a canvas (which cannot read the variable). */
+const cssFont = (v: string, fallback: string) => (typeof window === "undefined" ? fallback : getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fallback);
+
+/** The ruler: marks and timecodes, drawn once for each zoom (never per frame). */
+function Ruler({ width, pps, fps }: { width: number; pps: number; fps: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1, 16384 / Math.max(1, width));
+    c.width = Math.max(1, Math.round(width * dpr));
+    c.height = Math.round(ROW.ruler * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, width, ROW.ruler);
+    const { major, minor, frames } = rulerSteps(pps, fps);
+    const px = (x: number) => Math.round(x * dpr) / dpr + 0.5 / dpr;
+    g.lineWidth = 1 / dpr;
+    g.strokeStyle = "rgba(255,255,255,0.10)";
+    g.beginPath();
+    const n = Math.ceil(width / pps / minor);
+    for (let i = 0; i <= n; i++) {
+      const t = i * minor;
+      if (Math.abs(t / major - Math.round(t / major)) < 1e-6) continue;
+      const x = px(t * pps);
+      g.moveTo(x, ROW.ruler - 4);
+      g.lineTo(x, ROW.ruler);
+    }
+    g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.22)";
+    g.fillStyle = T.text3;
+    g.font = `10.5px ${cssFont("--font-geist-mono", "ui-monospace, monospace")}`;
+    g.textBaseline = "middle";
+    g.beginPath();
+    for (let i = 0; i * major * pps <= width; i++) {
+      const t = i * major;
+      const x = px(t * pps);
+      g.moveTo(x, ROW.ruler - 8);
+      g.lineTo(x, ROW.ruler);
+      const tc = timecode(t, fps);
+      g.fillText(frames ? tc.slice(3) : tc.slice(3, 8), x + 5, ROW.ruler / 2 - 2);
+    }
+    g.stroke();
+  }, [width, pps, fps]);
+  return <canvas ref={ref} className="pointer-events-none absolute left-0 top-0" style={{ width, height: ROW.ruler }} aria-hidden="true" />;
+}
 
 /** An item's keyframes, as diamonds along its block (click one to go to it). */
 function Diamonds({ project, item, keys, start, pps, onSeek, height }: { project: EditProject; item: ItemRef; keys: readonly Keyframe[]; start: number; pps: number; onSeek: (t: number) => void; height: number }) {
@@ -69,20 +128,20 @@ function Diamonds({ project, item, keys, start, pps, onSeek, height }: { project
         const at = keyOnTimeline(project, item, k.t);
         if (at === null) return null;
         return (
-          <button
-            key={k.t}
-            type="button"
-            aria-label={`Keyframe at ${formatTime(at)}`}
-            title={`Keyframe at ${formatTime(at)}`}
-            data-key-at={at.toFixed(3)}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSeek(at);
-            }}
-            className="absolute z-10 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-black/70 bg-amber-200 hover:bg-white"
-            style={{ left: (at - start) * pps, top: height - 9 }}
-          />
+          <Tip key={k.t} text={`Keyframe at ${formatTime(at)}`}>
+            <button
+              type="button"
+              aria-label={`Keyframe at ${formatTime(at)}`}
+              data-key-at={at.toFixed(3)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSeek(at);
+              }}
+              className="absolute z-10 size-[9px] -translate-x-1/2 rotate-45 rounded-[2px] bg-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.75)] transition-transform hover:scale-125 hover:bg-[var(--ed-accent-hi)]"
+              style={{ left: Math.round((at - start) * pps), top: height - 10 }}
+            />
+          </Tip>
         );
       })}
     </>
@@ -101,12 +160,12 @@ function ClipStrip({ clip, width, pps, thumbs }: { clip: Pick<Clip, "in" | "out"
     c.width = Math.max(1, Math.round(width * dpr));
     c.height = Math.max(1, Math.round(ROW.video * dpr));
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = "#1c1c1f";
+    g.fillStyle = T.video;
     g.fillRect(0, 0, width, ROW.video);
     if (!thumbs) return;
     if (thumbs === "failed") {
       // say so, not a blank block
-      g.fillStyle = "#2a2a2e";
+      g.fillStyle = "#20232b";
       for (let x = -ROW.video; x < width; x += 14) {
         g.beginPath();
         g.moveTo(x, ROW.video);
@@ -116,54 +175,141 @@ function ClipStrip({ clip, width, pps, thumbs }: { clip: Pick<Clip, "in" | "out"
         g.fill();
       }
       g.fillStyle = "rgba(255,255,255,0.6)";
-      g.font = "11px system-ui, sans-serif";
+      g.font = `11px ${cssFont("--font-geist-sans", "system-ui, sans-serif")}`;
       g.fillText("Pictures unavailable (the clip still plays)", 10, 40);
       return;
     }
     const tw = (thumbs.tileW / thumbs.tileH) * ROW.video;
     for (let x = 0; x < width; x += tw) {
       const i = tileAt(thumbs.times, clip.in + (x / pps) * clip.speed);
-      g.drawImage(thumbs.sheet, i * thumbs.tileW, 0, thumbs.tileW, thumbs.tileH, x, 0, tw, ROW.video);
+      g.drawImage(thumbs.sheet, i * thumbs.tileW, 0, thumbs.tileW, thumbs.tileH, Math.round(x), 0, Math.ceil(tw), ROW.video);
     }
   }, [clip.in, clip.out, clip.speed, width, pps, thumbs]);
-  return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" style={{ width, height: ROW.video }} aria-hidden="true" />;
+  return <canvas ref={ref} className="pointer-events-none absolute inset-y-0" style={{ width, height: ROW.video }} aria-hidden="true" />;
 }
 
-/** The playhead: the only part of the timeline that redraws as time passes. */
-function Playhead({ clock, pps }: { clock: Clock; pps: number }) {
+/** The song's waveform over the length of the edit, shaped by its volume and fades, with the volume line on top. */
+function Waveform({ width, pps, offset, peaks, curve }: { width: number; pps: number; offset: number; peaks: Peaks | null; curve: { t: number; v: number }[] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    const h = ROW.music;
+    const dpr = Math.min(2, window.devicePixelRatio || 1, 8192 / Math.max(1, width));
+    c.width = Math.max(1, Math.round(width * dpr));
+    c.height = Math.round(h * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, width, h);
+    const mid = h / 2 + 6;
+    if (peaks) {
+      g.fillStyle = "rgba(52, 211, 153, 0.62)";
+      const per = peaks.perSecond;
+      for (let x = 0; x < width; x += 2) {
+        const t0 = x / pps, t1 = (x + 2) / pps;
+        const a = Math.floor((offset + t0) * per), b = Math.max(a + 1, Math.floor((offset + t1) * per));
+        let m = 0;
+        for (let i = a; i < b && i < peaks.data.length; i++) if (peaks.data[i] > m) m = peaks.data[i];
+        // loudness as editors draw it: on a decibel scale (−48 dB to 0 dB), so a quiet song still shows its shape
+        const db = m > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(m) + 48) / 48)) : 0;
+        const v = db * gainAt(curve, t0) * (h / 2 - 9);
+        if (v > 0.4) g.fillRect(x, mid - v, 1.25, v * 2);
+      }
+    }
+    // the volume, as a line: flat at its level, ramps where it fades
+    g.strokeStyle = "rgba(236, 253, 245, 0.7)";
+    g.lineWidth = 1;
+    g.beginPath();
+    curve.forEach((p, i) => {
+      const x = p.t * pps, y = 6 + (1 - p.v) * (h - 12);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.stroke();
+  }, [width, pps, offset, peaks, curve]);
+  return <canvas ref={ref} className="pointer-events-none absolute inset-0" style={{ width, height: ROW.music }} aria-hidden="true" />;
+}
+
+/**
+ * The playhead: the only part of the timeline that redraws as time passes. With `head`, its handle on
+ * the ruler. Its head and its line can be taken hold of and dragged (a hand over them, a closed hand
+ * while dragging); the hold zone is wider than the line, so it is easy to catch.
+ */
+function Playhead({ clock, pps, head, onGrab }: { clock: Clock; pps: number; head?: boolean; onGrab: (e: ReactPointerEvent) => void }) {
   const time = useClock(clock);
   return (
-    <div className="pointer-events-none absolute left-0 top-0 z-30 h-full w-px bg-white will-change-transform" style={{ transform: `translateX(${time * pps}px)` }} data-playhead>
-      <span className="absolute -left-[5px] top-0 h-3 w-[11px] rounded-b-sm bg-white" />
+    <div className="group/ph pointer-events-none absolute left-0 top-0 z-30 h-full w-0 will-change-transform" style={{ transform: `translateX(${Math.round(time * pps)}px)` }} data-playhead={head ? undefined : true}>
+      <span className="absolute inset-y-0 left-0 w-[1.5px] bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.4)] transition-[width] group-hover/ph:w-[2px]" aria-hidden="true" />
+      <span className="pointer-events-auto absolute inset-y-0 -left-[3.5px] w-2 cursor-grab active:cursor-grabbing" onPointerDown={onGrab} data-playhead-line />
+      {head ? (
+        <span
+          className="pointer-events-auto absolute -left-[5.25px] bottom-0 h-[14px] w-3 cursor-grab rounded-[3px] rounded-b-[6px] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform after:absolute after:-inset-x-1.5 after:-inset-y-1 after:content-[''] hover:scale-110 active:cursor-grabbing"
+          onPointerDown={onGrab}
+          aria-hidden="true"
+          data-playhead-head
+        />
+      ) : null}
     </div>
   );
 }
 
-/** What has been done to a clip, as short labels. */
-function badges(c: Clip): string[] {
-  const out: string[] = [];
-  if (c.speed !== 1) out.push(`${c.speed.toFixed(2).replace(/0$/, "")}×`);
-  if (c.look !== "none") out.push(LOOK_NAME[c.look]);
-  if (c.brightness || c.contrast || c.saturation) out.push("Adjust");
-  if (c.vignette || c.blur || c.grain || c.motion !== "none" || c.fadeIn || c.fadeOut) out.push("Effects");
-  if (c.fit === "cover") out.push("Fill");
+/** What has been done to a clip, as small icons with a word. */
+function badges(c: Clip): { icon: Icon; text: string }[] {
+  const out: { icon: Icon; text: string }[] = [];
+  if (c.speed !== 1) out.push({ icon: GaugeIcon, text: `${c.speed.toFixed(2).replace(/0$/, "")}×` });
+  if (c.look !== "none") out.push({ icon: PaletteIcon, text: LOOK_NAME[c.look] });
+  if (c.brightness || c.contrast || c.saturation) out.push({ icon: SlidersHorizontalIcon, text: "Adjust" });
+  if (hasEffects(c)) out.push({ icon: SparkleIcon, text: "Effects" });
+  if (c.fit === "cover") out.push({ icon: CornersOutIcon, text: "Fill" });
   return out;
 }
 
-export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSelect, onTrim, onMove, onSpanTimes, onAddMusic, onCut }: Props) {
+export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks, onSeek, onSelect, onTrim, onMove, onSpanTimes, onAddMusic, onCut, onZoom, onMenu }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
+  const tracks = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const heads = useRef<HTMLDivElement>(null);
   const fps = timelineFps(project);
   const total = totalLength(project);
   const span = Math.max(total, 8) + 2;
-  const width = span * pps;
+  const width = Math.ceil(span * pps);
   const isSel = (s: Selection) => selected.some((x) => sameSel(x, s));
   // x within the track, from the event itself (the track is the nearest [data-track] around it)
   const xOf = (e: { clientX: number; currentTarget: EventTarget }) => e.clientX - ((e.currentTarget as HTMLElement).closest("[data-track]")?.getBoundingClientRect().left ?? 0);
   const timeOf = (e: { clientX: number; currentTarget: EventTarget }) => Math.max(0, Math.min(total, snap(xOf(e) / pps, fps)));
 
+  // ⌘ or Ctrl and the wheel zooms (a listener of our own: React's wheel listener cannot stop the page zooming)
+  const zoom = useRef(onZoom);
+  useEffect(() => {
+    zoom.current = onZoom;
+  });
+  useEffect(() => {
+    const el = tracks.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoom.current(Math.exp(-e.deltaY * 0.004));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // while playing, the view follows the playhead a page at a time
+  useEffect(() => {
+    if (!playing) return;
+    return clock.subscribe(() => {
+      const el = tracks.current;
+      if (!el) return;
+      const x = clock.get() * pps;
+      if (x > el.scrollLeft + el.clientWidth - 24 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - 24);
+    });
+  }, [playing, clock, pps]);
+
   // the clips as they are drawn: a trim in progress changes one clip's length
   const shown = project.clips.map((c) => (drag?.kind === "trim" && drag.id === c.id ? { ...c, in: drag.a, out: drag.b } : c));
   const starts = clipStarts({ clips: shown });
+  const seams = clipSeams({ clips: shown });
 
   const capture = (e: ReactPointerEvent, d: Drag) => {
     e.stopPropagation();
@@ -173,7 +319,7 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
 
   const onPointerMove = (e: ReactPointerEvent) => {
     if (!drag) return;
-    if (drag.kind === "seek") onSeek(timeOf(e));
+    if (drag.kind === "seek") onSeek(Math.max(0, Math.min(total, snap((xOf(e) - drag.dx) / pps, fps))));
     else if (drag.kind === "move") setDrag({ ...drag, dx: xOf(e) - drag.x0 });
     else if (drag.kind === "trim") {
       const c = project.clips.find((x) => x.id === drag.id);
@@ -216,12 +362,13 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
     }
   };
 
-  // ruler marks: about every 80 px, on a round number of seconds
-  const step = [0.5, 1, 2, 5, 10, 15, 30, 60].find((s) => s * pps >= 80) ?? 120;
-  const marks: number[] = [];
-  for (let t = 0; t <= span; t += step) marks.push(t);
+  /** A right-click: select it (unless it is already in the selection); the event goes on up to the page's context menu. */
+  const menu = (s: NonNullable<Selection>) => () => {
+    if (!isSel(s)) onSelect(s, false);
+    onMenu(s);
+  };
 
-  const moved = <T extends { id: number; start: number; end: number }>(item: "title" | "overlay", x: T): T => (drag?.kind === "span" && drag.item === item && drag.id === x.id ? { ...x, start: drag.s, end: drag.e } : x);
+  const moved = <U extends { id: number; start: number; end: number }>(item: "title" | "overlay", x: U): U => (drag?.kind === "span" && drag.item === item && drag.id === x.id ? { ...x, start: drag.s, end: drag.e } : x);
   const titlesShown = project.titles.map((t) => moved("title", t));
   const overlaysShown = project.overlays.map((o) => moved("overlay", o));
   const tRows = titleRows(titlesShown);
@@ -230,47 +377,60 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
   const overlayLanes = Math.max(1, ...oRows.map((r) => r + 1));
   const music = project.music;
   const musicInfo = music ? project.media[music.media] : null;
+  const curve = useMemo(() => (music ? musicGain(music, total) : []), [music, total]);
 
-  const top = { titles: ROW.ruler + ROW.gap } as { titles: number; overlays: number; video: number; music: number };
+  const top = { titles: ROW.gap } as { titles: number; overlays: number; video: number; music: number };
   top.overlays = top.titles + titleLanes * ROW.title + ROW.gap;
   top.video = top.overlays + overlayLanes * ROW.overlay + ROW.gap;
   top.music = top.video + ROW.video + ROW.gap;
-  const height = top.music + ROW.music + ROW.gap;
-  const head = "flex items-center gap-1.5 px-2 text-[10px] uppercase tracking-[0.12em] text-white/45";
+  const height = top.music + ROW.music + 10;
+
+  // the two scrolling parts follow the tracks: the ruler sideways, the names up and down
+  const onScroll = () => {
+    const t = tracks.current;
+    if (!t) return;
+    if (ruler.current) ruler.current.scrollLeft = t.scrollLeft;
+    if (heads.current) heads.current.scrollTop = t.scrollTop;
+  };
 
   /** A title's or an overlay's block: select (or add to the selection), drag to move, drag its edges. */
-  const spanBlock = (item: "title" | "overlay", x: { id: number; start: number; end: number; keys: Keyframe[] }, orig: { start: number; end: number }, row: number, rowH: number, label: string, tone: string) => {
-    const sel = isSel({ kind: item, id: x.id });
+  const spanBlock = (item: "title" | "overlay", x: { id: number; start: number; end: number; keys: Keyframe[] }, orig: { start: number; end: number }, row: number, label: string, I: Icon, color: string) => {
+    const s = { kind: item, id: x.id } as const;
+    const sel = isSel(s);
+    const h = ROW.title - 6;
     return (
       <div
         key={`${item}-${x.id}`}
         role="button"
         tabIndex={0}
         aria-pressed={sel}
+        aria-label={label}
         data-title={item === "title" ? x.id : undefined}
         data-overlay={item === "overlay" ? x.id : undefined}
-        className={`absolute flex cursor-grab items-center overflow-visible rounded-md border px-2 text-[11px] ${sel ? `z-10 ${tone} text-white ring-1 ring-white/50` : `${tone} text-white/80 opacity-80`}`}
-        style={{ left: x.start * pps, top: row * rowH + 2, height: rowH - 4, width: Math.max(10, (x.end - x.start) * pps) }}
+        className={cx("group absolute flex cursor-grab items-center gap-1.5 overflow-visible rounded-[7px] px-2 text-[11.5px] font-medium text-white transition-[filter] hover:brightness-110", sel ? "z-10 shadow-[0_0_0_2px_var(--ed-accent),0_4px_14px_-4px_rgba(0,0,0,0.7)]" : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]")}
+        style={{ left: Math.round(x.start * pps), top: row * ROW.title + 3, height: h, width: Math.max(12, Math.round((x.end - x.start) * pps)), background: `color-mix(in srgb, ${color} ${sel ? 52 : 34}%, #121216)` }}
         onPointerDown={(e) => {
+          if (e.button !== 0) return;
           if (additive(e)) {
             e.stopPropagation();
-            onSelect({ kind: item, id: x.id }, true);
+            onSelect(s, true);
             return;
           }
-          onSelect({ kind: item, id: x.id }, false);
+          onSelect(s, false);
           capture(e, { kind: "span", item, id: x.id, mode: "move", x0: xOf(e), s: orig.start, e: orig.end });
         }}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect({ kind: item, id: x.id }, false)}
+        onContextMenu={menu(s)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(s, false)}
       >
+        <I size={12} weight="bold" className="pointer-events-none shrink-0" style={{ color }} aria-hidden="true" />
         <span className="pointer-events-none truncate">{label}</span>
-        <Diamonds project={project} item={{ kind: item, id: x.id }} keys={x.keys} start={x.start} pps={pps} onSeek={onSeek} height={rowH - 4} />
+        <Diamonds project={project} item={s} keys={x.keys} start={x.start} pps={pps} onSeek={onSeek} height={h} />
         {sel
           ? (["start", "end"] as const).map((mode) => (
               <span
                 key={mode}
                 aria-hidden="true"
-                className={`absolute top-0 h-full cursor-ew-resize bg-white/80 ${mode === "start" ? "left-0 rounded-l" : "right-0 rounded-r"}`}
-                style={{ width: 7 }}
+                className={cx("absolute inset-y-[3px] w-[5px] cursor-ew-resize rounded-full bg-white/90", mode === "start" ? "left-[3px]" : "right-[3px]")}
                 onPointerDown={(e) => capture(e, { kind: "span", item, id: x.id, mode, x0: xOf(e), s: orig.start, e: orig.end })}
               />
             ))
@@ -279,64 +439,91 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
     );
   };
 
+  const lanes: { key: string; y: number; h: number; name: string; icon: Icon; color: string; note?: string }[] = [
+    { key: "text", y: top.titles, h: titleLanes * ROW.title, name: "Text", icon: TextTIcon, color: T.title },
+    { key: "overlay", y: top.overlays, h: overlayLanes * ROW.overlay, name: "Overlay", icon: ImageSquareIcon, color: T.overlay },
+    { key: "video", y: top.video, h: ROW.video, name: "Video", icon: FilmStripIcon, color: T.text2, note: project.clips.length ? String(project.clips.length) : undefined },
+    { key: "music", y: top.music, h: ROW.music, name: "Music", icon: MusicNotesIcon, color: T.music, note: music ? `${Math.round(music.volume * 100)}%` : undefined },
+  ];
+  const clearAndSeek = (e: ReactPointerEvent) => e.target === e.currentTarget && (onSelect(null, false), capture(e, { kind: "seek", dx: 0 }), onSeek(timeOf(e)));
+  /** The playhead taken hold of (its head, or its line): it follows the pointer from there, without a jump. */
+  const grabPlayhead = (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    capture(e, { kind: "seek", dx: xOf(e) - clock.get() * pps });
+  };
+  const seeking = drag?.kind === "seek";
+
   return (
-    <div className="flex overflow-hidden rounded-xl border border-white/10 bg-black/40" data-timeline>
-      {/* the tracks' names */}
-      <div className="relative shrink-0 border-r border-white/10 bg-white/[0.02]" style={{ width: HEADER_W, height }}>
-        <div className={`absolute inset-x-0 ${head}`} style={{ top: top.titles, height: titleLanes * ROW.title }}>
-          <span aria-hidden="true" className="font-serif text-[13px] normal-case text-white/60">T</span> Text
-        </div>
-        <div className={`absolute inset-x-0 ${head}`} style={{ top: top.overlays, height: overlayLanes * ROW.overlay }}>
-          <span aria-hidden="true" className="text-white/60">✦</span> Overlay
-        </div>
-        <div className={`absolute inset-x-0 ${head}`} style={{ top: top.video, height: ROW.video }}>
-          <span aria-hidden="true" className="text-white/60">▶</span> Video
-        </div>
-        <div className={`absolute inset-x-0 ${head}`} style={{ top: top.music, height: ROW.music }}>
-          <span aria-hidden="true" className="text-white/60">♪</span> Music
+    // while the playhead is held, the hand is closed wherever the pointer goes
+    <div className={cx("group/tl grid min-h-0 flex-1 grid-cols-[auto_1fr] grid-rows-[auto_1fr] overflow-hidden", seeking && "cursor-grabbing **:cursor-grabbing!")} data-timeline data-seeking={seeking || undefined}>
+      {/* the corner over the names */}
+      <div style={{ width: HEADER_W, height: ROW.ruler }} />
+
+      {/* the ruler: click or drag to move the playhead */}
+      <div ref={ruler} className="relative overflow-hidden" style={{ height: ROW.ruler }}>
+        <div data-track className="relative cursor-pointer select-none" style={{ width, height: ROW.ruler }} onPointerDown={(e) => (capture(e, { kind: "seek", dx: 0 }), onSeek(timeOf(e)))} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} data-ruler>
+          <Ruler width={width} pps={pps} fps={fps} />
+          <Playhead clock={clock} pps={pps} head onGrab={grabPlayhead} />
         </div>
       </div>
 
-      <div className="relative min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
-        <div data-track className="relative select-none" style={{ width, height }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-          {/* ruler: click or drag to move the playhead */}
-          <div className="absolute inset-x-0 top-0 cursor-col-resize border-b border-white/10 bg-white/[0.03]" style={{ height: ROW.ruler }} onPointerDown={(e) => (capture(e, { kind: "seek" }), onSeek(timeOf(e)))} data-ruler>
-            {marks.map((t) => (
-              <span key={t} className="pointer-events-none absolute top-0 h-full border-l border-white/15 pl-1 font-mono text-[10px] leading-[24px] text-white/45" style={{ left: t * pps }}>
-                {formatTime(t)}
-              </span>
-            ))}
-          </div>
-
-          {/* track lanes: clicking an empty part of one clears the selection and moves the playhead */}
-          {(
-            [
-              [top.titles, titleLanes * ROW.title, "bg-white/[0.02]"],
-              [top.overlays, overlayLanes * ROW.overlay, "bg-white/[0.025]"],
-              [top.music, ROW.music, "bg-white/[0.02]"],
-            ] as const
-          ).map(([y, h, bg]) => (
-            <div key={y} className={`absolute inset-x-0 ${bg}`} style={{ top: y, height: h }} onPointerDown={(e) => e.target === e.currentTarget && (onSelect(null, false), capture(e, { kind: "seek" }), onSeek(timeOf(e)))} />
+      {/* the tracks' names */}
+      <div ref={heads} className="relative min-h-0 overflow-hidden" style={{ width: HEADER_W }}>
+        <div className="relative" style={{ height }}>
+          {lanes.map((l) => (
+            <div key={l.key} className="absolute inset-x-0 flex items-center gap-2 pl-4 pr-3" style={{ top: l.y, height: l.h }} data-lane-head={l.key}>
+              <l.icon size={14} weight="bold" className="shrink-0" style={{ color: l.color }} aria-hidden="true" />
+              <span className="text-[12px] font-medium text-[var(--ed-text-2)]">{l.name}</span>
+              {l.note ? <span className={cx(mono, "ml-auto text-[10.5px] text-[var(--ed-text-3)]")}>{l.note}</span> : null}
+            </div>
           ))}
-          <div className="pointer-events-none absolute inset-x-0 bg-white/[0.03]" style={{ top: top.video, height: ROW.video }} />
+        </div>
+      </div>
+
+      {/* the tracks */}
+      <div ref={tracks} className="relative min-h-0 min-w-0 overflow-auto overscroll-contain [scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin]" onScroll={onScroll}>
+        <div data-track className="relative select-none" style={{ width, height }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+          {/* lanes: clicking an empty part of one clears the selection and moves the playhead */}
+          {lanes.map((l) => (
+            <div key={l.key} className="absolute inset-x-0 rounded-[8px] bg-white/[0.018]" style={{ top: l.y, height: l.h }} onPointerDown={clearAndSeek} />
+          ))}
 
           {/* titles and overlays, packed into rows so that none hide another */}
           <div className="pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto" style={{ top: top.titles, height: titleLanes * ROW.title }}>
-            {titlesShown.map((t, i) => spanBlock("title", t, project.titles[i], tRows[i], ROW.title, t.text || "(empty)", "border-sky-300/60 bg-sky-400/25"))}
+            {titlesShown.map((t, i) => spanBlock("title", t, project.titles[i], tRows[i], t.text || "(empty)", TextTIcon, T.title))}
           </div>
           <div className="pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto" style={{ top: top.overlays, height: overlayLanes * ROW.overlay }}>
             {overlaysShown.map((o, i) =>
-              spanBlock("overlay", o, project.overlays[i], oRows[i], ROW.overlay, o.kind === "sticker" ? `${o.sticker ? STICKER_DEFS[o.sticker].name : ""} sticker` : (o.media && project.media[o.media]?.name) || "Picture", "border-fuchsia-300/60 bg-fuchsia-400/25"),
+              spanBlock(
+                "overlay",
+                o,
+                project.overlays[i],
+                oRows[i],
+                o.kind === "sticker" ? `${o.sticker ? STICKER_DEFS[o.sticker].name : ""} sticker` : (o.media && project.media[o.media]?.name) || "Picture",
+                o.kind === "sticker" ? StickerIcon : ImageSquareIcon,
+                T.overlay,
+              ),
             )}
           </div>
 
           {/* clips */}
-          <div className="absolute inset-x-0" style={{ top: top.video, height: ROW.video }} onPointerDown={(e) => e.target === e.currentTarget && (onSelect(null, false), capture(e, { kind: "seek" }), onSeek(timeOf(e)))}>
-            {shown.length === 0 ? <p className="pointer-events-none px-3 text-[11px] leading-[64px] text-white/40">No clips yet. Record a turntable video and press &ldquo;Edit video…&rdquo;.</p> : null}
+          <div className="absolute inset-x-0" style={{ top: top.video, height: ROW.video }} onPointerDown={clearAndSeek}>
+            {shown.length === 0 ? (
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[min(100%,560px)] items-center gap-2 rounded-[8px] border border-dashed border-[var(--ed-line-3)] px-4 text-[12px] text-[var(--ed-text-3)]">
+                <FilmStripIcon size={16} aria-hidden="true" />
+                Your clips appear here. Record a turntable video in the studio, then choose &ldquo;Edit video…&rdquo;.
+              </div>
+            ) : null}
             {shown.map((c, i) => {
-              const sel = isSel({ kind: "clip", id: c.id });
+              const s = { kind: "clip", id: c.id } as const;
+              const sel = isSel(s);
               const moving = drag?.kind === "move" && drag.id === c.id;
-              const w = Math.max(4, clipDuration(c) * pps);
+              const dur = clipDuration(c);
+              // drawn from the seam before it to the seam after it (each halfway through a transition)
+              const full = Math.max(4, dur * pps);
+              // on whole pixels, so its words and icons are drawn sharp
+              const x0 = Math.round(seams[i].from * pps) + 1;
+              const w = Math.max(4, Math.round(seams[i].to * pps) - 1 - x0);
               const info = project.media[c.media];
               const tags = badges(c);
               return (
@@ -345,33 +532,43 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
                   role="button"
                   tabIndex={0}
                   aria-pressed={sel}
-                  aria-label={`Clip ${i + 1}: ${info?.name ?? ""}, ${formatTime(clipDuration(c))}`}
+                  aria-label={`Clip ${i + 1}: ${info?.name ?? ""}, ${formatTime(dur)}`}
                   data-clip={c.id}
-                  className={`absolute top-0 cursor-grab rounded-md border ${sel ? "z-10 border-amber-300 ring-2 ring-amber-300/60" : "border-white/25"} ${moving ? "z-20 cursor-grabbing opacity-80 shadow-xl" : ""}`}
-                  style={{ left: starts[i] * pps, width: w, height: ROW.video, transform: moving ? `translateX(${drag.dx}px)` : undefined }}
+                  className={cx("group absolute top-0 cursor-grab rounded-[8px] transition-[filter] hover:brightness-110", sel && "z-10", moving && "z-20 cursor-grabbing opacity-85 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)]")}
+                  style={{ left: x0, width: w, height: ROW.video, transform: moving ? `translateX(${drag.dx}px)` : undefined }}
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
                     if (additive(e)) {
                       e.stopPropagation();
-                      onSelect({ kind: "clip", id: c.id }, true);
+                      onSelect(s, true);
                       return;
                     }
-                    onSelect({ kind: "clip", id: c.id }, false);
+                    onSelect(s, false);
                     capture(e, { kind: "move", id: c.id, x0: xOf(e), dx: 0 });
                   }}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect({ kind: "clip", id: c.id }, false)}
+                  onContextMenu={menu(s)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(s, false)}
                 >
-                  <div className="absolute inset-0 overflow-hidden rounded-md">
-                    <ClipStrip clip={c} width={w} pps={pps} thumbs={thumbs[c.media]} />
+                  <div className="absolute inset-0 overflow-hidden rounded-[8px]">
+                    <div className="absolute inset-y-0" style={{ left: Math.round(starts[i] * pps) - x0, width: full }}>
+                      <ClipStrip clip={c} width={full} pps={pps} thumbs={thumbs[c.media]} />
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-black/70 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-2 top-1.5 flex items-center gap-2 text-[11px]">
+                      <span className="truncate font-medium text-white drop-shadow">{info?.name}</span>
+                      <span className={cx(mono, "ml-auto shrink-0 text-[10.5px] text-white/75")}>{formatTime(dur)}</span>
+                    </div>
+                    <div className="pointer-events-none absolute bottom-1.5 left-2 flex max-w-[calc(100%-16px)] gap-1 overflow-hidden">
+                      {tags.map((t) => (
+                        <span key={t.text} className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-black/65 px-1.5 text-[10px] font-medium leading-4 text-white/90 backdrop-blur-sm">
+                          <t.icon size={10} weight="bold" aria-hidden="true" />
+                          {t.text}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <span className="pointer-events-none absolute left-1 top-1 flex max-w-[calc(100%-8px)] gap-1 overflow-hidden">
-                    {tags.map((t) => (
-                      <span key={t} className="shrink-0 rounded bg-black/65 px-1 text-[9px] leading-[14px] text-amber-100">
-                        {t}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="pointer-events-none absolute bottom-0.5 left-1.5 max-w-[calc(100%-12px)] truncate rounded bg-black/60 px-1 font-mono text-[10px] text-white/85">{formatTime(clipDuration(c))}</span>
-                  <Diamonds project={{ ...project, clips: shown }} item={{ kind: "clip", id: c.id }} keys={c.keys} start={starts[i]} pps={pps} onSeek={onSeek} height={ROW.video} />
+                  <div className={cx("pointer-events-none absolute inset-0 rounded-[8px]", sel ? "shadow-[inset_0_0_0_2px_var(--ed-accent)]" : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]")} />
+                  <Diamonds project={{ ...project, clips: shown }} item={s} keys={c.keys} start={seams[i].from} pps={pps} onSeek={onSeek} height={ROW.video} />
                   {sel
                     ? (["in", "out"] as const).map((edge) => (
                         <span
@@ -380,13 +577,15 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
                           aria-label={edge === "in" ? "Trim the start" : "Trim the end"}
                           aria-valuenow={edge === "in" ? c.in : c.out}
                           data-trim={edge}
-                          className={`absolute top-0 h-full cursor-ew-resize bg-amber-300/90 ${edge === "in" ? "left-0 rounded-l" : "right-0 rounded-r"}`}
+                          className={cx("absolute top-0 grid h-full cursor-ew-resize place-items-center bg-[var(--ed-accent)]", edge === "in" ? "left-0 rounded-l-[8px]" : "right-0 rounded-r-[8px]")}
                           style={{ width: HANDLE }}
                           onPointerDown={(e) => {
                             const orig = project.clips.find((x) => x.id === c.id)!;
                             capture(e, { kind: "trim", id: c.id, edge, x0: xOf(e), a: orig.in, b: orig.out });
                           }}
-                        />
+                        >
+                          <span className="h-5 w-[2px] rounded-full bg-white/80" />
+                        </span>
                       ))
                     : null}
                 </div>
@@ -397,46 +596,57 @@ export function Timeline({ project, clock, selected, pps, thumbs, onSeek, onSele
               if (i === 0 || drag?.kind === "move") return null;
               const len = transitionInto({ clips: shown }, i);
               return (
-                <button
-                  key={`cut-${c.id}`}
-                  type="button"
-                  data-cut={c.id}
-                  aria-label={c.transition ? `Transition before clip ${i + 1}: ${c.transition.kind}` : `Add a transition before clip ${i + 1}`}
-                  title={c.transition ? "Change this transition" : "Add a transition here"}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => onCut(c.id)}
-                  className={`absolute z-20 grid h-5 w-5 -translate-x-1/2 place-items-center rounded-[5px] border text-[11px] leading-none ${c.transition ? "border-amber-200 bg-amber-300 text-black" : "border-white/40 bg-neutral-900/90 text-white/70 hover:bg-neutral-700"}`}
-                  style={{ left: (starts[i] + len / 2) * pps, top: (ROW.video - 20) / 2 }}
-                >
-                  {c.transition ? "⧓" : "+"}
-                </button>
+                <Tip key={`cut-${c.id}`} text={c.transition ? "Change this transition" : "Add a transition here"}>
+                  <button
+                    type="button"
+                    data-cut={c.id}
+                    aria-label={c.transition ? `Transition before clip ${i + 1}: ${c.transition.kind}` : `Add a transition before clip ${i + 1}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => onCut(c.id)}
+                    className={cx(
+                      "absolute z-20 grid size-6 -translate-x-1/2 place-items-center rounded-full transition-[transform,opacity,background-color] duration-150 hover:scale-110",
+                      c.transition ? "bg-[var(--ed-accent)] text-white shadow-[0_2px_8px_rgba(0,0,0,0.7)]" : "bg-[#1d1d22] text-white/80 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.15),0_2px_8px_rgba(0,0,0,0.7)] focus-visible:opacity-100 group-hover/tl:opacity-100",
+                    )}
+                    style={{ left: Math.round((starts[i] + len / 2) * pps), top: (ROW.video - 24) / 2 }}
+                  >
+                    {c.transition ? <IntersectIcon size={12} weight="bold" aria-hidden="true" /> : <PlusIcon size={12} weight="bold" aria-hidden="true" />}
+                  </button>
+                </Tip>
               );
             })}
           </div>
 
           {/* music: it runs the length of the edit */}
-          <div className="absolute inset-x-0" style={{ top: top.music, height: ROW.music }}>
+          <div className="absolute inset-x-0" style={{ top: top.music, height: ROW.music }} onPointerDown={clearAndSeek}>
             {music && musicInfo ? (
               <div
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSel({ kind: "music" })}
+                aria-label={`Music: ${musicInfo.name}`}
                 data-music
-                className={`absolute top-0 flex h-full cursor-pointer items-center overflow-hidden rounded-md border px-2 text-[11px] ${isSel({ kind: "music" }) ? "border-emerald-300 bg-emerald-400/30 text-white" : "border-emerald-300/40 bg-emerald-400/15 text-white/80"}`}
-                style={{ left: 0, width: Math.max(40, total * pps) }}
-                onPointerDown={(e) => (e.stopPropagation(), onSelect({ kind: "music" }, additive(e)))}
+                className="absolute top-0 cursor-pointer overflow-hidden rounded-[8px] transition-[filter] hover:brightness-110"
+                style={{ left: 0, width: Math.max(40, Math.round(total * pps)), height: ROW.music, background: "color-mix(in srgb, var(--ed-music) 20%, #0e1411)" }}
+                onPointerDown={(e) => e.button === 0 && (e.stopPropagation(), onSelect({ kind: "music" }, additive(e)))}
+                onContextMenu={menu({ kind: "music" })}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect({ kind: "music" }, false)}
               >
-                <span className="pointer-events-none truncate">{musicInfo.name} · {Math.round(music.volume * 100)}%</span>
+                <Waveform width={Math.max(40, total * pps)} pps={pps} offset={music.offset} peaks={peaks} curve={curve} />
+                <span className="pointer-events-none absolute left-2 top-1.5 flex max-w-[calc(100%-16px)] items-center gap-1.5 truncate text-[11px] font-medium text-white/90">
+                  <MusicNotesIcon size={12} weight="bold" aria-hidden="true" />
+                  {musicInfo.name}
+                </span>
+                <span className={cx("pointer-events-none absolute inset-0 rounded-[8px]", isSel({ kind: "music" }) ? "shadow-[inset_0_0_0_2px_var(--ed-accent)]" : "shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22)]")} />
               </div>
             ) : (
-              <button type="button" onClick={onAddMusic} className="absolute left-1 top-0 h-full rounded-md border border-dashed border-emerald-300/40 px-3 text-[11px] text-emerald-200/80 hover:bg-emerald-400/10">
-                + Add music…
+              <button type="button" onClick={onAddMusic} className="absolute inset-y-0 left-0 inline-flex items-center gap-2 rounded-[8px] border border-dashed border-[color-mix(in_srgb,var(--ed-music)_45%,transparent)] px-4 text-[12px] font-medium text-[#6ee7b7] transition-colors hover:bg-[color-mix(in_srgb,var(--ed-music)_10%,transparent)]">
+                <PlusIcon size={14} weight="bold" aria-hidden="true" />
+                Add music
               </button>
             )}
           </div>
 
-          <Playhead clock={clock} pps={pps} />
+          <Playhead clock={clock} pps={pps} onGrab={grabPlayhead} />
         </div>
       </div>
     </div>

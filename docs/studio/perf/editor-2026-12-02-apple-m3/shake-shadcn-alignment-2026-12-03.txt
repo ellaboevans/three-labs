@@ -1,0 +1,50 @@
+The shake, shadcn/ui and alignment (2026-12-03). Apple M3, Chrome (DevTools driver) on Metal, 1920x964 at 1x
+(the owner's Dell P2417H is 1920x1080 at 1x) and 1440x900 at 2x.
+
+THE SHAKE
+Reported: the view shakes up and down while playing, and at rest after pausing.
+Not reproduced by (all 0 layout shifts, 0 elements moving, 1 painted frame at rest):
+- opening the editor directly; through the studio with the turntable on; after leaving and re-entering twice;
+- 192 combinations of window size (1100x600 to 2048x1041), zoom (0.9 to 2.2) and frame shape;
+- the picture's top and bottom edges on every frame while playing (plain, vintage + vignette + grain, zoom in);
+- the owner's own dev server (port 3000), in a throwaway profile; its log shows no browser errors.
+Reproduced by: clicking Play with the mouse and leaving the pointer on it. About 0.5 s later:
+  library/viewer height 588 -> 568.5; toolbar y 648 -> 628.5; timeline y 696 -> 676.5; picture 381x476 -> 365x457.
+  It went back when the tooltip hid (a press, a key, a scroll), and came again over any button.
+Cause: the tooltip was an ordinary block at the bottom of the page: role=tooltip, position static, y 944.5, h 19.5,
+  class "" (shake-before-tooltip-in-the-layout.png). No class from editor.module.css was applied anywhere
+  (root, sliders, tooltip, toasts, scrollbars): next.config.ts sends "*.css" through the Tailwind loader `as: "*.css"`,
+  so a CSS module is compiled as plain CSS and its class map is empty.
+After (same script, and through the studio from a real recording):
+  pointer resting on Play before playing (tooltip shows): shifts 0, moving {} 
+  playing, clicked with the mouse, pointer left there:     shifts 0, moving {} (the Play button's own hover growth aside)
+  paused, pointer still on Play:                           shifts 0, moving {}
+  pointer moving over every button for 9 s:                shifts 0, moving {}
+  tooltips: position fixed, inside the editor's floating layer; the page moved 0 times of 9.
+Playing with the pointer on Play, three runs of 5 s: p50 16.7 ms, p99 17.5 to 17.6 ms, worst 33.4 to 100 ms (one gap over 50 ms in the first run).
+
+THE PLAY ICON
+Before: 17 px icon in a 40 px button = 11.5 px each side; the glyph's weight 0.40 px right and 0.44 px low of the
+circle's centre (measured on an 8x capture), plus the 1 px nudge of the version before. After: 18 px, no nudge.
+
+ALIGNMENT AUDIT (run in the page; clip, title and music selected; every library tab)
+- icon-only buttons: icon centre against button centre: 0 off of 26 to 34 checked.
+- icons beside words: within 1 px of the words' centre line: 0 off.
+- rows (top bar, toolbar, transport, property rows, track names): every item within 1 px of the row's centre: 0 off of 14 to 18.
+  Found first: the three upright dividers 14 to 16 px above the line (shadcn's separator stretched). Fixed.
+- whole pixels: icons on a fractional vertical position: 27 at first (18.2 px and 15.8 px line heights, 10.5 px rail
+  labels, 77.6 px tiles, timeline blocks at fractional positions); 0 after. 4 to 8 icons that follow words still sit on a
+  fractional horizontal position (the words' width is not a whole number of pixels): left.
+- edges: properties header, tabs and cards start at the same x; library title and tiles at the same x;
+  toolbar icons and track icons at the same x (84).
+
+SHADCN/UI (dev and production)
+- select, dropdown menu, context menu (on a clip: 7 items; on empty track: Paste), dialog (shortcuts; "?" opens it),
+  popover (export: 450 frames, AAC, 2.0 to 3.2 s), toasts (Sonner: notice; exporting with Cancel; made with Download):
+  all inside the editor's floating layer, in its colours.
+- Escape closed the dialog and kept the selection; arrows on a slider's thumb changed the value and did not seek.
+- Found and fixed: a tooltip around a toggle overwrote its on/off state ("Fit" showed unchosen).
+- Console by type: none in the editor; requests leaving the site: none.
+- Production: tooltips floated (toolbar did not move), the menu's background rgb(23,23,27), no dev hook.
+  Editor chunk 130,742 bytes gzipped (76,881 before): Radix menus, select, dialog, popover, scroll area, and Sonner.
+Not checked: Safari and Firefox; 4K playback again (the player did not change); a screen reader.

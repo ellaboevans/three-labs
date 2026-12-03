@@ -69,6 +69,22 @@ export async function probePicture(file: Blob, name: string): Promise<ImageMedia
   return { kind: "image", name: cleanName(name), bytes: file.size, width, height };
 }
 
+/**
+ * Small pictures of logos for the library: one per picture (by its hash), checked like any decode,
+ * made once and kept for the visit. They are small (256 px), so they are never closed, and a page
+ * that is hidden and shown again finds them still drawable.
+ */
+const logoCache = new Map<string, Promise<ImageBitmap>>();
+export function logoThumb(key: string, blob: () => Promise<Blob | null>): Promise<ImageBitmap> {
+  let p = logoCache.get(key);
+  if (!p) {
+    p = blob().then((b) => (b ? decodePicture(b, 256) : Promise.reject(new Error("the picture is not on this computer"))));
+    logoCache.set(key, p);
+    p.catch(() => logoCache.delete(key));
+  }
+  return p;
+}
+
 /** The sample rate songs are decoded and mixed at. */
 export const MIX_RATE = 48_000;
 
@@ -96,6 +112,47 @@ export function decodeSong(key: string, blob: Blob): Promise<AudioBuffer> {
     if (song?.key === key) song = null;
   });
   return buffer;
+}
+
+/** How many waveform peaks a second of song is summed into, for the timeline. */
+export const PEAKS_PER_SECOND = 100;
+
+/** A song's waveform: the loudest sample in each 1/100 s, 0 to 1 (both channels). */
+export interface Peaks {
+  perSecond: number;
+  data: Float32Array;
+}
+
+/** Waveforms by media key: worked out once each from the decoded song, kept for the visit (small: 60 kB for 10 minutes). */
+const peakCache = new Map<string, Promise<Peaks>>();
+export function songPeaks(key: string, blob: () => Promise<Blob | null>): Promise<Peaks> {
+  let p = peakCache.get(key);
+  if (!p) {
+    p = (async () => {
+      const b = await blob();
+      if (!b) throw new Error("the song is not on this computer");
+      const audio = await decodeSong(key, b);
+      const per = Math.max(1, Math.round(audio.sampleRate / PEAKS_PER_SECOND));
+      const n = Math.ceil(audio.length / per);
+      const data = new Float32Array(n);
+      for (let c = 0; c < audio.numberOfChannels; c++) {
+        const ch = audio.getChannelData(c);
+        for (let i = 0; i < n; i++) {
+          let m = data[i];
+          const end = Math.min(ch.length, (i + 1) * per);
+          for (let j = i * per; j < end; j++) {
+            const v = ch[j] < 0 ? -ch[j] : ch[j];
+            if (v > m) m = v;
+          }
+          data[i] = m;
+        }
+      }
+      return { perSecond: audio.sampleRate / per, data };
+    })();
+    peakCache.set(key, p);
+    p.catch(() => peakCache.delete(key));
+  }
+  return p;
 }
 
 /** Frames of one recording, at one size. */

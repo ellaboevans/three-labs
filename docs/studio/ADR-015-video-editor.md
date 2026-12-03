@@ -8,7 +8,7 @@ Status: **Proposed** (2026-12-02). The owner approved the direction ("Let's go w
 - Opus where AAC cannot be made, labelled;
 - two OFL fonts.
 
-Product side: PRD-008. **Stages A, B and C are built and accepted by the owner (2026-12-03):** see "Stage A as built", "Stage B as built" and "Stage C as built" (2026-12-03: logos, stickers, keyframes, copy and paste; the user's own pictures let in as logos at the owner's request).
+Product side: PRD-008. **Stages A, B and C are built and accepted by the owner (2026-12-03).** Since 2026-12-03 the editor is its own page, with a sharper layout and one icon set (see "The editor as its own page"; ADR-016), awaiting acceptance. see "Stage A as built", "Stage B as built" and "Stage C as built" (2026-12-03: logos, stickers, keyframes, copy and paste; the user's own pictures let in as logos at the owner's request).
 
 ## Context
 
@@ -391,6 +391,292 @@ The owner asked for "logos and stickers and the keyframes next", and for copy, c
 - Dragging a title on the picture (the same code as overlays, not driven).
 - A keyframed clip, frame by frame, in an exported file.
 
+## The editor as its own page, and a sharper editor (2026-12-03)
+
+The owner asked for the editor to be "a full page on its own so it doesn't look like it is being rendered in a modal", made "as professional and as sharp" as After Effects, CapCut and other editors, with one uniform icon set (ADR-016). Evidence: `perf/editor-2026-12-02-apple-m3/page-2026-12-03.txt` and the `page-*.png` pictures.
+
+### The page (`/studio/edit`)
+
+- **Where the studio lives:** in the `/studio` layout (`app/studio/layout.tsx`, `components/StudioShell.tsx`), not in a page, so it stays mounted while the editor's page is in front.
+  - It is hidden (`visibility: hidden`, the same size, so its canvas is not resized), `inert` and `aria-hidden`.
+  - It rests as before: the turntable stops and, new, so does the photographer's idle.
+  - On return it is the same studio, undo and all.
+  - **Why not a page:** with Cache Components, a page that is left is hidden with React's Activity, and every effect's cleanup runs, as on unmount (`node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`). That would have torn down the renderer, the photographer and the listeners, then built them again.
+- **Opening the address directly** does not start the studio; it starts the first time `/studio` is shown.
+- **The recording goes over in memory** (`studio/edit/handoff.ts`): "Edit video…" leaves it, then `router.push`es to the page. The page reads it, checks it (`probeRecording`), adds it, and clears it only from the effect run that kept it, so an effect run twice cannot lose it. A reload loses a recording not yet taken, as closing the dialog did.
+- **The editor's own page under Activity:**
+  - Going back to the studio hides it; its effects are cleaned up (decoders closed, an export stopped).
+  - Coming back runs them again from the project kept in the browser.
+  - Logo thumbnails and waveforms are kept by `media.ts`, as the timeline pictures are, so they are still there when it is shown again.
+- **Loading:** `EditorClient.tsx` loads `EditorPage.tsx` with `dynamic(…, { ssr: false })` (RULES 12), so the editor's code still loads only when the page opens (tested, and checked in production).
+- **Leaving:** "Studio" in the title bar, or the browser's Back. Forward brings the editor back.
+
+### The layout (structure from desktop editors; no brand, mark or colour of theirs)
+
+- **Title bar:**
+  - back to the studio;
+  - the video's facts;
+  - undo and redo;
+  - Open and Save for the project file;
+  - keyboard shortcuts;
+  - Export, which opens a popover (file name, size, picture, length, format, sound; progress and Cancel; Download when done).
+- **Panels:**
+  - library | viewer | properties over the timeline, flat panels on a darker ground;
+  - every gap is a splitter (drag, or arrow keys);
+  - the sizes are this device's choice, kept in `localStorage` (`three-lab.studio.edit-layout.v1`, read strictly), never in the edit.
+- **Library:** an icon rail, a header with the tab's action (Import logo, Add music), and picture tiles with an add badge. The Effects tiles show the clip's own picture with the effect roughly drawn over it.
+- **Viewer:**
+  - the frame on a near-black ground;
+  - an hours:minutes:seconds:frames timecode;
+  - start, frame back, play, frame on, end;
+  - the frame's shape;
+  - guides (thirds, and the action and title safe areas);
+  - full screen.
+- **Properties:**
+  - collapsible sections, with Transform named as motion-graphics tools name it (Position X and Y, Scale, Rotation, Opacity);
+  - keyframe previous, toggle and next in its header;
+  - each number can be typed (Enter sets it, Escape puts it back), stepped with ↑ ↓ (Shift: ten), or scrubbed by dragging its label (Shift ten times, Alt a tenth), one undo step per drag;
+  - choices as segmented controls; colours as swatches.
+- **Timeline:**
+  - a toolbar of icon buttons with tooltips and their keys, and a log zoom with ⌘-scroll and "fit";
+  - a ruler drawn on a canvas, with major and minor marks and timecodes (to the frame when zoomed in);
+  - track names with icons;
+  - clips with a name strip and icon badges; transition markers with icons;
+  - the music as a waveform on a decibel scale, shaped by its volume and fades, with the volume line;
+  - a playhead with a head on the ruler;
+  - it follows the playhead while playing.
+- **Status bar:** what is happening (export progress, notices, errors), "Kept in this browser", "Nothing is uploaded", and the music-rights and Opus notes.
+- **Look:**
+  - Geist at 11 to 12 px and Geist Mono for numbers;
+  - 1 px lines, 3 to 6 px radii;
+  - one blue accent for what is selected and what acts; no blur or glass;
+  - one tooltip layer for the page;
+  - tokens in `globals.css` (`.ed-root`).
+- **Keys:** Home and End are new.
+
+### Found and fixed while checking
+
+- **The waveform looked flat for a quiet song** on a linear scale; it is now drawn in decibels (−48 to 0 dB).
+- **Resizing the panels would have started a decode on every move:** the picture is resized on screen at once and read again at its new size only 140 ms after resizing stops (RULES 28j).
+- **A slider's width rule outweighed Tailwind's** (unlayered CSS beats `@layer utilities`); the rule was removed.
+
+### Checked (dev and production; numbers in the evidence file)
+
+- A real 6 s recording, made in the studio with the turntable on, went to the page with "Edit video…".
+- Studio draws:
+  - 8,200 in 2 s before;
+  - 0 while the editor was in front;
+  - 14,280 after Back;
+  - 0 after Forward;
+  - 13,600 after the Studio button;
+  - the same canvas element throughout.
+- The project came back byte for byte after Back and Forward, and the recording was not added twice.
+- Opening the address directly did not start the studio.
+- Scrub, typed values, splitters, export from the popover, Escape, tooltips and shortcuts all worked.
+- 4K 60 fps with five keyed overlays: 60 fps three times, worst gap 33 ms.
+- Production:
+  - the editor's chunk (71 KB gzipped, from 40 KB) was not loaded until the page opened;
+  - no development hook;
+  - no request left the site.
+- 1440 × 900 at 2× looked at.
+
+### Not checked
+
+- Safari and Firefox.
+- The owner's own browser and hand.
+- Full screen in a scripted browser.
+- Screen-reader use of the new controls beyond their labels.
+- Very long edits at high zoom (the ruler and strips lower their pixel ratio past 16,384 and 8,192 px).
+- **Seen, and older than this change:** "GL_INVALID_VALUE: glGetProgramiv" warnings during a studio recording (also at commit f654607); not investigated.
+
+## A modern editor (2026-12-03)
+
+The owner found the page "too basic" and asked for "a more modern sleek minimal video editor user interface", sending a screenshot from their own browser. Evidence: `perf/editor-2026-12-02-apple-m3/modern-2026-12-03.txt` and the `modern-*.png` pictures.
+
+### What the screenshot showed: a stylesheet that was not there
+
+- The owner's dev server served an older `globals.css` that lacked the `.ed-root` block defining the editor's colours. The components' classes were there but pointed at undefined variables. So:
+  - Export and Play were transparent (Play black on black);
+  - every border fell back to white;
+  - the type was the body's Arial.
+- **Decision:** the editor's colours are set **inline on its root** from `components/edit/theme.ts`. The few styles Tailwind cannot write (slider parts, scrollbars, the tooltip, entrances, loading shimmer) are in a CSS module, `editor.module.css`, which loads with the editor (as the Next docs advise for component styles: `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
+- Nothing of the editor is left in `globals.css`.
+- **Tested:** every `var(--ed-…)` used is set in `theme.ts`. **Checked in production:** with every stylesheet disabled, the colours stay.
+- Restarting a dev server that was started while files were being copied makes it compile the current stylesheet.
+
+### The design
+
+- **Ground and panels:** a near-black ground (#08080a) with soft, rounded panels (14 px) separated by 8 px gutters, which are also the splitters (invisible until hovered).
+  - The type is Geist at 12 to 13.5 px, with Geist Mono for numbers.
+  - One violet accent (#7c6cff) marks what is selected, on or in progress; the one strong button (Export) is white.
+  - Tracks keep their own colours: amber for text, pink for overlays, green for music.
+- **Top bar:**
+  - Studio, then the title, then a format chip (size, rate, length, sound);
+  - "On this device" (its tooltip says where things are kept, that the browser may clear them, and that nothing is uploaded);
+  - undo and redo;
+  - a ⋯ menu (Open project, Save project, Keyboard shortcuts, Back to the studio);
+  - Export, which shows its progress.
+- **Library:**
+  - its icon rail stands apart, at the far left;
+  - picture tiles with an add badge on hover, and a tick and accent ring when chosen;
+  - a duration chip on recordings;
+  - shimmering placeholders while pictures are made;
+  - dashed "add" tiles that say a file can be dropped there.
+- **Viewer:** the frame on a dark stage with a soft shadow, a white Play button, frame timecode, shape, guides and full screen. The empty state invites a recording.
+- **Properties:**
+  - a header with the item's name;
+  - **tabs** (a clip: Basic, Colour, Effects, Transition; a title: Text, Animate; a logo or sticker: Style or Picture, Animate; each kind remembers its tab);
+  - groups in soft cards;
+  - pill-shaped segmented choices;
+  - number fields that can still be scrubbed, typed or stepped.
+- **Timeline:**
+  - **clips joined by a transition meet at a seam halfway through it**, with the marker on the seam; before, they overlapped on the screen (`clipSeams`, tested). Empty cuts show their "+" only on hover.
+  - rounded blocks with name and duration strips and icon badges;
+  - the waveform;
+  - compact rows (28, 28, 60 and 44 px), so every track shows at the default height on a 964 px tall window.
+- **New ways of working:**
+  - a **right-click menu** on clips, titles, overlays and the music (Split, Duplicate, Transition, Copy, Cut, Paste, Delete);
+  - **dropping files anywhere on the page**: logos and music, routed by `dropKind` (tested) and checked exactly as when they are chosen; recordings are refused with a reason;
+  - **toasts** in place of the status bar (work in hand and errors stay until done; notices go after 9 s; an export's toast has Cancel, and a finished one Download);
+  - "?" opens the shortcuts.
+
+### Checked, measured, not checked
+
+- Checked in dev at 1920 × 964 (the owner's window) and 1440 × 900 at 2×, from a real studio recording, and in production: see the evidence file.
+- The editor's chunk is 77 KB gzipped (71 KB before), still loaded only on its page.
+- **Not measured again:** 4K playback (no change to the player or drawing).
+- **Not checked:** Safari and Firefox; the owner's own browser (their dev server should be restarted).
+
+## The shake, shadcn/ui in the editor, and alignment (2026-12-03)
+
+The owner reported that the view shook up and down while playing and at rest, that the Play icon was not centred, and asked for alignment across the editor and for shadcn/ui components to be used ("instead of building a component from scratch"). Evidence: `perf/editor-2026-12-02-apple-m3/shake-shadcn-alignment-2026-12-03.txt`.
+
+### The shake: a tooltip in the layout
+
+- **What it was.** With the pointer resting on a button, its tooltip appeared as an ordinary block, 19.5 px tall, at the bottom of the page. It squeezed everything above it; when it hid, the page dropped back. Clicking Play leaves the pointer on Play, so it showed while playing and at rest.
+- **Why.** `next.config.ts` sends every `.css` file through the Tailwind loader as plain CSS. A CSS module is then not a module: `import css from "./editor.module.css"` gives an empty class map, and no class from it is ever applied. The tooltip, the sliders, the scrollbars and the toasts' entrances had no styles; only the tooltip showed as a fault.
+- **Why it was missed.** The checks drove the editor with the keyboard and with scripted clicks, without leaving the pointer anywhere, and the sliders' default look was not noticed in the screenshots. The reproduction came from clicking Play with the mouse and measuring every frame.
+- **Decision.**
+  - The editor has no stylesheet of its own: no CSS modules anywhere under `src` (tested).
+  - Everything that floats (tooltips, menus, popovers, the select's list, dialogs, toasts) is put in one layer inside the editor's root that is fixed and has no size, so nothing in it can take room in the layout (tested).
+  - Checks of the editor now include the pointer resting on controls, with the layout measured on every frame.
+
+### shadcn/ui in the editor
+
+- **Used** (from `src/components/ui`, added with the shadcn CLI where missing): Button, Tooltip, Kbd, ToggleGroup (segmented choices), Tabs (the properties' tabs and the library's rail), Select, Slider (a new small size), Input, Card, Spinner, ScrollArea, Skeleton, Separator, Progress, Popover (export), DropdownMenu (the ⋯ menu), ContextMenu (the timeline), Dialog (shortcuts) and Sonner (toasts).
+- **Built in the editor, because shadcn/ui has none:** the timeline, the handles on the picture, the scrub-by-dragging number field (over Input), colour swatches, and the splitters (pixel sizes, read strictly from this device's storage; shadcn's Resizable sizes in percentages and keeps its own storage).
+- **Theme.** The editor's root carries the `dark` class and sets shadcn/ui's tokens inline, beside its own (`theme.ts`). Radix portals go to the container given by `components/ui/portal.tsx` (the editor's layer), else to the body as before.
+- **Changes to the generated files:** `cn` from `@/lib/utils`; icons through `ui/icons.ts` (RULES 16a); Sonner without `next-themes`, pinned at 2.0.8 (MIT, `ASSETS.md`).
+- **A trap, tested:** a tooltip around a toggle overwrites the toggle's `data-state` (on/off) with its own (open/closed); the tooltip goes inside the toggle.
+- **Cost:** the editor's chunk is 131 KB gzipped (77 KB before), still loaded only on its page.
+
+### Alignment
+
+- **The Play icon:** 17 px in a 40 px button left half a pixel on each side; on a 1× screen the glyph was drawn 0.44 px low and right, and an earlier 1 px nudge added to it. Now 18 px, no nudge.
+- **The rule:** an icon and what holds it are both even (or both odd), line heights are whole pixels (the root's is 18 px, not 1.4), and timeline blocks start on whole pixels.
+- **Audited in the page** (every selection, every library tab): no icon off its button's centre, no row item off its row's line, no icon on a fractional vertical position; panel edges line up. Left: a few icons that follow words sit on a fractional horizontal position.
+
+## Previews, the playhead's grab, a steady picture, panels that fit (2026-12-03)
+
+The owner asked for a grabbing cursor on the playhead, no flash when the shape changes, a preview of an effect or transition before playing the whole edit, and an Audio tab whose items fit the panel at any width. Evidence: `perf/editor-2026-12-03-previews/`.
+
+### Previews (`studio/edit/preview.ts`, `components/edit/previews.tsx`, `Player.preview`)
+
+- **Hovering a tile** in Effects, Filters or Transitions shows the change in the viewer, with a "Preview · …" badge. The edit is not changed and no undo step is taken. Leaving puts it away, with the playhead where it was.
+  - A look (filter, vignette, blur, grain) is drawn on the playhead's frame when the playhead is on the clip, so the frames already read are drawn again and nothing is decoded. Otherwise it is drawn on the clip's middle.
+  - A change that moves (a transition, zoom or pan, a fade) plays over the part it changes, silently, in a loop: 0.6 s either side of a transition, at most 6 s of a movement, a fade and 0.8 s after it (`previewPlan`, tested).
+- **Clicking** makes the change as one step. A change that moves is then played once; a look moves the playhead onto its clip if it was elsewhere.
+- **A preview starts 140 ms after the pointer settles**, so passing over tiles starts no decoder (RULES 28j). Playing (Space) puts a preview away first.
+- **Loops:** the next round's decoders are opened 0.75 s before the seam. Opening them at the seam held the picture for 0.6 to 0.7 s every round at 4K; now the worst gap is 17.6 ms.
+- **The tiles show the change on the user's clip**, drawn by the one `drawFrame` from the timeline's pictures (no decoding), filling the tile.
+  - Transition tiles show the real transition between the clips either side of the cut.
+  - A tile moves only while hovered, and holds still with "reduce motion".
+  - The CSS approximations they replace are gone.
+
+### The playhead
+
+- Its head and its line can be taken hold of, through an 8 px zone around the line: a hand over them, a closed hand while dragging, anywhere on the timeline.
+- It is held where it was taken (no jump).
+- The ruler shows a pointer, not a text cursor.
+
+### A steady picture
+
+- `Player.resize(W, H)` replaces setting the canvas's size from the page. It sets the size, which clears the canvas, then at once draws again:
+  - at rest, the frames held (at the new size and shape);
+  - while playing, a copy of the canvas.
+- Then the frames are read at the new size. A shape change or a moved splitter shows no blank frame (0 of 61 to 62 watched in production).
+
+### Panels that fit
+
+- Radix's ScrollArea wraps its content in an inline `display: table`, which grows with its widest line. A long song name pushed the Audio tab 587 px wide inside a 312 px panel, and `truncate` could not work.
+- The shared `ui/scroll-area.tsx` now makes it a block (tested). Every library and properties tab was checked with long names at the narrowest, default and widest panel sizes: nothing spills.
+
+### Not checked
+
+- Safari and Firefox.
+- The owner's own browser and hand.
+
+## More presets: transitions, effects, filters, stickers (2026-12-03)
+
+The owner asked for many more stickers, effects and transitions to choose from, after research. Evidence: `perf/editor-2026-12-03-presets/`.
+
+### What was looked at, and what was taken
+
+- Read on 2026-12-03, for which kinds of preset editors offer and how they group them (sources 20 to 23 below): CapCut's transition families, DaVinci Resolve's transition bins, and the names in the open gl-transitions collection.
+- Only the ideas were taken: the kinds ("iris", "clock wipe", "barn doors", "pixelate", "light leak"…) and the habit of grouping them into families. These are general film and editing terms.
+- No code, shader, picture, sticker artwork or preset file was copied or downloaded. Every preset here is drawn by this project's own code (RULES 3, 10, 39), so `ASSETS.md` has nothing to record.
+- The stickers carry plain words only ("HOT", "BEST SELLER", "SHOP NOW"); none is a mark.
+
+### What there is now
+
+| | Before | Now | Families in the library |
+| --- | --- | --- | --- |
+| Transitions | 5 | 28 | Fades; Wipes; Pushes; Shapes; Movement and stylised |
+| Effects | 9 | 21 | Light and lens; Film and retro; Movement; Fades |
+| Filters | 7 | 19 | Clean; Warm; Cool; Black and white; Soft and film |
+| Stickers | 12 | 50 | Shapes; Pointers and marks; Badges; Speech |
+
+- **Transitions added:** blur dissolve; wipes left, up, down and diagonal; clock wipe; barn doors; blinds; bands; pushes right, up and down; slide over; iris open and close; diamond; star; heart; zoom; spin; pixelate; blocks; glitch.
+- **Effects added:** soft glow, light leak, edge blur, cinema bars, dust and scratches, scan lines, colour split; and the movements pan up, pan down, handheld sway, pulse and shake.
+- **Filters added:** punch, neon, golden hour, ember, rose, frost, teal, dusk, noir, sepia, matte, pastel.
+- **Stickers added:** 18 shapes (bolt, flame, crown, gem, sun, moon…), 7 pointers and marks, 11 badges and 2 speech bubbles.
+- Every one previews on hover and applies on click like the ones before it. Each effect that is an amount also has a slider in the clip's properties.
+
+### How they are drawn (`studio/edit/compose.ts`, `stickers.ts`)
+
+- **Still Canvas 2D, no shader** (RULES 26). Transitions are clip paths, moves, turns and alpha. Effects are the canvas's filters, gradients and blend modes (`screen`, `lighter`, `multiply`, `soft-light`).
+- **Nothing random** (RULES 29). Dust, the glitch's strips and the blocks' order come from `mulberry32`, seeded by the frame's number or the transition's progress, so the same edit gives the same frames.
+- **Every size is a share of the frame**, so an export matches the preview (tested for the filters; measured below for the rest).
+- **Scratch canvases.** A glow, a colour split, edge blur, and the blur, pixelate and glitch transitions need the picture drawn aside first. `compose.ts` keeps a small pool of scratch canvases by use and size (at most 18; the least recently used are let go), so none is made per frame. They are released when the editor closes and after an export. An edit that uses none of these draws exactly as before.
+- **A filter may add a wash:** one colour over the picture alone, with a blend mode that leaves black black, so the bars beside a fitted clip stay black.
+- **Movements never show the picture's edge** and never enlarge past `MOTION_SCALE`, so frames are decoded no larger than before (tested in wide, tall and square frames). Sway, pulse and shake go by the seconds, not the clip's length, and use sines, not random numbers.
+
+### The edit's document
+
+- A clip gains seven amounts (`glow`, `leak`, `bars`, `scan`, `split`, `dust`, `focus`), each 0 to 1, with a reducer case, a range and a check in `validateProject` (tested).
+- The project is now **version 4**. Versions 1 to 3 are upgraded when read, with the new amounts off (tested). A project file saved from now on is not read by an older build of the studio.
+- The first two transitions keep their saved names (`wipe`, `slide`) and are shown as "Wipe right" and "Push left".
+
+### Measured (Apple M3, Chrome on Metal; `perf/editor-2026-12-03-presets/`)
+
+- **Playing 4K 60 fps clips in the viewer (846 × 476), two runs each:** p50 16.7 ms throughout.
+  - With every effect on at once: no frame over 34 ms.
+  - Through the blur, pixelate, glitch, spin, heart and blocks transitions: no frame over 34 ms on the second run. The first use of the blur dissolve held one frame for 117 ms, and blocks one for 50 ms.
+  - These were measured before the last small change to the colour split, which removed a step; not re-measured.
+- **The same 3 s edit exported at 3840 × 2160 and at 1280 × 720** (every effect, a glitch transition, four stickers): 4.0 s and 1.0 s to make. The 4K file scaled down against the 720p file: PSNR 34.5 dB average, 29.1 dB at worst; the dust, the glitch's strips and the stickers are in the same places (`export-4k-left-720p-right.jpg`).
+- **Production build:** the editor's chunk is 141.8 KB gzipped (134.2 KB before). The presets worked through the real interface with the dev hook absent, and no request left the site.
+
+### Found on the way
+
+- A change that was clicked stopped playing as soon as the pointer left its tile. It now plays to its end; hovering another tile still takes over.
+- The colour split left a one-pixel coloured line at the frame's edges; fixed (edge pixels now match the picture without the effect).
+
+### Not checked
+
+- Safari and Firefox.
+- The owner's own browser and hand.
+- 4K export time with the effects on a long edit (only a 3 s edit was exported).
+
 ## Sources (read on 2026-12-02; licences read in the files themselves; weak sources marked)
 
 - **Editors considered:**
@@ -416,3 +702,8 @@ The owner asked for "logos and stickers and the keyframes next", and for copy, c
   - [Freesound FAQ](https://freesound.org/help/faq/).
 - **Fonts:** [Playfair Display OFL.txt](https://github.com/google/fonts/blob/main/ofl/playfairdisplay/OFL.txt), [Geist OFL.txt](https://github.com/google/fonts/blob/main/ofl/geist/OFL.txt), and Next's font docs (`node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md`).
 - **Feature baselines:** [CapCut PC](https://www.capcut.com/resource/pc-professional-video-editor), [Clipchamp features](https://clipchamp.com/en/features/), [Canva video help](https://www.canva.com/help/creating-and-editing-videos/).
+
+20. CapCut, "Free Video Transitions": https://www.capcut.com/tools/free-video-transitions (read 2026-12-03; the transition families it names. A marketing page; the app's own tabs may differ.)
+21. CapCut, "Which CapCut Transitions Are Trending in 2026?": https://www.capcut.com/help/capcut-transitions (read 2026-12-03.)
+22. gl-transitions, the open collection of GL transitions: https://github.com/gl-transitions/gl-transitions (read 2026-12-03 for the names of kinds only; none of its shaders was read into or copied into this project.)
+23. Third-party DaVinci Resolve tutorials listing its transition bins (weak: not Blackmagic's manual, and they disagree on where two transitions sit): https://pixflow.net/blog/davinci-resolve-transitions/ and https://motionarray.com/learn/davinci-resolve/davinci-resolve-transitions-tutorial/ (read 2026-12-03.)

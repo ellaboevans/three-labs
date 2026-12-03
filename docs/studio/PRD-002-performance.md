@@ -515,6 +515,29 @@ The editor is an on-demand tool beside the live studio: it uses no WebGL and loa
   - typing a title decodes nothing (was 424 frames).
 - **Not measured:** other machines; more than four clips; long clips.
 
+### Editor presets (2026-12-03; ADR-015 "More presets")
+
+4K 60 fps clips playing in the viewer (846 × 476) with every new effect on, and through the new transitions: p50 16.7 ms, no frame over 34 ms on the second run (first use of the blur dissolve: one frame of 117 ms). A 3 s edit with every effect exports at 3840 × 2160 in 4.0 s. Effects that draw aside use up to five scratch canvases the size of the frame (about 33 MB each at 4K), released after an export and when the editor closes. The editor's chunk is 142 KB gzipped (134 KB before).
+
+### Editor previews (2026-12-03; ADR-015 "Previews…")
+
+4K 60 fps: a transition preview looping had a 617 to 700 ms hold at every loop seam; with the next round's decoders opened early, the worst gap is 17.6 ms (two runs). Playing through a 4K transition: p50 16.7 ms; worst 17.7 and 33.4 ms after the first run (99.9 ms, the song's first decode). Looks preview without decoding. The editor's chunk is 134 KB gzipped (131 KB before).
+
+### shadcn/ui in the editor (2026-12-03; ADR-015 "The shake, shadcn/ui in the editor, and alignment")
+
+The editor's chunk is 131 KB gzipped (77 KB before): Radix menus, select, dialog, popover and scroll area, and Sonner. Still loaded only on its page. Playing with the pointer on Play: median gap 16.7 ms, three runs; one gap over 50 ms in the first.
+
+### A modern editor (2026-12-03; ADR-015 "A modern editor")
+
+The editor's chunk is 77 KB gzipped (71 KB before), still loaded only on its page. The player and the drawing did not change, so 4K playback was not measured again.
+
+### Video editor as its own page (2026-12-03; ADR-015 "The editor as its own page")
+
+- **The studio behind the page:** 0 WebGL draws while the editor is in front, with the turntable spinning (8,200 in 2 s before, 13,600 to 14,280 after coming back).
+- **The editor's chunk:** 71 KB gzipped, up from 40 KB. Phosphor's icons carry six weights each (about 0.6 KB gzipped an icon; 45 in the chunk), and the new controls add the rest. It is still loaded only when the page opens.
+- **4K 60 fps** with five keyed overlays: 60 fps, worst gap 33 ms, three runs.
+- **Resizing the panels** reads the picture again only when resizing stops.
+
 ### Video editor, stage C (2026-12-03; ADR-015 "Stage C as built")
 
 Still no WebGL and still loaded only when opened. The editor's chunk is 40 KB gzipped, up from 29 KB.

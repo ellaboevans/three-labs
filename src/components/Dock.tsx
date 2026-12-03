@@ -10,14 +10,12 @@
  * closes the card and returns here.
  */
 import type { KeyboardEvent, ReactNode } from "react";
+import { CameraIcon, LightbulbIcon, PackageIcon, PersonSimpleWalkIcon, PlayCircleIcon, ShareNetworkIcon, StackSimpleIcon, type Icon } from "@/components/ui/icons";
 
 export type DockCat = "product" | "lighting" | "set" | "camera" | "walk" | "play" | "share";
 
-const I = (d: ReactNode) => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {d}
-  </svg>
-);
+/** Each category's icon, from the app's one icon set (ADR-016), at the dock's size. */
+const I = (C: Icon) => <C size={20} aria-hidden="true" />;
 
 export interface DockItem {
   id: DockCat;
@@ -30,13 +28,13 @@ export interface DockItem {
 }
 
 export const DOCK_ITEMS: DockItem[] = [
-  { id: "product", label: "Product", hint: "What is on the turntable, and how it looks", icon: I(<path d="M7.5 2.5h5v3l2.2 3.2v8a1 1 0 0 1-1 1H6.3a1 1 0 0 1-1-1v-8l2.2-3.2v-3zM7.5 5.5h5" />) },
-  { id: "lighting", label: "Lighting", hint: "Lighting setups, each light, and the photographer", icon: I(<><rect x="3.5" y="4" width="13" height="8.5" rx="1.5" /><path d="M10 12.5v5M6.5 17.5h7" /></>) },
-  { id: "set", label: "Set", hint: "Backdrop, props, the turntable and the black cards", icon: I(<path d="M3 15l7-4 7 4M3 11l7-4 7 4M3 7l7-4 7 4" />) },
-  { id: "camera", label: "Camera", hint: "Shots, exposure, lens and quality", icon: I(<><rect x="2.5" y="6" width="15" height="10.5" rx="2" /><circle cx="10" cy="11.2" r="3" /><path d="M7 6l1-2h4l1 2" /></>), },
-  { id: "walk", label: "Walk", hint: "Views of the studio, the tour, and walking in first person", icon: I(<><circle cx="10" cy="4" r="1.8" /><path d="M10 6.5v5l-3 5M10 11.5l3 5M6.5 9l3.5-1.5 3.5 1.5" /></>), only: "studio" },
-  { id: "play", label: "Play", hint: "Briefs, the tutorial and your Journal", icon: I(<><circle cx="10" cy="10" r="7" /><path d="M8.5 7l5 3-5 3z" /></>) },
-  { id: "share", label: "Share", hint: "Share a link, undo, reset and change the mood", icon: I(<path d="M10 12.5V3M7 6l3-3 3 3M4 11.5v4.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-4.5" />) },
+  { id: "product", label: "Product", hint: "What is on the turntable, and how it looks", icon: I(PackageIcon) },
+  { id: "lighting", label: "Lighting", hint: "Lighting setups, each light, and the photographer", icon: I(LightbulbIcon) },
+  { id: "set", label: "Set", hint: "Backdrop, props, the turntable and the black cards", icon: I(StackSimpleIcon) },
+  { id: "camera", label: "Camera", hint: "Shots, exposure, lens and quality", icon: I(CameraIcon) },
+  { id: "walk", label: "Walk", hint: "Views of the studio, the tour, and walking in first person", icon: I(PersonSimpleWalkIcon), only: "studio" },
+  { id: "play", label: "Play", hint: "Briefs, the tutorial and your Journal", icon: I(PlayCircleIcon) },
+  { id: "share", label: "Share", hint: "Share a link, undo, reset and change the mood", icon: I(ShareNetworkIcon) },
 ];
 
 export const DOCK_LABEL: Record<DockCat, string> = Object.fromEntries(DOCK_ITEMS.map((i) => [i.id, i.label])) as Record<DockCat, string>;

@@ -1,0 +1,33 @@
+A modern editor (2026-12-03). Apple M3, Chrome (DevTools driver), Metal.
+
+Why the owner's screenshot looked broken (modern-before-owner-screenshot-stale-css.png):
+- The owner's dev server (port 3000, /Users/user/three-lab) started at 11:00:02 while the new files were
+  being copied (10:59-11:00). The stylesheet it served had the components' Tailwind classes (24 uses of
+  --ed-accent) but none of the .ed-root block that defined those variables (0 matches): an older
+  globals.css. Every var(--ed-...) was then undefined: the Export button and the Play button transparent
+  (Play black on black), borders white (currentColor), the type Arial (the body's).
+- Now: the colours are set inline on the editor's root from theme.ts. With every stylesheet disabled in
+  production: --ed-accent #7c6cff, --ed-panel #111114, ground rgb(8,8,10), text rgb(244,244,245). A test
+  checks that every var(--ed-...) used in components/edit is set in theme.ts.
+
+Dev, headed, 1920x964 at 1x (the owner's window) and 1440x900 at 2x; a real 8 s recording made in the
+studio (Noir), duplicated, a cross-dissolve, Warm + Zoom in, a title, a logo, a sticker, music:
+- Root: --ed-accent #7c6cff, background rgb(8,8,10), font Geist.
+- Clips meet at the seam: blocks 181-933 px and 935-1686 px, transition marker at 934 px.
+- Inspector tabs: Basic | Colour | Effects | Transition (clip); Text | Animate (title); Style | Animate.
+- Right-click on a clip: Split at the playhead, Duplicate, Transition…, Copy, Cut, Paste, Delete;
+  Duplicate from it added a clip and closed the menu.
+- The ⋯ menu (Open, Save, Keyboard shortcuts, Back); "?" opened the shortcuts.
+- Copy showed a toast ("Copied 1 item…").
+- Dropped a PNG and an MP4: the logo was added (overlays 2 -> 3); the MP4 refused with a reason.
+  A text file named fake.png dropped: refused by checkPicture ("This is not a PNG, JPEG or WebP picture.").
+- Export from the popover: 450 frames, 1080x1350, AAC, 2.0 to 3.0 s.
+- Found and fixed: at 1920x964 the music track was cut off below three overlay rows; rows made
+  more compact (28/28/60/44 px) and the timeline's default height 316 px: all tracks show.
+- One run timed out waiting for the studio's recording (shared machine); the rerun passed.
+- Console by type: the studio's THREE.Clock deprecation warning; the GL_INVALID_VALUE warnings from a
+  studio recording seen before this change. Requests leaving the site: none.
+
+Production (dev server stopped; next build; next start): /studio and /studio/edit static; the editor's
+chunk (76,881 bytes gzipped; 71,006 before) not requested on the studio's entry, requested on its page;
+no dev hook; no console problems; no request left the site.

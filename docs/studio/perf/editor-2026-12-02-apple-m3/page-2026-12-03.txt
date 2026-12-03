@@ -1,0 +1,31 @@
+The editor as its own page, a sharper layout, one icon set (2026-12-03). Apple M3, Chrome (DevTools driver), Metal.
+
+Dev, headed, 1600x1000 (page flow, a real 6 s 1080p recording made in the studio, Daylight, turntable on):
+- Studio, Camera view, turntable spinning: 8,160 to 8,228 WebGL draws in 2 s.
+- Recorded in 3.0 to 3.9 s; "Edit video…" -> /studio/edit, title "Video editor · Three Lab", the recording
+  (1080x1350, 30 fps, 6 s) on the timeline. The studio: visibility hidden, inert, aria-hidden, the same
+  canvas element (a mark set on it before leaving was still there).
+- Studio draws while the editor was in front: 0 in 3 s; 0 in 2 s again after Forward.
+- Browser Back -> /studio: same canvas, 14,280 draws in 2 s; editor page hidden by Next's Activity (display:none),
+  its dev hook gone (its effects cleaned up). Forward -> the same project, byte for byte; the recording not added twice.
+- The app's Studio button -> /studio: 13,617 to 13,668 draws in 2 s, same canvas.
+- /studio/edit opened directly in a new load: the studio not started; Studio button -> started in its remembered mood.
+- Scrubbing the Rotation label: a keyframe set to 50 deg, one undo step. Typing 55 into Opacity + Enter: 0.55.
+- Splitters: library 300 -> 380, timeline 300 -> 360, kept in localStorage.
+- Export from the popover: 276 frames 1080x1350 30 fps + AAC in 1.2 to 1.6 s; Escape closed the popover and kept the selection.
+- Tooltip on Split: "Split the clip at the playhead" with its key S.
+- Console by type: the studio's THREE.Clock deprecation warning; and "GL_INVALID_VALUE: glGetProgramiv: Program object
+  expected" (24 to 48 per recording). The same warnings appear at the last commit (f654607) in the same recording,
+  so they predate this change (the studio's recording or start-up; not investigated). Requests leaving the site: none.
+
+4K 60 fps clip with a logo and 4 stickers, all keyed, played 5 s three times (headed):
+  p50 16.7 ms, p99 17.5 to 17.6 ms, worst 17.7 to 33.3 ms, none over 50 ms.
+
+Retina look: 1440x900 at 2x screenshots (page-r2-*.png).
+
+Production (next build, next start, dev server stopped):
+- /studio and /studio/edit both static. The editor's chunk (71,006 bytes gzipped; 40,469 at stage C) was not
+  requested in the studio, nor after a recording, and was requested when "Edit video…" opened the page.
+- The page had no dev hook; one clip; the studio hidden behind it; Studio button and browser Back both worked.
+- Phosphor tree-shaken: 45 icons in the editor's chunk, 1 to 14 in the others (each icon carries its six weights,
+  about 0.6 KB gzipped). Requests leaving the site: none.

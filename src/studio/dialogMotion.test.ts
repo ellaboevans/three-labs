@@ -37,13 +37,26 @@ const constant = (name: string) => Number(presence.match(new RegExp(`export cons
 
 describe("dialog motion", () => {
   it("every dialog's backdrop and panel carry the motion's classes", () => {
-    const dialogs = sources(path.join(root, "src")).filter((f) => /role="dialog"/.test(readFileSync(f, "utf8")));
+    // the modal dialogs (the editor's popovers are not modal: they have a motion of their own, below)
+    const dialogs = sources(path.join(root, "src")).filter((f) => /role="dialog"/.test(readFileSync(f, "utf8")) && /aria-modal="true"/.test(readFileSync(f, "utf8")));
     assert.ok(dialogs.length >= 4, `found ${dialogs.length}`);
     for (const f of dialogs) {
       const text = readFileSync(f, "utf8");
       assert.match(text, /dialog-backdrop/, `${path.relative(root, f)}: no dialog-backdrop`);
       assert.match(text, /dialog-panel/, `${path.relative(root, f)}: no dialog-panel`);
     }
+  });
+
+  it("the editor's popovers, menus and tooltips (shadcn/ui) come in softly, and are still with reduced motion", () => {
+    // they are shadcn/ui's, which animate in and out by state
+    for (const f of ["popover", "dropdown-menu", "context-menu", "dialog", "tooltip", "select"]) {
+      assert.match(read("src", "components", "ui", `${f}.tsx`), /data-open:animate-in/, f);
+    }
+    // they are put in the editor's floating layer, which stills every animation under the system's setting
+    const page = read("src", "components", "edit", "EditorPage.tsx");
+    assert.match(page, /<div ref=\{setLayer\} className="[^"]*motion-reduce:\*\*:animate-none!/);
+    // and what the editor fades in by itself is still too
+    assert.match(read("src", "components", "edit", "ui.tsx"), /export const fadeIn = "animate-in fade-in-0 duration-200 motion-reduce:animate-none";/);
   });
 
   it("every place that shows a dialog does it inside Presence, so it can animate out", () => {

@@ -621,6 +621,61 @@ The owner asked for "logos and stickers and the keyframes next", and copy, cut a
 
 **Accepted by the owner on 2026-12-03** (stages A, B and C, and the performance pass), and committed at their request.
 
+### More presets (2026-12-03)
+
+The owner asked for many more stickers, effects and transitions. Results in ADR-015 "More presets" and `perf/editor-2026-12-03-presets/`.
+
+- [x] **Transitions:** 28 (5 before), in five families.
+- [x] **Effects:** 21 (9 before): seven new amounts and five new movements; a slider for each amount in the properties.
+- [x] **Filters:** 19 (7 before).
+- [x] **Stickers:** 50 (12 before), in four families.
+- [x] **The edit's document:** version 4; versions 1 to 3 upgraded on reading.
+- [x] **Looked at:** every transition half way, every effect and every sticker, in the viewer and the library; a 4K export against a 720p one.
+- [x] **Gates:** `tsc`, lint and tests clean (525); production build made and run with the dev server stopped.
+
+### Previews, the playhead's grab, a steady picture, panels that fit (2026-12-03)
+
+The owner asked for a grabbing playhead, no flash on a shape change, previews of effects and transitions, and an Audio tab that fits. Results in ADR-015 and `perf/editor-2026-12-03-previews/`.
+
+- [x] **Previews:** hover to see, click to make and play once; looks without decoding; loops without a seam hitch at 4K; tiles drawn by `drawFrame` on the user's clip.
+- [x] **Playhead:** grab and grabbing cursors on its head and line; no jump when taken.
+- [x] **Shape change:** 0 blank frames (was 2 to 4).
+- [x] **Panels:** the ScrollArea's table box made a block; 60 views checked at three widths with long names.
+- [x] **Gates:** `tsc`, lint and tests clean (520); production build made and run with the dev server stopped; the fixes checked there.
+
+### The shake, shadcn/ui, alignment (2026-12-03)
+
+The owner reported a view that shook up and down, an off-centre Play icon, and asked for shadcn/ui components. Results in ADR-015 "The shake, shadcn/ui in the editor, and alignment".
+
+- [x] **Shake found and fixed:** a tooltip drawn in the layout (a CSS module's classes are never applied here). Reproduced with the pointer resting on Play; 0 layout shifts after, also through the studio.
+- [x] **shadcn/ui:** tooltip, menus, popover, dialog, select, slider, tabs, toggle group, input, card, scroll area, skeleton, separator, progress, kbd, spinner, toasts (Sonner).
+- [x] **Alignment:** Play icon on whole pixels; an audit in the page of icons, rows, whole pixels and edges, all clean (a few icons after words aside).
+- [x] **Gates:** `tsc`, lint and tests clean (515); production build made and run with the dev server stopped.
+- **Not checked:** Safari and Firefox; 4K playback again; a screen reader.
+
+### A modern editor (2026-12-03)
+
+The owner asked for a more modern, sleek, minimal editor. Results in ADR-015 "A modern editor".
+
+- [x] **Cause of the plain look found:** a stale dev stylesheet; the editor's colours now sit on its root (`theme.ts`), the rest in `editor.module.css`; tested, and checked with every stylesheet disabled.
+- [x] **Design:** soft panels and gutters, top bar with a ⋯ menu, a library rail, tiles, tabbed properties in cards, timeline seams at transitions, compact rows.
+- [x] **New:** right-click menu, file drop (logos, music), toasts, "?" for shortcuts.
+- [x] **Checked** at 1920 × 964 and 1440 × 900 at 2× from a real recording, and in production; the music track cut off at first, fixed.
+- [x] **Gates:** `tsc`, lint and tests clean (511); production build made and run with the dev server stopped.
+- **Not checked:** Safari and Firefox; 4K playback again (the player did not change).
+
+### The editor as its own page, a sharper editor, one icon set (2026-12-03)
+
+The owner asked for a full page instead of a dialog, a look as sharp as desktop editors, and uniform icons. Results in ADR-015 "The editor as its own page" and ADR-016.
+
+- [x] **Page:** `/studio/edit`; the studio is kept in the `/studio` layout, hidden, inert and resting (0 draws, the same canvas, as it was on return); the recording is handed over in memory; opening the address directly does not start the studio.
+- [x] **Layout:** title bar, resizable panels (kept per device), export popover, frame timecode, guides, full screen, scrubbable numbers, collapsible sections, a drawn ruler, the music's waveform, icon badges, a status bar, one tooltip layer, Home and End.
+- [x] **Icons:** Phosphor across the app (dock, dialogs, data-viz, checkbox, editor); lucide-react removed; no characters as icons (tested).
+- [x] **Checked** in dev (a real recording, Back and Forward, the turntable on) and production (the editor's code loaded only on its page; no request left the site); 4K 60 fps at 60 fps; 1440 × 900 at 2× looked at.
+- [x] **Gates:** `tsc`, lint and tests clean (507; 11 new or changed); production build made and run with the dev server stopped.
+- **Not checked:** Safari and Firefox; full screen in a scripted browser. **Seen, older than this change:** GL warnings during a studio recording (also at f654607).
+
+
 ## Order and dependencies
 
 ```

@@ -15,6 +15,18 @@ This file was started on 2026-11-29 (Phase 7). Assets added before then were not
 
 Before adding one, read its licence (RULES 38) and add a row here: source URL, author, licence, date, and what it is used for.
 
+### The app's icons: Phosphor Icons (ADR-016)
+
+Recorded on 2026-12-03, **before use**, at the owner's request for one uniform icon set across the whole application ("outsource icons from Iconify React or [Phosphor] … so that the icons that we are using across the entire application is very uniform"). Every icon in the app comes from this one package, through `src/components/ui/icons.ts` (a test holds every file to it).
+
+| Package | Version | Author | Licence | Used for |
+| --- | --- | --- | --- | --- |
+| `@phosphor-icons/react` | 2.1.10 | Phosphor Icons (Helena Zhang, Tobias Fried); © 2020 Phosphor Icons | MIT (`node_modules/@phosphor-icons/react/LICENSE`, read in full on this date; SHA-256 `6918b72504641180600cbbd4a86b0dfa9dfccf788775694325b71b9a029f6eb4`) | Every icon: the studio's dock, close and tick marks, stars, the camera-move arrows, the checkbox, and the video editor. Pinned. Built into the site's code (only the icons named in `icons.ts` are bundled, `optimizePackageImports`); it makes no network request (its code was searched: the only addresses in it are the SVG namespace). |
+
+**Why not Iconify's React component:** `@iconify/react` fetches each icon from Iconify's servers when it is first drawn, unless every icon set is bundled by hand, and a request leaving the site breaks RULES 2's check in the network panel. Iconify's own "ph" set is Phosphor, so the icons are the same ones.
+
+**Replaced:** `lucide-react` 1.84.0 (ISC), which drew the checkbox's tick and the editor's icons, was removed on the same date. So were the dock's seven hand-drawn icons (our own work, in `Dock.tsx`) and the characters used as icons (✕ ✓ ★ ▶ ♪ ✦ ◆ ⧓).
+
 ### The video editor's stickers (PRD-008 stage C, ADR-015)
 
 Recorded on 2026-12-03. The 12 stickers (`src/studio/edit/stickers.ts`: star, heart, sparkle, arrow, circle, check, NEW, SALE, LIMITED, PREMIUM, speech bubble, underline) are **this project's own work**, drawn in code with Canvas 2D paths. No picture, icon set or font outside the two recorded below is used. Their words are plain English and no one's mark. **No new third-party asset.** A logo the user adds is theirs and stays on their device; it is not an asset of the project.
@@ -109,9 +121,11 @@ At the owner's request the dock's sliders, checkboxes, tabs and choice rows are 
 | `radix-ui` | 1.8.1 | MIT | The behaviour and keyboard handling of slider, checkbox, tabs, toggle group |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Component variants |
 | `clsx`, `tailwind-merge` | 2.1.1, 3.7.1 | MIT | `src/lib/utils.ts` (`cn`) |
-| `lucide-react` | 1.84.0 | ISC | The checkbox's tick |
 | `tw-animate-css` | 1.4.0 | MIT | Imported by `globals.css` (the shadcn setup) |
+| `sonner` | 2.0.8 | MIT (`node_modules/sonner/LICENSE.md`, read 2026-12-03; © 2023 Emil Kowalski; SHA-256 `da9201378c36ffd81f51ad0b305f3f0981e90bc558789210ad65d1161eec3b7d`) | The video editor's toasts (shadcn/ui's Sonner). Pinned. Its template's `next-themes` is not installed |
 | `shadcn` (dev only) | 4.23.1 | MIT | The CLI, and `shadcn/tailwind.css` |
+
+**Added 2026-12-03 for the video editor** (same CLI, same preset; MIT, generated code): tooltip, popover, dropdown-menu, context-menu, dialog, select, input, separator, scroll-area, card, kbd, progress, skeleton, spinner, label, sonner. Edited: `cn` from `@/lib/utils`, icons through `ui/icons.ts`, portals to the container from `ui/portal.tsx`, Sonner without `next-themes`; the slider gained a small size. They use `radix-ui` (already listed).
 
 The shadcn CLI's own template pulled in a small package named `cn`; it was removed in favour of `clsx` and `tailwind-merge`. The 3D-lab pages (Data viz, Shader) keep their native controls for now; only the studio was changed.
 

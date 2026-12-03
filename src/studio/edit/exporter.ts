@@ -8,7 +8,7 @@ import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output,
 import { fileStream } from "../video/save";
 import { KEYFRAME_SECONDS } from "../video/plan";
 import { chooseCodec } from "../video/support";
-import { drawFrame, fitRect, MOTION_SCALE, type LayerImage, type Picture, type TitleFamilies } from "./compose";
+import { drawFrame, dropScratch, fitRect, MOTION_SCALE, type LayerImage, type Picture, type TitleFamilies } from "./compose";
 import { decodePicture, decodeSong, MIX_RATE, openFrames, type Frames } from "./media";
 import { exportSize, layersAt, musicGain, outputFrame, totalLength, type EditProject } from "./project";
 import type { WrappedCanvas } from "mediabunny";
@@ -207,6 +207,8 @@ export async function exportEdit(job: ExportJob): Promise<ExportResult> {
   } finally {
     for (const st of streams.values()) st.frames.dispose();
     closePictures();
+    // the canvases the effects and transitions drew aside on (4K ones are large)
+    dropScratch();
     if (!done) {
       await output.cancel().catch(() => {});
       await file?.discard();

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import GlobeView, { type GlobeFocus } from "./GlobeView";
+import { XIcon } from "@/components/ui/icons";
 import CloudView from "./CloudView";
 import { CITIES, LINKS } from "@/dataviz/cities";
 import { CLUSTERS, PALETTE, type Layout } from "@/dataviz/cloud";
@@ -137,8 +138,8 @@ export default function DataVizScene() {
                 className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder:text-white/35 focus:border-white/30 focus:outline-none"
               />
               {countryFocus && (
-                <button onClick={clearFocus} aria-label="Clear country" className="rounded-lg border border-white/10 px-2.5 hover:bg-white/10">
-                  ✕
+                <button onClick={clearFocus} aria-label="Clear country" className="grid place-items-center rounded-lg border border-white/10 px-2.5 hover:bg-white/10">
+                  <XIcon size={14} aria-hidden="true" />
                 </button>
               )}
             </div>

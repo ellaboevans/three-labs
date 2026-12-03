@@ -21,6 +21,9 @@ import {
   type LightCfg,
   type LightId,
 } from "@/studio/lights";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "@/components/ui/icons";
+import { EDITOR_PATH, handOver } from "@/studio/edit/handoff";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
 import { GHANA_FLAG_DESCRIPTION, US_FLAG_DESCRIPTION } from "@/studio/identity";
@@ -125,8 +128,6 @@ const PerfOverlay = process.env.NODE_ENV === "development" ? lazy(() => import("
 const RenderDialog = lazy(() => import("./render/RenderDialog"));
 // the Video dialog (PRD-007): loads when "Video…" is pressed; its encoder only when Record is pressed
 const VideoDialog = lazy(() => import("./video/VideoDialog"));
-// the video editor (PRD-008): loads when it is opened, with everything under studio/edit/
-const EditorDialog = lazy(() => import("./edit/EditorDialog"));
 
 // RectAreaLight needs its LTC lookup tables registered once, before first compile.
 RectAreaLightUniformsLib.init();
@@ -430,7 +431,7 @@ function Stage({
         <PhotographerModel crew={crew} visible={!camMode && !walk} />
       ) : (
         <Suspense fallback={<PhotographerModel crew={crew} visible={!camMode && !walk} />}>
-          <PhotographerV2 crew={crew} visible={!camMode && !walk} />
+          <PhotographerV2 crew={crew} visible={!camMode && !walk} rest={tracing} />
         </Suspense>
       )}
       {/* baked once per product: the subject and props are static, and re-rendering this every frame is wasted work */}
@@ -638,12 +639,14 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const [rendering, setRendering] = useState<{ doc: StudioDoc; frameShare: number } | null>(null);
   // Video (PRD-007, ADR-014): the dialog, the recording's look while one runs, and the contact-shadow bakes owed
   const [videoOpen, setVideoOpen] = useState(false);
-  // the editor, and the recording it was opened with ("Edit video…"), if any
-  const [editing, setEditing] = useState<{ incoming: { blob: Blob; name: string } | null } | null>(null);
+  // The video editor (PRD-008) is a page of its own, /studio/edit, in front of this one: the studio
+  // stays mounted behind it, resting (ADR-015 "The editor as its own page"). Its code loads only there.
+  const router = useRouter();
+  const editorOpen = usePathname() === EDITOR_PATH;
   const editingRef = useRef(false);
   useEffect(() => {
-    editingRef.current = editing !== null;
-  }, [editing]);
+    editingRef.current = editorOpen;
+  }, [editorOpen]);
   const [videoLook, setVideoLook] = useState<RecordingLook | null>(null);
   const [videoShadow, setVideoShadow] = useState(0);
   const videoShadowNow = useRef(0);
@@ -1513,7 +1516,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           crew={crew}
           carrying={crewStatus.carrying}
           // the studio rests behind the Render dialog and behind the video editor: the turntable stops, so nothing is drawn
-          tracing={rendering !== null || editing !== null}
+          tracing={rendering !== null || editorOpen}
           videoRef={videoDriver}
           videoLook={videoLook}
           videoShadow={videoShadow}
@@ -1753,7 +1756,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
               <span className="flex-1">Not opened. {pictureMsg.error}</span>
               <button type="button" onClick={() => setPictureMsg({ busy: false, error: null, notes: [] })} className="shrink-0 text-red-100/70 hover:text-red-50" aria-label="Dismiss picture message">
-                ✕
+                <XIcon size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1768,7 +1771,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] leading-snug text-red-100">
               <span className="flex-1">Not imported. {importing.error}</span>
               <button type="button" onClick={() => setImporting({ busy: false, error: null, notes: [] })} className="shrink-0 text-red-100/70 hover:text-red-50" aria-label="Dismiss import message">
-                ✕
+                <XIcon size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1844,8 +1847,10 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           </p>
           <div className="grid grid-cols-2 gap-1">
             {CREW_MOVES.map((m) => (
-              <button key={m.dir} type="button" onClick={() => askMove(m.dir)} title={m.title} className={`${pill(false)} border border-white/10`}>
+              <button key={m.dir} type="button" onClick={() => askMove(m.dir)} title={m.title} className={`${pill(false)} inline-flex items-center justify-center gap-1.5 border border-white/10`}>
+                {m.dir === "left" ? <ArrowLeftIcon size={14} aria-hidden="true" /> : null}
                 {m.label}
+                {m.dir === "right" ? <ArrowRightIcon size={14} aria-hidden="true" /> : null}
               </button>
             ))}
           </div>
@@ -2096,7 +2101,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
               <span className="flex-1">{st.notice}</span>
               <button type="button" onClick={store.dismissNotice} className="shrink-0 text-amber-100/70 hover:text-amber-50" aria-label="Dismiss message">
-                ✕
+                <XIcon size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -2234,18 +2239,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             run={runVideo}
             onDownload={downloadBlob}
             onEdit={(clip) => {
+              // the recording goes over in this page's memory, and is checked again by the editor (RULES 28)
+              if (clip) handOver(clip.blob, clip.name);
               setVideoOpen(false);
-              setEditing({ incoming: clip });
+              router.push(EDITOR_PATH);
             }}
             onClose={() => setVideoOpen(false)}
           />
-        </Suspense>
-      )}
-      </Presence>
-      <Presence>
-      {editing && (
-        <Suspense fallback={null}>
-          <EditorDialog incoming={editing.incoming} onDownload={downloadBlob} onClose={() => setEditing(null)} />
         </Suspense>
       )}
       </Presence>
@@ -2296,7 +2296,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             </button>
           )}
           <button type="button" onClick={store.dismissShareNotice} className="shrink-0 px-1 text-white/60 hover:text-white" aria-label="Dismiss">
-            ✕
+            <XIcon size={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -2376,8 +2376,8 @@ interface ReviewState {
 
 /** The four requests the photographer takes, as the panel shows them. */
 const CREW_MOVES: { dir: MoveDir; label: string; title: string }[] = [
-  { dir: "left", label: "← Camera left", title: "15° round the subject, to the camera's left" },
-  { dir: "right", label: "Camera right →", title: "15° round the subject, to the camera's right" },
+  { dir: "left", label: "Camera left", title: "15° round the subject, to the camera's left" },
+  { dir: "right", label: "Camera right", title: "15° round the subject, to the camera's right" },
   { dir: "closer", label: "Closer", title: "0.5 m toward the subject" },
   { dir: "further", label: "Further", title: "0.5 m away from the subject" },
 ];

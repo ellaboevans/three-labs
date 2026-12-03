@@ -128,27 +128,32 @@ export function CanvasHandles({ drawn, project, primary, playing, disabled, cloc
     >
       {css && sel && !playing ? (
         <div
-          className="pointer-events-none absolute border border-amber-200 shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+          className="pointer-events-none absolute border border-[var(--ed-accent)] shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
           style={{ left: css.cx - css.w / 2, top: css.cy - css.h / 2, width: css.w, height: css.h, transform: `rotate(${sel.rotation}rad)` }}
           data-selected-box={`${sel.kind}-${sel.id}`}
         >
-          <span
-            role="slider"
-            aria-label="Size"
-            aria-valuenow={Math.round(css.w)}
-            className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-sm border border-black/60 bg-amber-200"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              start(e, "scale", sel);
-            }}
-            data-handle="scale"
-          />
-          <span className="absolute -top-5 left-1/2 h-5 w-px -translate-x-1/2 bg-amber-200/80" aria-hidden="true" />
+          {/* a square at each corner sizes it (from the centre); the round one above turns it */}
+          {(["tl", "tr", "bl", "br"] as const).map((c) => (
+            <span
+              key={c}
+              role={c === "br" ? "slider" : undefined}
+              aria-label={c === "br" ? "Size" : undefined}
+              aria-valuenow={c === "br" ? Math.round(css.w) : undefined}
+              aria-hidden={c === "br" ? undefined : true}
+              className={`pointer-events-auto absolute h-2 w-2 border border-[var(--ed-accent)] bg-white ${c[0] === "t" ? "-top-1" : "-bottom-1"} ${c[1] === "l" ? "-left-1" : "-right-1"} ${c === "tl" || c === "br" ? "cursor-nwse-resize" : "cursor-nesw-resize"}`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                start(e, "scale", sel);
+              }}
+              data-handle={c === "br" ? "scale" : `scale-${c}`}
+            />
+          ))}
+          <span className="absolute -top-5 left-1/2 h-4 w-px -translate-x-1/2 bg-[var(--ed-accent)]" aria-hidden="true" />
           <span
             role="slider"
             aria-label="Rotate"
             aria-valuenow={Math.round((sel.rotation * 180) / Math.PI)}
-            className="pointer-events-auto absolute -top-7 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab rounded-full border border-black/60 bg-amber-200"
+            className="pointer-events-auto absolute -top-[26px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 cursor-grab rounded-full border border-[var(--ed-accent)] bg-white"
             onPointerDown={(e) => {
               e.stopPropagation();
               start(e, "rotate", sel);

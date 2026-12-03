@@ -6,8 +6,15 @@
  *
  * The clock is the music's when there is music (the audio device keeps time; the picture follows),
  * and the page's otherwise. Seeking draws the exact frame at the playhead.
+ *
+ * A change can be looked at before it is made (`preview`): the edit as it would be, drawn at the
+ * playhead, or played over the part it changes in a loop, without sound. The edit is not changed and
+ * the playhead goes back to where it was (`endPreview`).
+ *
+ * A canvas is cleared when its size changes, so `resize` draws what was on screen again at once, at
+ * the new size and shape, before the frames are read again for it (the preview used to go blank).
  */
-import { drawFrame, fitCover, MOTION_SCALE, type Box, type LayerImage, type Picture, type TitleFamilies } from "./compose";
+import { drawFrame, dropScratch, fitContain, fitCover, MOTION_SCALE, type Box, type LayerImage, type Picture, type TitleFamilies } from "./compose";
 import { decodePicture, decodeSong, openFrames, type Frames } from "./media";
 import { clipStarts, gainAt, layersAt, musicGain, timelineFps, totalLength, type Clip, type EditProject, type TransitionKind } from "./project";
 import type { VideoSample } from "mediabunny";
@@ -25,9 +32,24 @@ export interface PlayerOptions {
   onPlaying: (playing: boolean) => void;
   /** Where each item was drawn in the last frame shown at rest, and canvas pixels per CSS pixel (for the preview's handles and clicks). */
   onBoxes?: (boxes: Box[], k: number) => void;
+  /** A change is being looked at (each time one starts), or no longer. */
+  onPreviewing?: (on: boolean) => void;
 }
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** The page's clock, from `t0`, started when it is asked for. */
+const pageClock = (t0: number) => {
+  const wall = performance.now();
+  return () => t0 + (performance.now() - wall) / 1000;
+};
+
+/** A stretch of the edit played on its own: `from` to `to`, over and over or once. */
+interface Stretch {
+  from: number;
+  to: number;
+  loop: boolean;
+}
 
 export class Player {
   private project: EditProject;
@@ -46,6 +68,10 @@ export class Player {
   /** Decoded logos by media key, and the ones being decoded. */
   private pictures = new Map<string, Picture & { image: ImageBitmap }>();
   private decoding = new Set<string>();
+  /** While a change is looked at: the edit to go back to, and the playhead's time then. */
+  private real: { project: EditProject; t: number } | null = null;
+  /** What was last drawn at rest (the frames are the held copies), to draw again at once after a resize. */
+  private lastPaint: { images: (LayerImage | null)[]; mix: Mix; t: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement, project: EditProject, private opts: PlayerOptions) {
     this.project = project;
@@ -90,6 +116,11 @@ export class Player {
 
   /** A new version of the edit: carry on from the same time (restarting the sound with the new settings). */
   setProject(p: EditProject) {
+    // while a change is being looked at, the new edit is what to go back to
+    if (this.real) {
+      this.real = { ...this.real, project: p };
+      return;
+    }
     this.project = p;
     this.ensurePictures();
     this.t = Math.min(this.t, totalLength(p));
@@ -97,6 +128,37 @@ export class Player {
       this.pause();
       void this.play();
     } else void this.seek(this.t);
+  }
+
+  /**
+   * Give the canvas a new size. Setting a canvas's size clears it, so what was on screen is drawn
+   * again at once: at rest from the frames held (at the new size and shape, a little soft until they
+   * are read again), while playing from a copy of the canvas. Then the frames are read at the new size.
+   */
+  resize(W: number, H: number) {
+    const c = this.canvas;
+    if (c.width === W && c.height === H) return;
+    const atRest = !this.playing && !!this.lastPaint;
+    let copy: HTMLCanvasElement | null = null;
+    if (!atRest && c.width > 0 && c.height > 0) {
+      copy = document.createElement("canvas");
+      copy.width = c.width;
+      copy.height = c.height;
+      copy.getContext("2d")?.drawImage(c, 0, 0);
+    }
+    c.width = W;
+    c.height = H;
+    if (atRest && this.lastPaint) this.paint(this.lastPaint.images, this.lastPaint.mix, this.lastPaint.t);
+    else if (copy) {
+      const g = c.getContext("2d");
+      if (g) {
+        const r = fitContain(copy.width, copy.height, W, H);
+        g.fillStyle = "#000";
+        g.fillRect(0, 0, W, H);
+        g.drawImage(copy, r.x, r.y, r.w, r.h);
+      }
+    }
+    this.resized();
   }
 
   /** The canvas changed size: frames are read at the new size (anything reading the old ones stops first). */
@@ -169,6 +231,7 @@ export class Player {
       // at most two frames are kept (a transition shows two clips)
       this.held = this.held.filter((x) => used.has(x));
       this.paint(images, mix, t);
+      this.lastPaint = { images, mix, t };
     } catch (e) {
       // the frames were closed under it (a resize, playing, closing the editor): the newer work draws instead
       if (my === this.token) console.warn("The editor's preview could not read a frame.", e);
@@ -189,8 +252,10 @@ export class Player {
     this.opts.onBoxes?.(this.lastBoxes, k);
   }
 
+  /** Play from the playhead to the end, with the music. A change being looked at is put away first. */
   async play() {
     if (this.playing) return;
+    if (this.real) this.endPreview();
     const p = this.project;
     const total = totalLength(p);
     if (total <= 0) return;
@@ -198,10 +263,70 @@ export class Player {
     const my = ++this.token;
     this.want = null;
     this.held = [];
+    this.lastPaint = null;
     this.playing = true;
     this.opts.onPlaying(true);
-    const t0 = this.t;
-    const clock = await this.startSound(p, t0, total, my);
+    try {
+      await this.run(p, { from: this.t, to: total, loop: false }, my, true);
+    } finally {
+      if (my === this.token) {
+        this.stopSound();
+        this.playing = false;
+        this.opts.onPlaying(false);
+        this.reportBoxes();
+      }
+    }
+  }
+
+  /**
+   * Look at a change before it is made: `p` is the edit as it would be. Without `stretch`, the frame
+   * at `at` is drawn with it (the frames already read are used again: nothing is decoded when the
+   * playhead is on the clip). With one, that stretch is played, without sound, in a loop or once.
+   * The edit is not changed; `endPreview` puts it back, with the playhead where it was.
+   */
+  preview(p: EditProject, at: number, stretch: Stretch | null) {
+    if (this.playing || this.disposed) return;
+    if (!this.real) this.real = { project: this.project, t: this.t };
+    this.project = p;
+    this.token++;
+    this.opts.onPreviewing?.(true);
+    if (!stretch) {
+      void this.seek(at);
+      return;
+    }
+    const my = this.token;
+    void this.run(p, stretch, my, false).then(() => {
+      // played once: back as it was
+      if (my === this.token && !stretch.loop) this.endPreview();
+    });
+  }
+
+  /** Stop looking at a change: the edit as it is, and the playhead where it was. */
+  endPreview() {
+    const r = this.real;
+    if (!r) return;
+    this.real = null;
+    this.token++;
+    this.project = r.project;
+    this.opts.onPreviewing?.(false);
+    this.ensurePictures();
+    void this.seek(Math.min(r.t, totalLength(r.project)));
+  }
+
+  /** Whether a change is being looked at. */
+  get previewing() {
+    return !!this.real;
+  }
+
+  /** The playhead's time to work from: where it was before a change was looked at, or now. */
+  get homeTime() {
+    return this.real ? this.real.t : this.t;
+  }
+
+  /** Play `stretch` of `p`: with the music (playing) or silent (looking at a change). */
+  private async run(p: EditProject, stretch: Stretch, my: number, sound: boolean) {
+    const { from, to } = stretch;
+    let clock = sound ? await this.startSound(p, from, to, my) : pageClock(from);
     if (my !== this.token) return;
     // one decoder for each clip on screen (two during a transition); a decoded frame holds graphics
     // memory until it is closed, so every one taken is closed here
@@ -247,18 +372,50 @@ export class Player {
         .catch(() => {})
         .finally(() => warming.delete(c.id));
     };
+    // looping: the next round's decoders, opened a moment before the round ends (opening them at the
+    // seam held the picture for about 0.6 s at 4K, every round)
+    const round: { ahead: Map<number, Stream> | null } = { ahead: null };
+    const openAhead = () => {
+      const next = new Map<number, Stream>();
+      round.ahead = next;
+      for (const L of layersAt(p, from).layers) {
+        void this.framesFor(L.clip.media)
+          .then((frames) => {
+            if (my !== this.token || round.ahead !== next) return;
+            const s: Stream = { gen: frames.from(L.src, L.clip.out), cur: null, done: false, first: null };
+            s.first = s.gen.next().then((r) => {
+              if (r.done) s.done = true;
+              else if (my !== this.token || round.ahead !== next) drop(r.value);
+              else s.cur = r.value;
+            });
+            s.first.catch(() => {});
+            next.set(L.clip.id, s);
+          })
+          .catch(() => {});
+      }
+    };
     try {
       while (my === this.token) {
         const t = clock();
-        if (t >= total) {
-          this.t = total;
-          this.opts.onTime(total);
-          break;
+        if (stretch.loop && !round.ahead && to - t < 0.75) openAhead();
+        if (t >= to) {
+          if (!stretch.loop) {
+            this.t = to;
+            this.opts.onTime(to);
+            break;
+          }
+          // round again, from the start of the stretch, on the decoders already opened there
+          for (const s of streams.values()) shut(s);
+          streams.clear();
+          if (round.ahead) for (const [id, s] of round.ahead) streams.set(id, s);
+          round.ahead = null;
+          clock = pageClock(from);
+          continue;
         }
         const { layers, mix } = layersAt(p, t);
         if (!layers.length) break;
         const upcoming = p.clips[layers[layers.length - 1].index + 1];
-        const soon = upcoming && starts[layers[layers.length - 1].index + 1] - t < 0.75 ? upcoming : null;
+        const soon = upcoming && starts[layers[layers.length - 1].index + 1] - t < 0.75 && starts[layers[layers.length - 1].index + 1] < to ? upcoming : null;
         for (const [id, s] of streams) {
           if (id === soon?.id || layers.some((L) => L.clip.id === id)) continue;
           shut(s);
@@ -310,12 +467,7 @@ export class Player {
       if (my === this.token) console.warn("The editor's preview stopped.", e);
     } finally {
       for (const s of streams.values()) shut(s);
-      if (my === this.token) {
-        this.stopSound();
-        this.playing = false;
-        this.opts.onPlaying(false);
-        this.reportBoxes();
-      }
+      if (round.ahead) for (const s of round.ahead.values()) shut(s);
     }
   }
 
@@ -330,7 +482,9 @@ export class Player {
 
   dispose() {
     this.disposed = true;
+    this.real = null;
     this.pause();
+    dropScratch();
     this.token++;
     for (const pic of this.pictures.values()) pic.image.close();
     this.pictures.clear();
@@ -367,10 +521,7 @@ export class Player {
   /** Start the music at `t0` (when there is music) and return the clock to play by. */
   private async startSound(p: EditProject, t0: number, total: number, my: number): Promise<() => number> {
     // the page's clock, started when it is handed back (not before the song has been read)
-    const page = () => {
-      const wall = performance.now();
-      return () => t0 + (performance.now() - wall) / 1000;
-    };
+    const page = () => pageClock(t0);
     const m = p.music;
     if (!m) return page();
     const blob = await this.opts.media(m.media);

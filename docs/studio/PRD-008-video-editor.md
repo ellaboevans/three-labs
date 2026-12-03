@@ -28,7 +28,7 @@ The same people as the recordings: someone shooting a product in the browser, wh
 
 ## Requirements (stage A)
 
-- **E1. Optional.** The recording (PRD-007) is unchanged. "Edit video…" after a recording, or "Open the editor" in the Video dialog, opens the editor; nothing else changes if it is never opened.
+- **E1. Optional.** The recording (PRD-007) is unchanged. "Edit video…" after a recording, or "Open the editor" in the Video dialog, opens the editor (since 2026-12-03 its own page, `/studio/edit`); nothing else changes if it is never opened.
 - **E2. Studio recordings only.** A clip comes from a recording made in this studio. Each one is checked before it is used: an MP4 with H.264, at most 4096 pixels a side, 10 minutes and 400 MB.
 - **E3. Cutting.**
   - Trim a clip by dragging its edges, or by typing its start and end.
@@ -86,6 +86,37 @@ The same people as the recordings: someone shooting a product in the browser, wh
 3. ~~Stage C (keyframes), and the user's own pictures for logos and stickers: wanted?~~ Yes ("let's try logos and stickers and the keyframes next", 2026-12-03); built.
 
 ## Built
+
+**More presets, 2026-12-03, awaiting the owner's acceptance.**
+- 28 transitions (5 before), 21 effects (9), 19 filters (7) and 50 stickers (12), in families in the library.
+- All drawn in code; nothing copied or downloaded.
+- Each previews on hover and applies on click; each effect amount has a slider in the properties.
+- Details: ADR-015 "More presets".
+
+**Previews, the playhead's grab, a steady picture, panels that fit, 2026-12-03, awaiting the owner's acceptance.**
+- Hovering an effect, filter or transition shows it in the viewer before it is made: moving ones play the part they change, in a loop. Clicking makes it and plays it once.
+- The tiles show each change on the user's own clip.
+- The playhead takes a grab cursor.
+- Changing the shape no longer flashes.
+- The Audio tab, and every other panel, fits its width.
+- Details: ADR-015.
+
+**The shake fixed, shadcn/ui throughout, alignment, 2026-12-03, awaiting the owner's acceptance.**
+- The shake was a tooltip taking room in the page each time it showed; everything that floats now sits in a layer that cannot.
+- The editor's controls are the app's shadcn/ui components.
+- The Play icon and every other icon sit on whole pixels, centred.
+- Details: ADR-015 "The shake, shadcn/ui in the editor, and alignment".
+
+**A modern editor, 2026-12-03, awaiting the owner's acceptance.** The owner asked for a more modern, sleek, minimal editor.
+- Their screenshot showed a stale stylesheet, not the design: the colours now live on the editor itself, so that cannot happen again.
+- New design: soft rounded panels; a ⋯ menu; tabbed properties in cards; clips meeting at their transitions; a right-click menu; files dropped anywhere; toasts.
+- Details: ADR-015 "A modern editor".
+
+**Its own page, a sharper editor, one icon set, 2026-12-03, awaiting the owner's acceptance.** The owner asked for a full page instead of a dialog, a look as sharp as desktop editors, and uniform icons from one library.
+- The editor is `/studio/edit`; the studio waits behind it, mounted and resting, and is as it was on return.
+- It is laid out as desktop editors are: resizable panels, a timecode to the frame, scrubbable numbers, a drawn ruler, a waveform for the music, an export popover and a status bar.
+- Every icon in the app is now Phosphor (ADR-016).
+- Details: ADR-015 "The editor as its own page".
 
 **Stage C, 2026-12-03, accepted by the owner (2026-12-03).** Asked for by the owner: "logos and stickers and the keyframes next", and copy, cut and paste "like the usual one".
 - **Built:**

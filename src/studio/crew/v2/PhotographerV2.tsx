@@ -203,7 +203,7 @@ function stats(reset = false) {
 
 const _frustum = new Frustum(), _pv = new Matrix4(), _chest = new Vector3(), _sphere = new Sphere(new Vector3(), 1.1);
 
-function V2({ crew, visible, onFail }: { crew: Photographer; visible: boolean; onFail: () => void }) {
+function V2({ crew, visible, rest, onFail }: { crew: Photographer; visible: boolean; rest: boolean; onFail: () => void }) {
   const [model, setModel] = useState<Loaded | null>(null);
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
@@ -240,7 +240,8 @@ function V2({ crew, visible, onFail }: { crew: Photographer; visible: boolean; o
 
   // the idle at rest: a few frames a second, only while someone could see him breathe
   useEffect(() => {
-    if (!model || !visible) return;
+    // resting behind the Render dialog or the video editor: no one can see it, so no idle (RULES 23)
+    if (!model || !visible || rest) return;
     const step = 1 / IDLE_HZ;
     const timer = window.setInterval(() => {
       const { camera } = get();
@@ -265,7 +266,7 @@ function V2({ crew, visible, onFail }: { crew: Photographer; visible: boolean; o
       invalidate();
     }, 1000 / IDLE_HZ);
     return () => window.clearInterval(timer);
-  }, [model, crew, visible, invalidate, get]);
+  }, [model, crew, visible, rest, invalidate, get]);
 
   // development: the stats hook
   useEffect(() => {
@@ -296,8 +297,8 @@ function V2({ crew, visible, onFail }: { crew: Photographer; visible: boolean; o
   return model ? <primitive object={model.group} visible={visible} /> : <PhotographerModel crew={crew} visible={visible} />;
 }
 
-export default function PhotographerV2({ crew, visible }: { crew: Photographer; visible: boolean }) {
+export default function PhotographerV2({ crew, visible, rest = false }: { crew: Photographer; visible: boolean; rest?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [onFail] = useState(() => () => setFailed(true));
-  return failed ? <PhotographerModel crew={crew} visible={visible} /> : <V2 crew={crew} visible={visible} onFail={onFail} />;
+  return failed ? <PhotographerModel crew={crew} visible={visible} /> : <V2 crew={crew} visible={visible} rest={rest} onFail={onFail} />;
 }

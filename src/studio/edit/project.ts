@@ -82,11 +82,18 @@ export type MediaInfo = VideoMedia | AudioMedia | ImageMedia;
 
 export const FITS = ["contain", "cover"] as const;
 export type Fit = (typeof FITS)[number];
-export const LOOKS = ["none", "vivid", "warm", "cool", "mono", "vintage", "fade"] as const;
+export const LOOKS = ["none", "vivid", "punch", "neon", "warm", "golden", "ember", "rose", "cool", "frost", "teal", "dusk", "mono", "noir", "sepia", "vintage", "fade", "matte", "pastel"] as const;
 export type Look = (typeof LOOKS)[number];
-export const MOTIONS = ["none", "zoomIn", "zoomOut", "panLeft", "panRight"] as const;
+export const MOTIONS = ["none", "zoomIn", "zoomOut", "panLeft", "panRight", "panUp", "panDown", "sway", "pulse", "shake"] as const;
 export type Motion = (typeof MOTIONS)[number];
-export const TRANSITIONS = ["cross", "black", "white", "wipe", "slide"] as const;
+/** "wipe" uncovers from the left and "slide" pushes to the left (their first names, kept so older projects read the same). */
+export const TRANSITIONS = [
+  "cross", "blur", "black", "white",
+  "wipe", "wipeLeft", "wipeUp", "wipeDown", "wipeDiagonal", "clock", "barn", "blinds", "bands",
+  "slide", "slideRight", "slideUp", "slideDown", "cover",
+  "iris", "irisClose", "diamond", "star", "heart",
+  "zoom", "spin", "pixel", "blocks", "glitch",
+] as const;
 export type TransitionKind = (typeof TRANSITIONS)[number];
 export interface Transition {
   kind: TransitionKind;
@@ -125,6 +132,12 @@ export interface Keyframe extends Transform {
 }
 const key = (t: number, ease: KeyEase, v: Transform): Keyframe => ({ t, ease, x: v.x, y: v.y, scale: v.scale, rotation: v.rotation, opacity: v.opacity });
 
+/** A clip's effects that are an amount, 0 (off) to 1. */
+export const CLIP_AMOUNTS = ["vignette", "blur", "grain", "glow", "leak", "bars", "scan", "split", "dust", "focus"] as const;
+export type ClipAmount = (typeof CLIP_AMOUNTS)[number];
+/** The amounts added in version 4, each off. */
+const AMOUNTS_V4 = { glow: 0, leak: 0, bars: 0, scan: 0, split: 0, dust: 0, focus: 0 };
+
 export interface Clip {
   id: number;
   /** The recording's key: the SHA-256 of its bytes, in hex. */
@@ -144,6 +157,14 @@ export interface Clip {
   vignette: number;
   blur: number;
   grain: number;
+  /** Since version 4: a soft glow, a light leak, cinema bars, scan lines, a colour split, dust and scratches, blurred edges. */
+  glow: number;
+  leak: number;
+  bars: number;
+  scan: number;
+  split: number;
+  dust: number;
+  focus: number;
   motion: Motion;
   /** From black at the clip's start, and to black at its end, seconds. */
   fadeIn: number;
@@ -156,7 +177,7 @@ export interface Clip {
 }
 
 /** What a "clip" command may change. */
-export type ClipPatch = Partial<Pick<Clip, "speed" | "fit" | "look" | "brightness" | "contrast" | "saturation" | "vignette" | "blur" | "grain" | "motion" | "fadeIn" | "fadeOut">>;
+export type ClipPatch = Partial<Pick<Clip, "speed" | "fit" | "look" | "brightness" | "contrast" | "saturation" | ClipAmount | "motion" | "fadeIn" | "fadeOut">>;
 
 export const TITLE_STYLES = ["sans", "serif"] as const;
 export type TitleStyle = (typeof TITLE_STYLES)[number];
@@ -183,7 +204,16 @@ export interface Title {
 }
 
 /** Stickers, drawn in code (`stickers.ts`): no picture files, nothing from anyone else (RULES 3, 39). */
-export const STICKERS = ["star", "heart", "sparkle", "arrow", "ring", "check", "burst-new", "tag-sale", "pill-limited", "seal-premium", "bubble", "underline"] as const;
+export const STICKERS = [
+  // shapes
+  "star", "heart", "sparkle", "bolt", "flame", "crown", "gem", "sun", "moon", "cloud", "drop", "flower", "smile", "note", "pin", "bell", "gift", "bag", "camera", "clock", "play",
+  // pointers and marks
+  "arrow", "arrow-curve", "chevrons", "ring", "scribble", "corners", "underline", "check", "cross", "bang", "question",
+  // badges
+  "burst-new", "tag-sale", "pill-limited", "seal-premium", "pill-hot", "ribbon-best", "stamp-soldout", "roundel-free", "button-shop", "banner-arrival", "seal-handmade", "rosette-top", "rating", "leaf-eco", "pill-link",
+  // speech
+  "bubble", "bubble-thanks", "bubble-hello",
+] as const;
 export type StickerId = (typeof STICKERS)[number];
 
 /** Something laid over the picture for a while: a picture the user brought (a logo), or a sticker. */
@@ -220,7 +250,7 @@ export type FrameShape = (typeof FRAMES)[number];
 const FRAME_RATIO: Record<Exclude<FrameShape, "auto">, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1, "4:5": 4 / 5 };
 
 export interface EditProject {
-  v: 3;
+  v: 4;
   /** The next clip or title id: counted, never random, so the same steps give the same project. */
   nextId: number;
   frame: FrameShape;
@@ -232,12 +262,15 @@ export interface EditProject {
   music: Music | null;
 }
 
-export const emptyProject = (): EditProject => ({ v: 3, nextId: 1, frame: "auto", media: {}, clips: [], titles: [], overlays: [], music: null });
+export const emptyProject = (): EditProject => ({ v: 4, nextId: 1, frame: "auto", media: {}, clips: [], titles: [], overlays: [], music: null });
 
 /** A clip as it is first put on the timeline. Fields in the order a project is written (and read back). */
 export const newClip = (id: number, media: string, inn: number, out: number): Clip => ({
-  id, media, in: inn, out, speed: 1, fit: "contain", look: "none", brightness: 0, contrast: 0, saturation: 0, vignette: 0, blur: 0, grain: 0, motion: "none", fadeIn: 0, fadeOut: 0, transition: null, transform: tf(IDENTITY), keys: [],
+  id, media, in: inn, out, speed: 1, fit: "contain", look: "none", brightness: 0, contrast: 0, saturation: 0, vignette: 0, blur: 0, grain: 0, ...AMOUNTS_V4, motion: "none", fadeIn: 0, fadeOut: 0, transition: null, transform: tf(IDENTITY), keys: [],
 });
+
+/** Whether a clip has any effect on (for its mark on the timeline). */
+export const hasEffects = (c: Clip) => CLIP_AMOUNTS.some((k) => c[k] > 0) || c.motion !== "none" || c.fadeIn > 0 || c.fadeOut > 0;
 
 /* ---------- the timeline ---------- */
 
@@ -261,6 +294,20 @@ export function clipStarts(p: Pick<EditProject, "clips">): number[] {
     at += clipDuration(p.clips[i]);
   }
   return out;
+}
+
+/**
+ * Where each clip is drawn on the timeline, in seconds: from the seam before it to the seam after
+ * it. Clips joined by a transition overlap in time by its length; on the screen they meet halfway
+ * through it, where its marker is.
+ */
+export function clipSeams(p: Pick<EditProject, "clips">): { from: number; to: number }[] {
+  const starts = clipStarts(p);
+  const n = p.clips.length;
+  return p.clips.map((c, i) => ({
+    from: starts[i] + (i > 0 ? transitionInto(p, i) / 2 : 0),
+    to: starts[i] + clipDuration(c) - (i < n - 1 ? transitionInto(p, i + 1) / 2 : 0),
+  }));
 }
 
 export function totalLength(p: Pick<EditProject, "clips">): number {
@@ -698,7 +745,7 @@ export function applyEdit(p: EditProject, cmd: EditCommand): EditProject {
       if (has(LOOKS, q.look)) n.look = q.look;
       if (has(MOTIONS, q.motion)) n.motion = q.motion;
       for (const k of ["brightness", "contrast", "saturation"] as const) if (finite(q[k])) n[k] = clamp(q[k], -1, 1);
-      for (const k of ["vignette", "blur", "grain"] as const) if (finite(q[k])) n[k] = clamp(q[k], 0, 1);
+      for (const k of CLIP_AMOUNTS) if (finite(q[k])) n[k] = clamp(q[k], 0, 1);
       for (const k of ["fadeIn", "fadeOut"] as const) if (finite(q[k])) n[k] = clamp(q[k], 0, EDIT_LIMITS.clipFadeMax);
       if ((Object.keys(n) as (keyof Clip)[]).every((k) => n[k] === c[k])) return p;
       const clips = p.clips.slice();
@@ -1017,6 +1064,13 @@ function readKeys(v: unknown, min: number, max: number, what: string): Keyframe[
   });
 }
 
+/** A version 3 project (stage C) as version 4: the new effects, each off. */
+function upgradeV3(raw: unknown): unknown {
+  const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music"], "project");
+  const clips = Array.isArray(o.clips) ? o.clips.map((x) => (x && typeof x === "object" && !Array.isArray(x) ? { ...(x as object), ...AMOUNTS_V4 } : x)) : o.clips;
+  return { ...o, v: 4, clips };
+}
+
 /** A version 2 project (stage B) as version 3: no overlays, and every transform the identity. */
 function upgradeV2(raw: unknown): unknown {
   const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "music"], "project");
@@ -1048,9 +1102,9 @@ function upgradeV1(raw: unknown): unknown {
  */
 export function validateProject(raw0: unknown): EditProject {
   const v = raw0 && typeof raw0 === "object" ? (raw0 as { v?: unknown }).v : undefined;
-  const raw = v === 1 ? upgradeV2(upgradeV1(raw0)) : v === 2 ? upgradeV2(raw0) : raw0;
+  const raw = v === 1 ? upgradeV3(upgradeV2(upgradeV1(raw0))) : v === 2 ? upgradeV3(upgradeV2(raw0)) : v === 3 ? upgradeV3(raw0) : raw0;
   const o = exact(raw, ["v", "nextId", "frame", "media", "clips", "titles", "overlays", "music"], "project");
-  if (o.v !== 3) throw new Error("project version is not one this studio reads");
+  if (o.v !== 4) throw new Error("project version is not one this studio reads");
   const nextId = int(o.nextId, 1, 1e9, "nextId");
   const frame = oneOf(o.frame, FRAMES, "frame");
   if (!o.media || typeof o.media !== "object" || Array.isArray(o.media)) throw new Error("media is not an object");
@@ -1099,7 +1153,7 @@ export function validateProject(raw0: unknown): EditProject {
     return n;
   };
   const clips: Clip[] = o.clips.map((c, i) => {
-    const x = exact(c, ["id", "media", "in", "out", "speed", "fit", "look", "brightness", "contrast", "saturation", "vignette", "blur", "grain", "motion", "fadeIn", "fadeOut", "transition", "transform", "keys"], "clip");
+    const x = exact(c, ["id", "media", "in", "out", "speed", "fit", "look", "brightness", "contrast", "saturation", ...CLIP_AMOUNTS, "motion", "fadeIn", "fadeOut", "transition", "transform", "keys"], "clip");
     const key = typeof x.media === "string" ? x.media : "";
     const info = media[key];
     if (!info || info.kind !== "video") throw new Error("a clip points at no recording");
@@ -1123,6 +1177,13 @@ export function validateProject(raw0: unknown): EditProject {
       vignette: num(x.vignette, 0, 1, "vignette"),
       blur: num(x.blur, 0, 1, "blur"),
       grain: num(x.grain, 0, 1, "grain"),
+      glow: num(x.glow, 0, 1, "glow"),
+      leak: num(x.leak, 0, 1, "light leak"),
+      bars: num(x.bars, 0, 1, "bars"),
+      scan: num(x.scan, 0, 1, "scan lines"),
+      split: num(x.split, 0, 1, "colour split"),
+      dust: num(x.dust, 0, 1, "dust"),
+      focus: num(x.focus, 0, 1, "edge blur"),
       motion: oneOf(x.motion, MOTIONS, "clip motion"),
       fadeIn: num(x.fadeIn, 0, EDIT_LIMITS.clipFadeMax, "clip fade in"),
       fadeOut: num(x.fadeOut, 0, EDIT_LIMITS.clipFadeMax, "clip fade out"),
@@ -1131,7 +1192,7 @@ export function validateProject(raw0: unknown): EditProject {
       keys: readKeys(x.keys, 0, info.duration, "clip keyframes"),
     };
   });
-  const p0: EditProject = { v: 3, nextId, frame, media, clips, titles: [], overlays: [], music: null };
+  const p0: EditProject = { v: 4, nextId, frame, media, clips, titles: [], overlays: [], music: null };
   if (tooLong(p0)) throw new Error("the edit is longer than the longest allowed");
   if (!Array.isArray(o.titles) || o.titles.length > EDIT_LIMITS.titles) throw new Error("titles is not a list within the limit");
   const titles: Title[] = o.titles.map((t) => {

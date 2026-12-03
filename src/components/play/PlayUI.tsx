@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePresenceClosing } from "@/components/ui/presence";
+import { CheckIcon, StarIcon, XIcon } from "@/components/ui/icons";
 import type { MetricResult, Review } from "@/studio/play/analyse";
 import type { Brief } from "@/studio/play/briefs";
 import type { BriefRecord, Progress } from "@/studio/play/progress";
@@ -20,14 +21,13 @@ import { RENDER_LABEL, renderCaption } from "@/studio/render/rules";
 const pill = "rounded-lg px-2.5 py-1.5 text-xs transition border border-white/10 text-white/75 hover:bg-white/10 disabled:opacity-40";
 const primary = "rounded-lg px-3 py-1.5 text-xs font-medium transition bg-white text-black hover:bg-white/90";
 
-/** "★★★★☆" for the eye, "4 of 5 stars" for everyone. */
-export function Stars({ n, className = "" }: { n: number; className?: string }) {
+/** Five stars, the earned ones filled, for the eye; "4 of 5 stars" for everyone. */
+export function Stars({ n, size = 13, className = "" }: { n: number; size?: number; className?: string }) {
   return (
-    <span className={className} role="img" aria-label={`${n} of 5 stars`}>
-      <span aria-hidden="true" className="tracking-[0.12em] text-amber-200">
-        {"★".repeat(n)}
-        <span className="text-white/25">{"★".repeat(5 - n)}</span>
-      </span>
+    <span className={`inline-flex items-center align-[-2px] ${className}`} role="img" aria-label={`${n} of 5 stars`}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <StarIcon key={i} size={size} weight="fill" aria-hidden="true" className={i < n ? "text-amber-200" : "text-white/25"} />
+      ))}
     </span>
   );
 }
@@ -89,8 +89,8 @@ export function Dialog({ title, onClose, children, wide = false, full = false }:
           <h2 id={id} className="text-sm font-medium">
             {title}
           </h2>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close">
-            ✕
+          <button type="button" onClick={onClose} className="grid h-7 w-7 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close">
+            <XIcon size={16} aria-hidden="true" />
           </button>
         </div>
         <div className={full ? "min-h-0 flex-1 overflow-hidden p-4" : "overflow-y-auto p-5"}>{children}</div>
@@ -158,7 +158,7 @@ export function PlayCard({
             const done = tutorial.done.includes(s.when);
             return (
               <li key={s.when} className={`flex gap-2 ${done ? "text-white/45" : "text-white/85"}`}>
-                <span aria-hidden="true" className="w-4 shrink-0 text-center">{done ? "✓" : i + 1}</span>
+                <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center">{done ? <CheckIcon size={13} weight="bold" /> : i + 1}</span>
                 <span>
                   {s.text}
                   <span className="sr-only">{done ? " Done." : " Not done yet."}</span>
@@ -217,7 +217,9 @@ export function BriefPicker({ briefs, progress, onStart, onClose }: { briefs: Br
                       Best <Stars n={rec.stars} /> {rec.best}/100
                     </>
                   ) : b.kind === "tutorial" && progress.tutorialDone ? (
-                    "Done ✓"
+                    <span className="inline-flex items-center gap-1">
+                      Done <CheckIcon size={12} weight="bold" aria-hidden="true" />
+                    </span>
                   ) : (
                     "Not tried yet"
                   )}
@@ -284,7 +286,15 @@ export function ReviewDialog({
               Try again
             </button>
             <button type="button" onClick={onSave} disabled={saved === "saving" || saved === "yes"} className={pill}>
-              {saved === "yes" ? "In the Journal ✓" : saved === "saving" ? "Saving…" : "Save to Journal"}
+              {saved === "yes" ? (
+                <span className="inline-flex items-center gap-1.5">
+                  In the Journal <CheckIcon size={13} weight="bold" aria-hidden="true" />
+                </span>
+              ) : saved === "saving" ? (
+                "Saving…"
+              ) : (
+                "Save to Journal"
+              )}
             </button>
             <button type="button" onClick={onDownload} className={pill}>
               Download PNG
@@ -301,7 +311,7 @@ export function ReviewDialog({
           {tutorialDone && <p className="rounded-lg border border-amber-200/30 bg-amber-200/10 p-2 text-[12px] text-amber-50">Tutorial complete: you have used every control a shoot needs.</p>}
           <div>
             <p className="flex items-baseline gap-3">
-              <Stars n={review.stars} className="text-lg" />
+              <Stars n={review.stars} size={20} />
               <span className="text-2xl font-medium tabular-nums">{review.overall}</span>
               <span className="text-[12px] text-white/50">of 100</span>
             </p>
