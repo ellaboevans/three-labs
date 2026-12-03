@@ -18,15 +18,16 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { MoodEntry } from "./MoodEntry";
+import { BootMark } from "./StudioBoot";
 import { isMood, MOOD_SPECS, type Mood } from "@/studio/mood";
 import { primeQuality } from "@/studio/qualityRuntime";
 import { loadRoom, type RoomAssets } from "@/studio/roomLight";
 import { createStudioStore, useStudio, type StudioStore } from "@/studio/store";
 import { decodeShare, shareCodeIn, type ShareResult } from "@/studio/share";
 
-const Splash = ({ text }: { text: string }) => <div className="grid h-screen place-items-center bg-neutral-950 text-white/50">{text}</div>;
-
-const StudioScene = dynamic(() => import("./StudioScene"), { ssr: false, loading: () => <Splash text="Setting up the studio…" /> });
+// While anything here is still loading, the loading screen (`StudioBoot`, drawn over this by `StudioClient`)
+// is what is seen; a `BootMark` tells it which step is under way. The scene reports its own first frame.
+const StudioScene = dynamic(() => import("./StudioScene"), { ssr: false, loading: () => <BootMark at="set" /> });
 
 /**
  * Development only, for tools that cannot click the entry screen (the perf harness, the bake, the
@@ -84,7 +85,7 @@ export default function StudioApp() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  if (!boot) return <Splash text="Opening the shared setup…" />;
+  if (!boot) return <BootMark at="share" />;
   return <Studio boot={boot} />;
 }
 
@@ -113,29 +114,37 @@ function Studio({ boot }: { boot: Boot }) {
   }, [mood, attempt, boot.flat]);
 
   const current = load && load.mood === mood && load.attempt === attempt ? load : null;
-  if (mood && current?.room) return <StudioScene store={store} room={current.room} />;
+  if (mood && current?.room) {
+    return (
+      <>
+        <BootMark at="set" mood={mood} />
+        <StudioScene store={store} room={current.room} />
+      </>
+    );
+  }
 
-  // Straight in (a remembered mood, no error): a plain splash, not the entry screen.
-  const cameIn = st.last.cmd?.type === "setMood";
-  if (mood && !cameIn && !current?.error) return <Splash text={`Loading the ${MOOD_SPECS[mood].label} room…`} />;
+  // A mood is known and its room is on the way (remembered, just chosen, or being tried again): the loading screen.
+  if (mood && !current?.error) return <BootMark at="room" mood={mood} />;
 
   return (
-    <MoodEntry
-      current={st.history.present.mood}
-      changing={st.changingMood}
-      loading={mood && !current?.error ? mood : null}
-      fixed={mood}
-      error={current?.error ?? null}
-      shared={boot.shared && !mood ? boot.shared.doc.mood : null}
-      onChoose={(m) => {
-        if (mood) {
-          setAttempt((a) => a + 1);
-          return;
-        }
-        store.chooseMood(m);
-        if (boot.shared) store.openShared(boot.shared.doc, boot.shared);
-      }}
-      onRetry={() => setAttempt((a) => a + 1)}
-    />
+    <>
+      <BootMark at="entry" />
+      <MoodEntry
+        current={st.history.present.mood}
+        changing={st.changingMood}
+        fixed={mood}
+        error={current?.error ?? null}
+        shared={boot.shared && !mood ? boot.shared.doc.mood : null}
+        onChoose={(m) => {
+          if (mood) {
+            setAttempt((a) => a + 1);
+            return;
+          }
+          store.chooseMood(m);
+          if (boot.shared) store.openShared(boot.shared.doc, boot.shared);
+        }}
+        onRetry={() => setAttempt((a) => a + 1)}
+      />
+    </>
   );
 }

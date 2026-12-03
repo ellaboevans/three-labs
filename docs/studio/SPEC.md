@@ -41,6 +41,7 @@ The front wall carries the gallery, opposite the set and more than 10 m from bot
 | Path | Responsibility |
 | --- | --- |
 | `src/components/StudioApp.tsx`, `MoodEntry.tsx` | **[Phase 4]** The front door: creates the store, shows the entry screen when no mood is chosen, fetches the chosen mood's room, then shows the studio |
+| `src/studio/boot.ts`, `src/components/StudioBoot.tsx`, `DesktopOnly.tsx`, `StudioShell.tsx` | **[2026-12-03]** The front door before the front door: the desktop check (a touch-first device gets the "desktop only" screen and nothing of the studio is started), and the loading screen, one element from the first paint to the room's first drawn frame, told each stage by `BootMark` (code, shared link, room, set) and by the scene's `FirstFrame` (`boot.test.ts`) |
 | `src/studio/mood.ts` | **[Phase 4]** The two moods as data: windows, fill light, reflection colours, and how each mood's lightmap is mixed. Unit-tested |
 | `src/studio/roomLight.tsx` | **[Phase 4]** Loads one mood's lightmap; `useBaked()` and `withChart()` for baked surfaces |
 | `src/studio/bake/atlas.ts`, `bakeMeta.ts` | **[Phase 4]** The lightmap's layout (unit-tested), and the baked files' scale and version (written by the bake) |
@@ -174,7 +175,7 @@ interface StudioDoc {
 - Three softboxes (key, fill, rim), each `RectAreaLight`; shapes rectangle, strip, octa.
 - One shadow-casting spotlight for the key.
 - Room **[built, Phase 4; ADR-002 "Phase 4 notes"]**: no live room lights. One baked lightmap per mood (2048², 2.0 cm per texel, 16.0 MB) on the floor, the four walls, the cyc and both flags' cloth, read through `uv1` and scaled by exposure. It holds the work lights, window light (Daylight), a shadowed fill and the flags' picture lights, mixed per mood from four baked components. Baked surfaces take no other room light. Everything not baked is lit by the softboxes and an image-based fill of three soft panels set by the mood.
-- **Moods [built, Phase 4]:** Noir and Daylight. The entry screen (`MoodEntry`) shows when no mood has been chosen on this device or after "Change mood…"; otherwise the studio opens straight in the remembered mood. Only that mood's lightmap is fetched (`/studio/bake/<mood>.webp`, lossless, about 2.5 MB). The mood is fixed for the session: the store ignores any attempt to change it. "Change mood…" saves the setup, reloads and returns to the entry screen; the setup is kept (with storage blocked it is not, and the panel says so). In development only, `?mood=noir|daylight` starts in a mood without the entry screen (for the harness and the bake).
+- **Moods [built, Phase 4]:** Noir and Daylight. The entry screen (`MoodEntry`) shows when no mood has been chosen on this device or after "Change mood…"; otherwise the studio opens straight in the remembered mood. Only that mood's lightmap is fetched (`/studio/bake/<mood>.webp`, lossless, about 2.5 MB). The mood is fixed for the session: the store ignores any attempt to change it. "Change mood…" saves the setup, reloads and returns to the entry screen; the setup is kept (with storage blocked it is not, and the panel says so). In development only, `?mood=noir|daylight` starts in a mood without the entry screen (for the harness and the bake). **Loading [2026-12-03]:** while the code, the room and the scene load, the loading screen (`StudioBoot`) covers the studio and names the step under way; the entry screen is never covered, and after a mood is chosen there the loading screen takes over until the first frame is drawn.
 - Reflections: PMREM map built from a stand-in scene (room, windows, LED battens, cyc, softboxes, black cards), rebuilt on change, centred at the subject. **[built, Phase 1]** At 64 px while a light is dragged or while changes come in a burst; one full-size rebuild (the tier's size, 256 or 128 at Low) on release or after 250 ms of quiet.
 - Exposure: `2^EV` scale applied to light and reflection intensities.
 
@@ -522,7 +523,7 @@ Texture memory in MB is **not measured**. Other device classes are **not measure
 
 ## 12. Non-functional
 
-- Desktop only; mouse and keyboard; all controls keyboard-reachable.
+- Desktop only; mouse and keyboard; all controls keyboard-reachable. A device whose main input is touch is shown the "desktop only" screen at `/studio` and `/studio/edit` and nothing of the studio is loaded (`TOUCH_ONLY_QUERY`, `boot.test.ts`).
 - Colour is never the only carrier of information in the UI.
 - First interactive in about 5 s on a fast connection with the room shown progressively.
 - Static hosting is sufficient (no server code).

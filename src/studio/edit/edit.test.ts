@@ -765,9 +765,9 @@ describe("edit: its own page (ADR-015 \"The editor as its own page\")", () => {
     assert.match(shell, /const editorOpen = usePathname\(\) === EDITOR_PATH;/);
     // hidden, never unmounted, and the same size (so the canvas is not resized)
     assert.match(shell, /className=\{editorOpen \? "invisible fixed inset-0" : "fixed inset-0"\} inert=\{editorOpen\}/);
-    // not started at all when the editor's address is opened directly
-    assert.match(shell, /useState\(!editorOpen\)/);
-    assert.match(shell, /if \(!started && !editorOpen\) setStarted\(true\);/);
+    // not started at all when the editor's address is opened directly, and only on a computer (studio/boot.test.ts)
+    assert.match(shell, /useState\(false\)/);
+    assert.match(shell, /if \(!started && !editorOpen && desktop\) setStarted\(true\);/);
   });
 
   it("hands a recording over in memory, once, and never loses a newer one", () => {

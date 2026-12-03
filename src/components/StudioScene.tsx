@@ -61,6 +61,7 @@ import { Ceiling, Room, SetDressing } from "@/studio/room";
 import { Gallery } from "@/studio/gallery/Gallery";
 import { GALLERY, GALLERY_NAME, MAKER } from "@/studio/gallery/works";
 import { GalleryCard } from "./GalleryCard";
+import { useBootReport } from "./StudioBoot";
 import { Presence } from "./ui/presence";
 import {
   focusDistance,
@@ -225,6 +226,21 @@ function StudioRig({
  * What the capture needs from inside the canvas: a fresh frame of the current setup (the canvas
  * draws on demand, so what it holds may predate the last change), and the review's masks (play/masks.ts).
  */
+/**
+ * Tells the loading screen that the room is on screen: once, after the first frame has been drawn (shaders
+ * compiled, the lightmap uploaded). One callback, then nothing: it asks for no frames of its own (RULES 23).
+ */
+function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
+  const told = useRef(false);
+  useFrame(() => {
+    if (told.current) return;
+    told.current = true;
+    // this runs before the frame is drawn; the next animation frame is after it
+    requestAnimationFrame(onDrawn);
+  });
+  return null;
+}
+
 interface CaptureBridge {
   redraw: () => Promise<void>;
   masks: (req: MaskRequest) => Masks;
@@ -595,6 +611,9 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
   const st = useStudio(store);
   const doc = st.history.present;
   const quality = useQuality();
+  // the loading screen (StudioBoot) stays up until the room's first frame is drawn
+  const bootReport = useBootReport();
+  const onFirstFrame = useCallback(() => bootReport({ stage: "ready" }), [bootReport]);
 
   const [sel, setSel] = useState<LightId>("key");
   const [dragging, setDragging] = useState(false);
@@ -1599,6 +1618,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
           videoLook={videoLook}
           videoShadow={videoShadow}
         />
+        <FirstFrame onDrawn={onFirstFrame} />
       </Canvas>
 
       {/* viewfinder */}

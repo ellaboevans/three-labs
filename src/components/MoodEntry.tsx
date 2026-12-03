@@ -49,14 +49,12 @@ function Sketch({ mood }: { mood: Mood }) {
 }
 
 export function MoodEntry({
-  current, changing, loading, fixed, error, shared = null, onChoose, onRetry,
+  current, changing, fixed, error, shared = null, onChoose, onRetry,
 }: {
   /** The mood of the setup on this device, to mark as current when changing. */
   current: Mood;
   /** True when the user came here from "Change mood". */
   changing: boolean;
-  /** The mood being loaded, once chosen. */
-  loading: Mood | null;
   /** The session's mood once it is fixed. If its room failed to load, only that mood can be tried again. */
   fixed: Mood | null;
   error: string | null;
@@ -83,18 +81,15 @@ export function MoodEntry({
         <div className="mt-8 grid grid-cols-2 gap-5" role="group" aria-label="Mood">
           {MOODS.map((m, i) => {
             const spec = MOOD_SPECS[m];
-            const busy = loading === m;
             return (
               <button
                 key={m}
                 ref={i === (shared ? MOODS.indexOf(shared) : changing ? MOODS.indexOf(current) : 0) ? first : undefined}
                 type="button"
-                disabled={loading !== null || (fixed !== null && fixed !== m)}
+                disabled={fixed !== null && fixed !== m}
                 onClick={() => onChoose(m)}
                 aria-describedby={`mood-${m}-detail`}
-                className={`group rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-default ${
-                  busy ? "border-white/70 bg-white/10" : "border-white/12 bg-white/[0.04] hover:border-white/40 hover:bg-white/[0.08] disabled:opacity-40"
-                }`}
+                className="group rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-left transition hover:border-white/40 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-default disabled:opacity-40"
               >
                 <Sketch mood={m} />
                 <span className="mt-4 flex items-baseline justify-between gap-3">
@@ -109,9 +104,8 @@ export function MoodEntry({
                 <span id={`mood-${m}-detail`} className="mt-2 block text-xs leading-relaxed text-white/45">
                   {spec.detail}
                 </span>
-                <span className="mt-4 block text-xs font-medium text-white/80" aria-live="polite">
-                  {busy ? `Loading the ${spec.label} room…` : `Enter in ${spec.label}`}
-                </span>
+                {/* once chosen, the loading screen takes over (StudioBoot) */}
+                <span className="mt-4 block text-xs font-medium text-white/80">Enter in {spec.label}</span>
               </button>
             );
           })}
