@@ -1,0 +1,119 @@
+# Landing page and the studio as the main app: rules
+
+Status: **Rules proposed, nothing built.** Asked for by the owner on 2026-12-03. The owner's answers that day: the studio becomes the main application; the older 3D experiments are removed from the site; the landing page only introduces the studio and does not sell it; the "Toasts and type" work (ADR-017) is accepted and committed first (it is: commit `3295523`).
+
+This file holds the rules every landing-page change is judged against. They come from three places: the owner's brief, the reference site's structure, and the polish skills the owner pointed to. The owner will add a skill of their own; where it differs from this file, the owner's skill wins and this file is updated.
+
+## 1. Decisions
+
+| # | Decision | Source |
+| --- | --- | --- |
+| D1 | The studio is the main application. `/` becomes the studio's landing page; the studio stays at `/studio`, the editor at `/studio/edit`. | Owner, 2026-12-03 |
+| D2 | `/data-viz`, `/physical-ui`, `/shader-lab`, `/viewer` and the current `/` are removed from the site, with the code only they use. | Owner, 2026-12-03 |
+| D3 | The landing page introduces; it does not sell. No pricing, no testimonials, no logo wall, no countdowns. One call to action: open the studio. | Owner, 2026-12-03 |
+| D4 | Everything the existing rules say still holds: Geist and Geist Mono only (RULES 16c), Phosphor icons only through `src/components/ui/icons.ts` (16a), shadcn/ui first and no CSS modules (16b), everything stays on the device (RULES 2), no invented numbers. | RULES |
+
+## 2. What we take from the reference site (Hushio)
+
+Read on 2026-12-03 from its public page and CSS. **What was not seen:** no screenshot, so nothing about how it looks in motion or how the illustrations are drawn; and its type scale and spacing scale were not extracted.
+
+**Take (structure and method):**
+
+- Section order: skip link, plain nav (a few text links and one primary button), hero (one headline, one subhead line, one primary button, a small line under it), a product screenshot, a row of anchor tabs for the features, feature blocks, a privacy block, an honest FAQ, a three-column footer, a closing bar that repeats the one call to action.
+- Copy voice: short, two-beat statements ending in a full stop ("Press play. Everything else stays out of the way."). Then one plain sentence and three short bullets. Nothing vague.
+- Product visuals are real states of the product, with concrete figures, not abstract shapes. For us that means real studio renders, the real editor, real measured numbers.
+- Honest FAQ, including limits. Privacy stated as a fact ("No account. Your music stays on your device." becomes our own statement of what stays on the device).
+- A single primary action repeated in the nav, the hero and the closing bar.
+- Motion tokens: a strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` as the default curve, a drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`, and 160 to 360 ms transitions on `transform` and `opacity` only. (These match the polish skills, so we use them.)
+- Content column about 1220 px wide with at least a 20 px side gutter.
+
+**Do not take:** its fonts (Instrument Sans, Inter, Manrope: RULES 16c says Geist only), its colours (warm paper and an ember accent: the studio uses its own theme in `theme.ts`), its illustrations, its name, its copy. The page is inspired by it, never a copy.
+
+## 3. The rules
+
+Each rule is checkable. "Checked how" says what counts as proof.
+
+### Layout and content
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| L1 | One page, one job: introduce the studio and send the visitor to `/studio`. One primary button, the same label and target everywhere. | Read the page; count primary buttons per viewport. |
+| L2 | Every claim has a source in this repository: a measured number in `docs/studio/perf/` or an ADR. No figure is typed from memory. If it is not measured, the page does not say it. | Each number on the page maps to a file path in a table in the PR. |
+| L3 | Every screenshot and clip on the page is made by the studio itself, from our own scenes and our own licensed assets (RULES 38/39). Nothing from the reference site. | `ASSETS.md` lists every image used. |
+| L4 | The page says what it does not do (no account, nothing uploaded, no sound in recordings, needs a desktop browser with WebGL2) in the same size and tone as what it does. | Read the FAQ. |
+| L5 | A skip link is the first focusable element. One `h1`. Headings in order. | Keyboard pass and an outline check. |
+
+### Layout stability (from the "fix layout shift" skill)
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| S1 | The final size of every element is known before its content arrives: images and video have width and height or an aspect ratio; the studio preview has a reserved box. | Load with the cache off and the network throttled; no element moves. |
+| S2 | Fonts are loaded through `next/font` with a size-matched fallback, so the swap moves nothing. Numbers that change use `tabular-nums`. | The same throttled load, with the layout-shift regions overlay on. |
+| S3 | No fix hides, fades or delays content to mask a shift. A fade on content that moves is a slower jump. | Review of the diff. |
+| S4 | Checked at 390 px and 1440 px wide, throttled, cache off, and after interaction (opening the FAQ, switching a feature tab), not only on load. | A written pass, with the result for each width. |
+
+### Worst-case data (from the "break UI" skill)
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| B1 | Every text container survives the longest realistic string, a missing optional field, and zero or one item. Flex children that hold text have `min-width: 0`; fixed-size boxes have `flex-shrink: 0`; counts use `Intl.PluralRules` and `Intl.NumberFormat`. | A dev-only "Demo data / Worst case" switch on the components that render data (the FAQ list, feature tabs, the footer). It is never shipped. |
+| B2 | Checked at 320 px, at the widest layout, with the browser zoom at 200%, and in both themes. | A written pass. |
+| B3 | Truncated text can be read in full somewhere. Numbers and dates are never truncated. | Review. |
+
+### Phones and touch (from the "mobile native" skill)
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| M1 | Every `:hover` style sits inside `@media (hover: hover) and (pointer: fine)`. Touch gets its feedback from `:active`. | Search the CSS for ungated hover. |
+| M2 | `html { -webkit-tap-highlight-color: transparent }`, `touch-action: manipulation` on buttons and links, and `user-select: none` on controls only, never on `body`. | Search. |
+| M3 | Heights use `dvh` for the shell and `svh` for the hero, never `100vh`. Inputs are at least 16 px. Zoom is never disabled. | Search and a phone check. |
+| M4 | `viewport-fit=cover` with `env(safe-area-inset-*)` on anything fixed to an edge. `theme-color` for light and dark, through Next's `viewport` export. | Read the layout file. |
+| M5 | The studio itself is a desktop tool (the landing page says so, rather than hiding it). A visitor on a phone sees the same page, with the call to action explaining that the studio needs a desktop browser. | Read the page at phone width. |
+| M6 | Nothing is declared fixed for phones from browser emulation. A fix checked only in emulation is listed as "needs a real phone". | The report states which were verified on a real device. |
+
+### Motion (from the "review animations" and "design engineering" skills)
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| A1 | Every animation answers "why does this animate?": feedback, state change, spatial continuity, explanation, or preventing a jarring change. "It looks good" is not enough. | Each animation has a one-line reason in the review. |
+| A2 | Nothing animates when a keyboard shortcut triggers it, or on something used many times a day. | Review. |
+| A3 | Easing is `cubic-bezier(0.23, 1, 0.32, 1)` (UI), `cubic-bezier(0.77, 0, 0.175, 1)` (movement across the screen) or `cubic-bezier(0.32, 0.72, 0, 1)` (drawers). Never `ease-in` on UI. | Search the CSS. |
+| A4 | Durations: press 100 to 160 ms, tooltip 125 to 200 ms, dropdown 150 to 250 ms, dialog or drawer 200 to 500 ms. Other UI stays under 300 ms. Exits are faster than entrances. | Search. |
+| A5 | Never `scale(0)`: start from `scale(0.95)` with `opacity: 0`. Popovers grow from their trigger; dialogs stay centred. Buttons press to `scale(0.97)`. | Review. |
+| A6 | Only `transform` and `opacity` are animated, with `clip-path` and a measured-height accordion as the exceptions. Never `transition: all`. | Search. |
+| A7 | Repeated or interruptible things use transitions, not keyframes. Group entrances stagger by 30 to 80 ms, non-uniformly, and never block interaction. | Review. |
+| A8 | `prefers-reduced-motion` keeps fades and removes movement. The landing page's studio preview does not autoplay anything heavy for those visitors. | Toggle the setting and look. |
+| A9 | The tooltip rule: a short delay before the first tooltip, none for the next one while one is open. | Hover pass. |
+| A10 | Motion matches the studio's mood: crisp and calm, not playful. A bounce is used only for a drag. | Review. |
+
+### Studio-specific limits
+
+| # | Rule | Checked how |
+| --- | --- | --- |
+| P1 | The landing page loads no three.js, no depth model, no encoder (RULES 23, 28i). The live studio preview (decided by the owner on 2026-12-03) loads only after the visitor presses a button on it, never on first load, and never for a visitor without WebGL2 or with reduced motion unless they ask. Until then a still image of the same shot holds its reserved box (S1). | Network panel on first load; bundle size noted. |
+| P2 | At rest the page draws nothing continuously (the studio rule that an idle scene costs no frames also applies to the page). | Performance trace at rest. |
+| P3 | Real GPU only for any performance claim made on the page (RULES). | The claim cites a file in `perf/`. |
+
+## 4. Process: every page change goes through these gates, in this order
+
+1. **Break it** (B1 to B3): worst-case data and widths.
+2. **Layout shift** (S1 to S4): throttled, cold, two widths, and after interaction.
+3. **Phones** (M1 to M6): code checks, then a real phone.
+4. **Animations** (A1 to A10): a Before, After, Why table, ending in Approve or Block.
+5. **Design engineering** pass: press states, tooltip timing, alignment.
+6. The owner's own skill, when added.
+
+The result of each gate is written down as verified, done but not verified, or not done, as for every other phase.
+
+## 5. The skills this came from
+
+Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Emil Kowalski) in `github.com/emilkowalski/skills`: `break-ui`, `fix-layout-shift`, `mobile-native`, `review-animations`, `emil-design-eng`. They were read from that repository on 2026-12-03. The rules above are written in our own words and adapted to the studio's rules; they are not a copy. The owner approved installing them on 2026-12-03. They are in `.claude/skills/` (source and commit in `.claude/skills/SOURCE.txt`, licence kept beside them). The official installer (`npx skills@latest add`) needs Node 22.20 or newer and this machine has Node 20, so the folders were copied by hand from the repository instead. Skills they refer to but that were not asked for (`choreograph`, `animate`, `apple-design`) are not installed. The `fix-layout-shift` skill's Playwright script (`scripts/shifts.cjs`) was read: it only works locally, and deletes only its own output folder. It has not been run. It needs `playwright-core`, which is not a dependency yet; adding it is a separate decision.
+
+`aiforui.dev/polish` is only a workflow page that chains the five skills. `onepromptdesign.com` is a paid library of Figma sections and image prompts; it publishes no rules and its layouts are not used.
+
+## 6. Open items
+
+- What is in the removed pages that other code imports (shared components, assets, `ASSETS.md` entries, tests, routes in docs)? To be checked before deleting anything.
+- The live preview was chosen over recorded clips. Open: which scene it shows, whether it is the real `/studio` canvas or a smaller one, and its memory cost (to be measured on a real GPU, P3).
+- The studio's own colours and type scale, to be read from `theme.ts` and `globals.css` before any design is drawn.
+- Whether `src/app/page.tsx` is replaced in place, or the landing page lives in a route group so the studio keeps its own layout.
