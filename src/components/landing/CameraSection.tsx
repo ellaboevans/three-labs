@@ -1,3 +1,5 @@
+import { CaptureFileArt, FrameShapesArt, LensArt, QualityArt } from "./Artwork";
+import { Em, FeatureCard } from "./FeatureCard";
 import { Frame } from "./Frame";
 import { PICTURES, type LandingPicture } from "./pictures";
 import { Reveal, Section } from "./Section";
@@ -23,12 +25,6 @@ const PICTURE_FOR: Record<string, LandingPicture> = {
   overhead: PICTURES.shotOverhead,
 };
 
-const POINTS: { title: string; text: string }[] = [
-  { title: "A real lens", text: "Set the focal length, the aperture and the exposure. Depth of field, grain and the viewfinder show in Camera view." },
-  { title: "Your frame", text: "Square, 4:5, 3:2 or 16:9." },
-  { title: "Your quality", text: "Choose from Low up to Cinema, the highest setting, or let Auto pick one for your computer." },
-  { title: "A PNG, when you say", text: "Press Capture and the picture is saved on your computer." },
-];
 
 export function CameraSection() {
   return (
@@ -55,18 +51,20 @@ export function CameraSection() {
           );
         })}
       </ul>
-      <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {POINTS.map((p, i) => (
-          <li key={p.title}>
-            <Reveal i={i}>
-              <div className="lp-card h-full p-6">
-                <p className="font-medium">{p.title}</p>
-                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
-              </div>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <FeatureCard icon="lens" title="A real lens" art={<LensArt />} span="md:col-span-2" i={0}>
+          Set the focal length, the aperture and the exposure. <Em>Depth of field, grain and the viewfinder show in Camera view.</Em>
+        </FeatureCard>
+        <FeatureCard icon="frame" title="Your frame" art={<FrameShapesArt />} i={1}>
+          <Em>Square, 4:5, 3:2 or 16:9.</Em>
+        </FeatureCard>
+        <FeatureCard icon="quality" title="Your quality" art={<QualityArt />} i={0}>
+          Choose from Low up to Cinema, <Em>the highest setting</Em>, or let Auto pick one for your computer.
+        </FeatureCard>
+        <FeatureCard icon="png" title="A PNG, when you say" art={<CaptureFileArt />} span="md:col-span-2" i={1}>
+          Press Capture and <Em>the picture is saved on your computer.</Em>
+        </FeatureCard>
+      </div>
     </Section>
   );
 }

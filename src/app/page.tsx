@@ -19,12 +19,16 @@ import { VideoSection } from "@/components/landing/VideoSection";
 export default function Home() {
   return (
     <div id="top" className="landing flex min-h-svh flex-col">
+      <div aria-hidden className="lp-bg" />
       <a
         href="#main"
         className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-lg focus-visible:bg-primary focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:text-primary-foreground"
       >
         Skip to content
       </a>
+      <noscript>
+        <style>{"[data-reveal]{opacity:1!important;transform:none!important}"}</style>
+      </noscript>
       <SiteNav />
       <main id="main" className="flex-1">
         <Hero />

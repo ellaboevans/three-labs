@@ -1,3 +1,5 @@
+import { MiniTimelineArt, RecordModesArt, SizeLadderArt, WaveformArt } from "./Artwork";
+import { Em, FeatureCard } from "./FeatureCard";
 import { Frame } from "./Frame";
 import { CLIP, PICTURES, pictureUrl } from "./pictures";
 import { Reveal, Section } from "./Section";
@@ -14,12 +16,6 @@ import { Reveal, Section } from "./Section";
  * play (LANDING P1), it never autoplays (A8), and the page needs no client JavaScript for it. (The hero plays the same
  * clip in place, on request, with its own button.)
  */
-const POINTS: { title: string; text: string }[] = [
-  { title: "Three ways to record", text: "A turntable that makes one full turn and loops, a camera move through your shots, or a replay of your own moves." },
-  { title: "Sharp, and smooth", text: "1080p, 1440p or 4K where your browser can make it, at 30 or 60 frames a second. Every frame is drawn one at a time, so none are dropped, even when making the video takes longer than it lasts." },
-  { title: "Silent until you add a song", text: "A recording has no sound. Add a song in the editor, with a volume and a fade in and out." },
-  { title: "Cut it together", text: "Trim, split and reorder clips, add titles, transitions, effects and filters, then export an MP4. All of it happens on your computer." },
-];
 
 export function VideoSection() {
   return (
@@ -55,18 +51,20 @@ export function VideoSection() {
           </figure>
         </Reveal>
       </div>
-      <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {POINTS.map((p, i) => (
-          <li key={p.title}>
-            <Reveal i={i}>
-              <div className="lp-card h-full p-6">
-                <p className="font-medium">{p.title}</p>
-                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
-              </div>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <FeatureCard icon="record" title="Three ways to record" art={<RecordModesArt />} span="md:col-span-2" i={0}>
+          A turntable that makes <Em>one full turn and loops</Em>, a camera move through your shots, or a replay of your own moves.
+        </FeatureCard>
+        <FeatureCard icon="sharp" title="Sharp, and smooth" art={<SizeLadderArt />} i={1}>
+          1080p, 1440p or 4K where your browser can make it, at 30 or 60 frames a second. Every frame is drawn one at a time, so <Em>none are dropped</Em>, even when making the video takes longer than it lasts.
+        </FeatureCard>
+        <FeatureCard icon="song" title="Silent until you add a song" art={<WaveformArt />} i={0}>
+          A recording has no sound. <Em>Add a song in the editor</Em>, with a volume and a fade in and out.
+        </FeatureCard>
+        <FeatureCard icon="cut" title="Cut it together" art={<MiniTimelineArt />} span="md:col-span-2" i={1}>
+          <Em>Trim, split and reorder clips</Em>, add titles, transitions, effects and filters, then export an MP4. All of it happens on your computer.
+        </FeatureCard>
+      </div>
     </Section>
   );
 }

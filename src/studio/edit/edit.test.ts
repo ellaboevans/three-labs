@@ -1118,9 +1118,13 @@ describe("toasts and the typeface (ADR-017, 2026-12-03)", () => {
   it("uses Sileo through one file, pinned, with the id it reads still there", () => {
     assert.match(pkg.dependencies.sileo, /^\d+\.\d+\.\d+$/, "sileo is pinned to one version");
     assert.match(pkg.dependencies.motion, /^\d+\.\d+\.\d+$/, "motion (Sileo's springs, and the switch that skips them) is pinned");
+    // `motion` is also the landing page's scroll reveal (docs/studio/LANDING.md, the owner's request, 2026-12-03): that one file
+    // may import it. Sileo and Sonner stay behind the toast wrapper, and `motion` stays out of every other file.
+    const landingReveal = path.join("src", "components", "landing", "Reveal.tsx");
     for (const f of sources("src")) {
       if (f === path.join("src", "components", "ui", "toast.tsx") || f.endsWith(".test.ts")) continue;
-      assert.doesNotMatch(read(f), /from "(sileo|sonner|motion)(\/[^"]*)?"/, `${f} imports a toast package itself`);
+      assert.doesNotMatch(read(f), /from "(sileo|sonner)(\/[^"]*)?"/, `${f} imports a toast package itself`);
+      if (f !== landingReveal) assert.doesNotMatch(read(f), /from "motion(\/[^"]*)?"/, `${f} imports motion itself`);
     }
     // its typed options have no id, but it reads one; without it every toast would replace the last
     assert.match(read("node_modules/sileo/dist/index.mjs"), /merged\.id\) != null \? _merged_id : "sileo-default"/, "Sileo still reads an id (check ui/toast.tsx before changing its version)");

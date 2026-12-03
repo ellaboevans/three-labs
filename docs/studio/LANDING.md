@@ -128,6 +128,8 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added. |
 | Content | Sourced | Presets, ways to bring a product, and Relief's "asks before downloading" come from PRD-005 and the product catalogue. The Watch's credit is the studio's own `WATCH_TRIBUTE_CREDIT`, imported, not retyped. A test checks that the page's picture list matches the capture manifest and that no landing component names the watch's maker. |
 
+**Product descriptions (owner's request, 2026-12-03):** the Bottle and the Jewellery now have a line under them, as the Watch has its credit. Bottle: "A glass bottle with a made-up label. Change its height, shoulder, liquid and glass tint." Jewellery: "A ring in gold, platinum or rose metal, with a diamond, ruby, emerald or sapphire." Sources: the studio's Product card, `catalog.ts` (`RING_METALS`, `GEMS`, the bottle parameters) and README 1a (the label is made up).
+
 ### Light section (PRD-009 4b), 2026-12-03
 
 | Gate | Result | What it rests on |
@@ -186,6 +188,33 @@ Research (generic searches, nothing about the project sent): bento grids for fea
 | Contrast | Verified | Computed for both moods: text, muted text and brass on the page, surface and raised surface all at least 4.5:1 (the light-mood brass was darkened to pass). |
 | Looked at | Yes | Desktop dark and light, phone dark, and live-scroll frames. Fixes made from what was seen: the readout and the play button covered the corner marks; the six-shot bento left empty cells; cards in a row were unequal heights; the closing line broke badly; the play button covered the bottle on a phone. |
 | Not done | Open | A real phone (touch on the slider, the swipe row, the hero button); Safari and Firefox (`backdrop-filter`, `color-mix`, `:has`, scroll-driven animation); a hands-on keyboard pass; a production build; the first-paint (LCP) of the hero, which now sits inside a 700 ms fade. |
+
+### Feature cards with artwork and Motion reveals (owner's request after sharing a product page's bento cards, 2026-12-03)
+
+The owner shared screenshots of a product page whose cards pair an icon, a title and a short description (key phrase brighter) with a line drawing cropped by the card's edge, in wide and small sizes, and asked for the same on this page, with motion.dev for the reveals. **What was built:** `FeatureCard` (icon and title, description with the key phrase in the text colour, and on the larger cards a drawing); fifteen line drawings in code (`Artwork.tsx`, no picture files); bento layouts for the Product ways, Light, Camera, Video and Privacy cards (wide cards with drawings beside small text cards); `Reveal.tsx`, which lifts a cell the first time it scrolls into view with Motion's `inView` and the small `motion/mini` `animate` (the browser's own animation engine; opacity and transform only), then draws the card's artwork in piece by piece, 50 ms apart. The CSS scroll-driven reveal was removed. Copy and sources are unchanged (the key phrase in each description is marked, nothing was reworded).
+
+**The drawings say nothing that is not the studio's:** the K, F and R lights; the apertures its shots use (f/2.8, 4, 5.6, 8) with the Hero 3/4's f/4 picked out; its four frame shapes; Low, Medium, High, Cinema and Auto; its own file-name pattern (`studio-3x2-50mm-f4.0.png`); the Video dialog's three modes, sizes and rates; the editor's own tracks (Text, Overlay, Video, Music); the catalogue's Card, Revolve, Relief and Import; a share link's `#` (ADR-004); and Relief's own prompt wording.
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Reveals, with real scrolling | Verified | Motion enabled: all 44 cells and 49 artwork parts start hidden and, after scrolling through, every one is revealed (0 hidden); the final style is committed (`opacity: 1`). **Reduced motion:** every cell is visible at load and nothing animates. **No script:** every cell is visible (the `<noscript>` rule). |
+| A bug found by looking | Fixed | SVG presentation attributes (`fill="var(--fl)"`) do not resolve CSS variables, so the first render drew the Light card's lights as black shapes. `globals.css` now matches those attributes and applies the variable. A second: the PNG drawing's deliberately faded rows were flattened to full opacity by the reveal; the fade now sits on an inner element. Drawings that were cut off by "slice" cropping now fit their cards (only the waveform runs past the edge). |
+| A project guard, widened on purpose | Changed | A test limited `motion` to `ui/toast.tsx`. It now also allows `landing/Reveal.tsx` and nothing else; Sileo and Sonner stay behind the toast wrapper. `ASSETS.md` records the second use. |
+| Break it, layout shift | Verified, with limits | No new overflow at 195, 320, 390 or 1440 px; CLS 0 at all four, throttled and cold; dev server only. |
+| Looked at | Yes | Desktop dark and light, phone dark; the cards stack on a phone and the drawings fit. |
+| Not done | Open | The size Motion adds to the page in a production build (the prebuilt full library is 46 KB gzipped, an upper bound; only `inView` and the mini `animate` are imported, and that was not measured); a real phone; Safari and Firefox; a hands-on keyboard pass; hover lift not photographed. |
+
+### Background pattern and smooth scrolling (owner's request, 2026-12-03)
+
+**Pattern:** decorative CSS behind everything (`.lp-bg` in `globals.css`; `aria-hidden`; no picture files, no script): a fine grid in the hairline colour down the whole page, like the studio's own ceiling grid; behind the hero a dot field that is brightest around the headline and gone by the edges, and a faint brass glow (the key light falling on the page), weaker in Daylight because brass on a light page turns muddy. Only the hero-height layer is masked, so the page-long layer costs no mask memory (GPU memory was not measured). **Smooth scrolling:** in-page links glide, on the landing page only (`html:has(.landing)`) and only when the visitor has not asked for reduced motion. `data-scroll-behavior="smooth"` on `<html>` is Next 16's documented switch for keeping route changes instant (read in `node_modules/next/dist/docs/.../version-16.md`; from 16 the router no longer overrides `scroll-behavior` by itself).
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Smooth scroll, with real clicks | Verified | Clicking Camera, Privacy and Product in the nav, sampled every frame: with motion allowed, 58 to 81 frames of movement over about 1.0 to 1.4 s, ending with the section 80 px below the top (clear of the sticky nav) and the hash set; with reduced motion, one jump to the same place. Not tried: a route change from the landing page with a scrolled position (that Next keeps it instant is from the docs, not observed). |
+| Pattern, by eye | Verified | Looked at full size, Noir and Daylight, desktop and phone, and mid-page behind the cards. The text stays clear over the dots and the grid; the grid is only seen in the gutters. |
+| A stale-CSS trap, again | Noted | The dev server served an older stylesheet until a real content change forced a rebuild (the page showed no pattern at all); and the minifier writes `::before` as `:before`, so a search for the rule must allow both. |
+| Break it, layout shift, reveals | Verified, with limits | No new overflow at 195, 320, 390 or 1440 px; CLS 0 at all four, throttled and cold; the Motion reveals still end with all 44 cells and 49 parts revealed. Dev server only. |
+| Not done | Open | GPU memory and paint cost of the page-long background layer; Safari and Firefox (`:has`, `color-mix`, `mask-image`); a real phone. |
 
 **A mistake in the capture, found at this gate, and its fix.** The capture script saved a wrong `room-daylight.webp`: it showed the gallery wall. When the gallery step was added, the studio's saved view (it keeps its setup and view on the device) was restored on the next page load, so the Daylight room picture was taken from the gallery view. It was caught only when the section was looked at, because the picture list's test checks sizes and hashes, not what a picture shows. The script now clears the studio's storage before every page load, and all 14 stills were looked at again after the re-run. **Rule from this: after every re-run of the capture, look at every output; a size and a hash do not say what a picture shows.**
 

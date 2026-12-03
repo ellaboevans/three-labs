@@ -1,4 +1,6 @@
-import { Reveal, Section } from "./Section";
+import { DownloadAskArt, FragmentArt } from "./Artwork";
+import { Em, FeatureCard } from "./FeatureCard";
+import { Section } from "./Section";
 
 /**
  * "Privacy" (PRD-009 section 5). Every line has a source:
@@ -13,30 +15,30 @@ import { Reveal, Section } from "./Section";
  * Measured on 2026-12-03 on the development server: the landing page and the studio (opened, Camera view, one capture)
  * contacted only their own origin, with no request that was not a GET (LANDING.md, gate results).
  */
-const POINTS: { title: string; text: string }[] = [
-  { title: "No account", text: "There is nothing to sign up for, and nothing is sent to a server to be stored." },
-  { title: "Your pictures and models stay here", text: "A picture or a 3D model you bring is read on your computer and kept on it." },
-  { title: "Your setup saves on this device", text: "Your lights, camera and product are saved in your browser as you go, with undo and redo." },
-  { title: "A share link carries the setup, nothing else", text: "It holds the setup in the part of the address that browsers do not send to any server. It never holds a picture or a model." },
-  { title: "Videos are made on your computer", text: "Each frame is drawn, encoded and saved by your browser. Nothing is uploaded." },
-  { title: "One download, and only if you ask", text: "Relief needs a depth model. It asks first, fetches it from this studio's own server and keeps it on your device. Your picture is not sent anywhere." },
-];
 
 export function PrivacySection() {
   return (
     <Section id="privacy" eyebrow="Privacy" title="No account. Nothing uploaded." lede="Everything happens on your computer. You can check: open your browser's network panel and watch.">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {POINTS.map((p, i) => (
-          <li key={p.title}>
-            <Reveal i={i}>
-              <div className="lp-card h-full p-6">
-                <p className="font-medium">{p.title}</p>
-                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
-              </div>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-3 md:grid-cols-12">
+        <FeatureCard icon="share" title="A share link carries the setup, nothing else" art={<FragmentArt />} span="md:col-span-6" i={0}>
+          It holds the setup in the part of the address that browsers do not send to any server. <Em>It never holds a picture or a model.</Em>
+        </FeatureCard>
+        <FeatureCard icon="download" title="One download, and only if you ask" art={<DownloadAskArt />} span="md:col-span-6" i={1}>
+          Relief needs a depth model. It asks first, fetches it from this studio&apos;s own server and keeps it on your device. <Em>Your picture is not sent anywhere.</Em>
+        </FeatureCard>
+        <FeatureCard icon="noaccount" title="No account" span="md:col-span-3" i={0}>
+          There is nothing to sign up for, and <Em>nothing is sent to a server to be stored.</Em>
+        </FeatureCard>
+        <FeatureCard icon="stays" title="Your pictures and models stay here" span="md:col-span-3" i={1}>
+          A picture or a 3D model you bring is read on your computer and <Em>kept on it.</Em>
+        </FeatureCard>
+        <FeatureCard icon="saves" title="Your setup saves on this device" span="md:col-span-3" i={2}>
+          Your lights, camera and product are saved in your browser as you go, <Em>with undo and redo.</Em>
+        </FeatureCard>
+        <FeatureCard icon="video" title="Videos are made on your computer" span="md:col-span-3" i={3}>
+          Each frame is drawn, encoded and saved by your browser. <Em>Nothing is uploaded.</Em>
+        </FeatureCard>
+      </div>
     </Section>
   );
 }

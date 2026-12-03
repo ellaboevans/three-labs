@@ -1,4 +1,6 @@
+import { LightPlanArt, SetupChipsArt } from "./Artwork";
 import { CompareMoods } from "./CompareMoods";
+import { Em, FeatureCard } from "./FeatureCard";
 import { Reveal, Section } from "./Section";
 
 /**
@@ -10,11 +12,6 @@ import { Reveal, Section } from "./Section";
  *  - the room is lit in one of two moods, Noir or Daylight, chosen when you come in (README 1a, ADR-002).
  * The picture is Studio view in each mood, window screenshots made by scripts/landing-capture.mjs, one over the other.
  */
-const POINTS: { title: string; text: string }[] = [
-  { title: "Six setups to start from", text: "Rembrandt, Glass edge, Butterfly, Clamshell, High-key and Rim-lit." },
-  { title: "Three lights, all yours", text: "A key, a fill and a rim light. Choose each one's shape, power, colour temperature, size and height." },
-  { title: "Someone to carry it", text: "Ask the photographer to move the key light. They walk over, carry it and go back. It is one undo step." },
-];
 
 export function LightSection() {
   return (
@@ -23,18 +20,17 @@ export function LightSection() {
         <CompareMoods />
         <p className="mt-3 text-sm text-[var(--lp-muted)]">The same room in both moods. Drag the line.</p>
       </Reveal>
-      <ul className="mt-10 grid gap-3 sm:grid-cols-3">
-        {POINTS.map((p, i) => (
-          <li key={p.title}>
-            <Reveal i={i}>
-              <div className="lp-card h-full p-6">
-                <p className="font-medium">{p.title}</p>
-                <p className="mt-2 text-pretty text-sm text-[var(--lp-muted)]">{p.text}</p>
-              </div>
-            </Reveal>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-10 grid gap-3 md:grid-cols-3">
+        <FeatureCard icon="lights" title="Three lights, all yours" art={<LightPlanArt />} span="md:col-span-2" i={0}>
+          A key, a fill and a rim light. <Em>Choose each one&apos;s shape, power, colour temperature, size and height.</Em>
+        </FeatureCard>
+        <FeatureCard icon="setups" title="Six setups to start from" art={<SetupChipsArt />} i={1}>
+          <Em>Rembrandt, Glass edge, Butterfly, Clamshell, High-key and Rim-lit.</Em>
+        </FeatureCard>
+        <FeatureCard icon="walk" title="Someone to carry it" span="md:col-span-3" i={2}>
+          Ask the photographer to move the key light. <Em>They walk over, carry it and go back.</Em> It is one undo step.
+        </FeatureCard>
+      </div>
     </Section>
   );
 }
