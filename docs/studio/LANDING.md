@@ -286,3 +286,9 @@ Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Em
 - Cached (`"use cache"`, `cacheLife("max")`), so a production build prerenders both as static files.
 - `layout.tsx` sets `metadataBase` (Vercel production domain for production builds, the deployment address for previews, localhost here), plus `openGraph` and `twitter` (`summary_large_image`).
 - Checked: the picture was viewed; `tsc` and `eslint` clean; `next build` lists both as static; `next start` served the tags and the PNG (200, image/png). Not checked: how Slack, X, WhatsApp, LinkedIn or iMessage actually render it (needs a public URL); the Daylight mood is not offered as a card.
+
+## Logo and favicon, 2026-12-03
+
+- The mark: the studio's viewfinder corner marks round a brass dot, on a Noir tile. Brass `#d9be75` on `#0e0d0d`, the page's own colours; no typeface in it, so it holds at 16 px.
+- `src/app/icon.svg` (the tab icon, scales), `src/app/favicon.ico` (16, 32 and 48 px, for older browsers), `src/app/apple-icon.tsx` (180 px home-screen icon). The old placeholder `favicon.ico` was replaced.
+- Checked: `next build` lists the icons as static; the built page links all three; the 48 px and 180 px renders were viewed. Not checked: the tab in Safari or Firefox, or on a phone's home screen.
