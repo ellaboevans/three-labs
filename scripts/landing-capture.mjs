@@ -83,18 +83,27 @@ try {
   const dl = mkdtempSync(path.join(os.tmpdir(), "landing-dl-"));
   await send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dl, eventsEnabled: true }, null);
 
-  for (const [file, roomMood, what] of ROOMS) {
-    await send("Page.navigate", { url: `${BASE}/studio?mood=${roomMood}` });
-    await waitFor("!!document.querySelector('canvas')", 120000, "the studio");
-    await sleep(7000); // the room settles
+  /** The whole window as the studio shows it (its real interface), kept as PNG and WebP and listed in the manifest. */
+  const windowShot = async (file, what, shotMood, kind) => {
     await ev("document.querySelectorAll('nextjs-portal').forEach((e) => { e.style.display = 'none'; })"); // Next's development badge is not part of the product
     const png = path.join(ORIG, file + ".png");
     writeFileSync(png, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
     const webp = path.join(OUT, file + ".webp");
     execFileSync("cwebp", ["-quiet", "-q", "86", "-m", "6", "-sharp_yuv", png, "-o", webp]);
     const [w, h] = pngSize(png);
-    manifest.files.push({ file: file + ".webp", what, mood: roomMood, kind: "window screenshot", width: w, height: h, bytes: statSync(webp).size, sha256: sha(webp), originalPng: { bytes: statSync(png).size, sha256: sha(png) } });
+    manifest.files.push({ file: file + ".webp", what, mood: shotMood, kind, width: w, height: h, bytes: statSync(webp).size, sha256: sha(webp), originalPng: { bytes: statSync(png).size, sha256: sha(png) } });
     console.log(`${file}: ${w}x${h}, ${statSync(webp).size} bytes (webp)`);
+  };
+
+  for (const [file, roomMood, what] of ROOMS) {
+    await send("Page.navigate", { url: `${BASE}/studio?mood=${roomMood}` });
+    await waitFor("!!document.querySelector('canvas')", 120000, "the studio");
+    await sleep(7000); // the room settles
+    await windowShot(file, what, roomMood, "window screenshot");
+    if (roomMood === "noir") { // the Sankofa wall: the Walk card's named view
+      await inCard("Walk", "Sankofa"); await sleep(7000);
+      await windowShot("gallery-sankofa-noir", "The Sankofa gallery wall in Studio view, Noir: five framed photographs with their plaques", roomMood, "window screenshot");
+    }
   }
 
   let mood = null;
@@ -154,6 +163,13 @@ try {
   manifest.files.push({ file: "turntable-bottle-noir.mp4", what: "A 6 s looping turntable of the Bottle, Hero 3/4, 16:9, recorded by the studio's Video dialog", codec: v.codec_name, profile: v.profile, width: v.width, height: v.height, fps: v.avg_frame_rate, frames: Number(v.nb_frames ?? 0) || null, durationSeconds: Number(probe.format.duration), audioStreams: probe.streams.filter((x) => x.codec_type === "audio").length, bytes: statSync(clip).size, sha256: sha(clip), recordSeconds: +(recordMs / 1000).toFixed(1) });
   manifest.files.push({ file: "turntable-bottle-noir-poster.webp", what: "The clip's first frame, for its poster", width: v.width, height: v.height, bytes: statSync(posterWebp).size, sha256: sha(posterWebp) });
   console.log(`clip: ${v.width}x${v.height} ${v.codec_name} ${v.avg_frame_rate} fps, ${Number(probe.format.duration).toFixed(2)} s, ${statSync(clip).size} bytes, recorded in ${(recordMs / 1000).toFixed(1)} s`);
+  // ---- the editor with that clip on its timeline: "Edit video…" in the Video dialog hands the recording over ----
+  await mouse("Edit video…");
+  await waitFor("location.pathname === '/studio/edit'", 60000, "the editor page");
+  await sleep(6000); // the clip is read, its thumbnails drawn
+  await windowShot("editor-turntable", "The video editor with the turntable clip on its timeline", "noir", "window screenshot");
+  manifest.editorText = (await ev("document.body.innerText")).replace(/\n+/g, " | ").slice(0, 300);
+
   writeFileSync(path.join(OUT, "captures.json"), JSON.stringify(manifest, null, 2) + "\n");
   console.log("manifest:", path.relative(ROOT, path.join(OUT, "captures.json")));
 } finally {

@@ -1,5 +1,5 @@
 {
-  "made": "2026-12-03T19:33:02.639Z",
+  "made": "2026-12-03T19:39:00.605Z",
   "script": "scripts/landing-capture.mjs",
   "window": [
     2560,
@@ -14,11 +14,25 @@
       "kind": "window screenshot",
       "width": 2560,
       "height": 1440,
-      "bytes": 206150,
-      "sha256": "ba339663455bd762dca020350d977be16819c73afcdb352bf1e28f9eb611dc70",
+      "bytes": 206304,
+      "sha256": "01ac8e940d455024d9143a37ee897786ed2d28e990d0b9cce6486cd00df17d98",
       "originalPng": {
-        "bytes": 2080705,
-        "sha256": "3c5a24e9b3c18c65598c28417ef08a06b602998dbd158ab19713408b392c55c9"
+        "bytes": 2084854,
+        "sha256": "3f57b24ed88b6bbd54dea8fc52151f5c345a2fcd5ce96f21a6245fba24401787"
+      }
+    },
+    {
+      "file": "gallery-sankofa-noir.webp",
+      "what": "The Sankofa gallery wall in Studio view, Noir: five framed photographs with their plaques",
+      "mood": "noir",
+      "kind": "window screenshot",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 221286,
+      "sha256": "70d3612b48feabe442f96382205cb6848ee066d4520f8e73733c1d8a79010426",
+      "originalPng": {
+        "bytes": 2104234,
+        "sha256": "6ef7112767c7ebdcb5d9d2b8dcaa44d042d0832bb2ad37aa1bee689fb77ba953"
       }
     },
     {
@@ -28,11 +42,11 @@
       "kind": "window screenshot",
       "width": 2560,
       "height": 1440,
-      "bytes": 226968,
-      "sha256": "eff09a79b94b4fb5235e7636aab3e0ee13b525e8f15f7ec32671bd7176eff7e7",
+      "bytes": 251220,
+      "sha256": "978b81eee35110a6bd14ff3b437cbcab6090ac0ba2262b41dd105b9b7852597c",
       "originalPng": {
-        "bytes": 2120653,
-        "sha256": "1079507312dbebad080db383775cc8469ebc558f44bda28e565a9c7611b79aca"
+        "bytes": 2016090,
+        "sha256": "4cdd77493d4a67d164c9e0501fbf7b2662dcfc1fa076f8273579b18e9e33dc26"
       }
     },
     {
@@ -44,11 +58,11 @@
       "aspect": "16:9",
       "width": 1997,
       "height": 1123,
-      "bytes": 35526,
-      "sha256": "0793ce3f4199a4d39bce914735e90f52877dc05f57515dc00acddb211a5bbe01",
+      "bytes": 35544,
+      "sha256": "bdfb041ddcf776c4cf699fac02b2784ba33c91e708c066bf333899a71feb5fa7",
       "originalPng": {
-        "bytes": 3196076,
-        "sha256": "f427f938c3be1a12f464f2cec2a9108c1e4ec0c38340fb8eee99e03bffdf3f44"
+        "bytes": 3193833,
+        "sha256": "77801f7526d8ab05c467731e7dfe62abaabd14785efd68ba34b7de4757268530"
       }
     },
     {
@@ -60,11 +74,11 @@
       "aspect": "4:5",
       "width": 899,
       "height": 1123,
-      "bytes": 21858,
-      "sha256": "ee8400cc8d569d2215a591a39f54d6f0c6b9e0b6649d708fb567e62f8d5ac11f",
+      "bytes": 21886,
+      "sha256": "64b0501ad82b4abe32d0ee9a30b65809d386610cfdd6febfbff58588d37889ff",
       "originalPng": {
-        "bytes": 1454449,
-        "sha256": "a282afce9462a73c242d137bb0fab8ce683b3b2c7f1b466616d983b364223659"
+        "bytes": 1454542,
+        "sha256": "752e57028444c1125d753a9f4f0eec36370740bd129b8f7fe7b07c2b03a77c96"
       }
     },
     {
@@ -76,11 +90,11 @@
       "aspect": "4:5",
       "width": 899,
       "height": 1123,
-      "bytes": 39160,
-      "sha256": "d18c3b3f9f8a71112e8970eda78bdf2ce98f3f81022c11e32794f5fc1f829631",
+      "bytes": 39230,
+      "sha256": "bc9bc715f6d42f7be0cabda62d1321cceef45f80ca3d61bed61ac64d52921231",
       "originalPng": {
-        "bytes": 1487231,
-        "sha256": "4a385a9298c5ae2992c177502b119672bdb904cab3d28256e76e91e755a1b316"
+        "bytes": 1487598,
+        "sha256": "1ef3993747150eff81dd0fa994b93b29ea8893c506ebc948c87147337669ad41"
       }
     },
     {
@@ -92,11 +106,11 @@
       "aspect": "4:5",
       "width": 899,
       "height": 1123,
-      "bytes": 21772,
-      "sha256": "ab3649669f0616c137d30a0ed5852165abdcfe488173fc9646c9ed956b15a69a",
+      "bytes": 21676,
+      "sha256": "a423a01016e8f0e5f310cafa74b30ed68594729c311d699a4c3eb903ad33de0e",
       "originalPng": {
-        "bytes": 1373144,
-        "sha256": "d6fd3dd03d72646f8999199886fdfdaa51e9ff772507fd3bf8f9629b831c46d7"
+        "bytes": 1373027,
+        "sha256": "a30e1a96d98b130cd439fece5753f87d35b6e32c6477439b2aa6ba2deed76801"
       }
     },
     {
@@ -108,11 +122,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 30528,
-      "sha256": "5ccf2726838d8f65189125f8215b4987fa0a2edc4ef54d53765a1671e92019a3",
+      "bytes": 30536,
+      "sha256": "86c2dd3bb7c4da43fdda49d4ede3db1418b492683b63900249df1f972aebc921",
       "originalPng": {
-        "bytes": 2685155,
-        "sha256": "22a502dc49b4e6bad07d432243084e029936d5bfd9b4c4ee3e09a036a3d98bdd"
+        "bytes": 2683856,
+        "sha256": "76508f2b0ca8e9c3985bc37d0a5019c333bb7795a5a433d6f4597ad0ea44475c"
       }
     },
     {
@@ -124,11 +138,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 30642,
-      "sha256": "fa2285354eb1c99967e1814f1a0acfa87ae6cfab4e54346bb53df675ca8b3218",
+      "bytes": 30816,
+      "sha256": "fdb642072f16b5e304c45deaa2499ebdfbc0b7d6a369df2382ad461318b5af6b",
       "originalPng": {
-        "bytes": 2739157,
-        "sha256": "0616610ed84e878448e103a8b284ff2c31af50906a8741a6e44655e8a193c955"
+        "bytes": 2736724,
+        "sha256": "37f57101a8f962fc52707969cccfe54cef948cc85466fc42a06634e00e28abc3"
       }
     },
     {
@@ -140,11 +154,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 31754,
-      "sha256": "18061ec792e27f32626e15baef4c3e14f85ad02b9ac2f48d82d5b057de1d7adc",
+      "bytes": 32026,
+      "sha256": "75f42f6639e95832cbd756fc088ffec88ec30d7e0b0891dbf1cde109dc666369",
       "originalPng": {
-        "bytes": 2697173,
-        "sha256": "5cf8a239dba90d94f1fff83551714d8dd3d05ef8d5ec0e724cbbf7beb9e350d1"
+        "bytes": 2696762,
+        "sha256": "676bbbad751dfe94ae7df5b00f2a8f5e896eeab4428ab37824c32ef9ba77657a"
       }
     },
     {
@@ -156,11 +170,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 42692,
-      "sha256": "e63c410cddb58b02d1e4074edb3ca785766ad1b953c3efb542643429e68567f0",
+      "bytes": 42716,
+      "sha256": "95826e3f1905e78a04a1b62343e00cb2b63995af53ddaabb39f3e505da779504",
       "originalPng": {
-        "bytes": 2869978,
-        "sha256": "c722e82d4587e2c59b433284852199456507ee1ccdd4ee0bf2232d804bea0788"
+        "bytes": 2870103,
+        "sha256": "1109e63bd51a9e21055423307c1f5f869c82af1bafa6ddd8e78acb6846494fae"
       }
     },
     {
@@ -172,11 +186,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 36144,
-      "sha256": "76db4fa39a6b333772747863d44517a6ba6eca9f97ae0b0bef1922377b51e6a2",
+      "bytes": 36366,
+      "sha256": "a93d6487902700f542ceef706ba2000025b6c2ace109bcd90410cc03eb952007",
       "originalPng": {
-        "bytes": 2963426,
-        "sha256": "7d97a0fb3a9c348a5b05c1e71c68c857b10032e51341878b09181379ca87a9d1"
+        "bytes": 2962447,
+        "sha256": "b27d26de44897a1e125a6939d92e88a31a75aac7c4da8c7d686947358a9233ee"
       }
     },
     {
@@ -188,11 +202,11 @@
       "aspect": "3:2",
       "width": 1685,
       "height": 1123,
-      "bytes": 27530,
-      "sha256": "adadc94279722c57cd3c50e5f1368b1ede91b1ec76ad5434d690b432a4d0bcea",
+      "bytes": 27590,
+      "sha256": "79157f7eea1c38157860e883d55afa0948a8ff1ab63039092640fafd45355da8",
       "originalPng": {
-        "bytes": 2740424,
-        "sha256": "ae6881674c633e2bfb57e2703d3778eb622f868f865650196239ee6789de4340"
+        "bytes": 2739338,
+        "sha256": "b25a6b6d12429147d55e62bea9f92d9c62c9ff5451a2e0c24e64c2348a0a719b"
       }
     },
     {
@@ -207,7 +221,7 @@
       "durationSeconds": 6,
       "audioStreams": 0,
       "bytes": 5479782,
-      "sha256": "35f5b0f3b71bf090eb3d8ce9f31a53d4d32ac40ab3b7c46b9bfc039d2d35b751",
+      "sha256": "29ef839c9dc96807991b6daf7dd8b39ba6bbe2098389a7c2b7580ff5c85e1e89",
       "recordSeconds": 5.3
     },
     {
@@ -217,10 +231,25 @@
       "height": 1080,
       "bytes": 27946,
       "sha256": "abd50256323c1edb460d41d93a78a817b204322e7f6cb41b2e7b192b83ce93e0"
+    },
+    {
+      "file": "editor-turntable.webp",
+      "what": "The video editor with the turntable clip on its timeline",
+      "mood": "noir",
+      "kind": "window screenshot",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 83862,
+      "sha256": "aa7008c1154dc47f4f194aa8898d5da458482fc0a3d873788935c7e9c48b2c12",
+      "originalPng": {
+        "bytes": 499559,
+        "sha256": "c82423ee27277e771d3313a0d2d01023161be2d21daa47bb5c1bfeae745d3c1e"
+      }
     }
   ],
   "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
   "clipDialog": "1920 × 1080 · 30 fps · 6 s · 180 frames · about 7.0 MB · MP4 (H.264 level 4.0), no sound",
-  "clipMade": "Made video-turntable-bottle-16x9-1080p-30fps-6s.mp4: 5.5 MB, in 5 s."
+  "clipMade": "Made video-turntable-bottle-16x9-1080p-30fps-6s.mp4: 5.5 MB, in 5 s.",
+  "editorText": "Studio | Video editor | 1920 × 1080 | 30 fps | 0:06.0 | On this device | Export | Media | Templates | Audio | Text | Stickers | Transitions | Effects | Filters | Adjust | Media | Import | Recordings | 0:06.0 | video-turntable-bottle-16x9-1080p-30fps-6s.mp4 | 1920×1080 · 30 fps | Second video layer |"
 }
