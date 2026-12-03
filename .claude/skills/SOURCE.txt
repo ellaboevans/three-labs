@@ -1,0 +1,3 @@
+Source: https://github.com/emilkowalski/skills (MIT), commit f2a50de, copied 2026-12-03.
+Installed by hand: the official installer needs Node 22.20+; this machine has Node 20.
+Not installed: choreograph, animate, apple-design and other skills these refer to.
