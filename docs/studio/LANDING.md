@@ -128,6 +128,18 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations | Approve | None added. |
 | Content | Sourced | Presets, ways to bring a product, and Relief's "asks before downloading" come from PRD-005 and the product catalogue. The Watch's credit is the studio's own `WATCH_TRIBUTE_CREDIT`, imported, not retyped. A test checks that the page's picture list matches the capture manifest and that no landing component names the watch's maker. |
 
+### Light section (PRD-009 4b), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Content | Sourced | Six setups, the key, fill and rim lights with shape, power, colour temperature, size and height, and "ask the photographer to move the key light (one undo step)" are read from the studio's own Lighting card; the two moods from README 1a and ADR-002. The two pictures are Studio view in each mood (`room-noir`, `room-daylight`). |
+| Break it | Verified | No new overflow at 195, 320, 390 or 1440 px. |
+| Layout shift | Verified, with limits | Slow 4G, cache off, 4x CPU on phone widths, scrolling through: CLS 0, 5 of 5 images loaded, at all four widths. Dev server, not a production build. |
+| Animations | Approve | None added. |
+| Phones | Code and screenshots only | Two pictures stack on a phone and sit side by side from 768 px. Not tried on a real phone (M6 open). |
+
+**A mistake in the capture, found at this gate, and its fix.** The capture script saved a wrong `room-daylight.webp`: it showed the gallery wall. When the gallery step was added, the studio's saved view (it keeps its setup and view on the device) was restored on the next page load, so the Daylight room picture was taken from the gallery view. It was caught only when the section was looked at, because the picture list's test checks sizes and hashes, not what a picture shows. The script now clears the studio's storage before every page load, and all 14 stills were looked at again after the re-run. **Rule from this: after every re-run of the capture, look at every output; a size and a hash do not say what a picture shows.**
+
 Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
 
 ## 5. The skills this came from

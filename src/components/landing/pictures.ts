@@ -18,6 +18,8 @@ export const PICTURES = {
   // the dial carries a maker's name by the owner's decision; only src/studio/products/credit.ts may name it (a test checks), so the alt text does not
   presetWatch: { file: "preset-watch-noir.webp", width: 899, height: 1123, alt: "The Watch preset: a gold wristwatch with a brown leather strap and a dark dial, standing on a black turntable." },
   presetJewellery: { file: "preset-jewellery-noir.webp", width: 899, height: 1123, alt: "The Jewellery preset: a gold ring with a single stone, standing upright on a black turntable." },
+  roomNoir: { file: "room-noir.webp", width: 2560, height: 1440, alt: "Studio view in the Noir mood: a brick loft with windows showing a deep blue evening, softboxes on stands, and a bottle on a turntable against a black backdrop." },
+  roomDaylight: { file: "room-daylight.webp", width: 2560, height: 1440, alt: "The same studio in the Daylight mood: bright windows, paler brick and a lighter floor, with the same lights and the bottle on its turntable." },
 } as const satisfies Record<string, LandingPicture>;
 
 export const pictureUrl = (p: LandingPicture) => `/landing/${p.file}`;
