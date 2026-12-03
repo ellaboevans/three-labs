@@ -117,6 +117,17 @@ The result of each gate is written down as verified, done but not verified, or n
 | Animations (A1 to A10) | Approve | The only motion is the button press: named properties, 150 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, scale 0.97, left out for reduced motion. |
 | Design engineering | Done by reading | Press state added. |
 
+### Product section (PRD-009 4a), 2026-12-03
+
+| Gate | Result | What it rests on |
+| --- | --- | --- |
+| Break it | Verified | No horizontal overflow at 195, 320, 390 or 1440 px (the swipe row scrolls by design). The Watch's credit line is three lines long and wraps inside its card. One bug found and fixed from a screenshot: on a phone the first card sat flush with the screen edge instead of the 20 px gutter (snap alignment ignored the row's padding; fixed with scroll padding). |
+| Layout shift | Verified, with limits | Slow 4G, cache off, 4x CPU on phone widths, scrolling through the page so the lazy images load: CLS 0, no shifts, 3 of 3 images loaded, at all four widths. Every image has its width and height. Dev server, not a production build. |
+| Phones | Code and screenshots only | Hover is Button's, gated. The swipe row uses native scrolling with snap, `overscroll-x-contain`. Not tried on a real phone (M6 open). |
+| Keyboard | Fixed, not tested by hand | The swipe row had nothing focusable in it, so a keyboard could not scroll it; it now takes focus and has a name. A real keyboard pass was not done. |
+| Animations | Approve | None added. |
+| Content | Sourced | Presets, ways to bring a product, and Relief's "asks before downloading" come from PRD-005 and the product catalogue. The Watch's credit is the studio's own `WATCH_TRIBUTE_CREDIT`, imported, not retyped. A test checks that the page's picture list matches the capture manifest and that no landing component names the watch's maker. |
+
 Open from this pass: `transition-all` remains in the shared `components/ui/button.tsx` (every studio and editor button; changing it is the owner's call); the studio and the editor were not looked at after the global CSS and viewport changes (they return 200); no production build was measured.
 
 ## 5. The skills this came from
