@@ -1,3 +1,4 @@
+import { Logo } from "./Logo";
 import { OpenStudio } from "./OpenStudio";
 
 /**
@@ -23,7 +24,8 @@ export function SiteNav() {
         aria-label="Sections"
         className="lp-nav mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[1.75rem] border border-[var(--lp-line)] bg-[color-mix(in_oklab,var(--lp-bg)_78%,transparent)] py-1.5 pr-1.5 pl-5 backdrop-blur-xl"
       >
-        <a href="#top" className="-my-1.5 shrink-0 rounded py-1.5 text-sm font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a href="#top" className="-my-1.5 flex shrink-0 items-center gap-2 rounded py-1.5 text-sm font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Logo />
           Big Studio
         </a>
         <ul className="ml-auto hidden items-center gap-0.5 md:flex">

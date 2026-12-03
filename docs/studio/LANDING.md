@@ -292,3 +292,5 @@ Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Em
 - The mark: the studio's viewfinder corner marks round a brass dot, on a Noir tile. Brass `#d9be75` on `#0e0d0d`, the page's own colours; no typeface in it, so it holds at 16 px.
 - `src/app/icon.svg` (the tab icon, scales), `src/app/favicon.ico` (16, 32 and 48 px, for older browsers), `src/app/apple-icon.tsx` (180 px home-screen icon). The old placeholder `favicon.ico` was replaced.
 - Checked: `next build` lists the icons as static; the built page links all three; the 48 px and 180 px renders were viewed. Not checked: the tab in Safari or Firefox, or on a phone's home screen.
+
+- The mark is also in the nav (22 px, decorative, beside the wordmark; the link is still named "Big Studio") and on the share card (a 44 px tile at the head of the readout line). Viewed on desktop (light) and phone; 561 tests pass.

@@ -129,7 +129,11 @@ async function drawCard(): Promise<ArrayBuffer> {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", fontSize: 24, letterSpacing: 5, color: BRASS }}>
-            <div style={{ width: 10, height: 10, borderRadius: 10, background: BRASS, marginRight: 16, display: "flex" }} />
+            <svg width="44" height="44" viewBox="0 0 64 64" fill="none" style={{ marginRight: 20 }}>
+              <rect width="64" height="64" rx="14" fill={BG} stroke={LINE} strokeWidth="2" />
+              <path d="M11 25V11h14M39 11h14v14M53 39v14H39M25 53H11V39" stroke={BRASS} strokeWidth="5" strokeLinecap="square" />
+              <circle cx="32" cy="32" r="7.5" fill={BRASS} />
+            </svg>
             {readout}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
