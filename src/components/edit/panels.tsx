@@ -321,7 +321,7 @@ function Tile({ active, onClick, disabled, tip, name, meta, children, add = true
           {typeof children === "function" ? children(hover && !disabled) : children}
           {badge ? <span className="pointer-events-none absolute bottom-1.5 right-1.5 flex">{badge}</span> : null}
           {active ? (
-            <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--ed-accent)] text-white shadow" aria-hidden="true">
+            <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--ed-accent)] text-[var(--ed-on-accent)] shadow" aria-hidden="true">
               <CheckIcon size={12} weight="bold" />
             </span>
           ) : add ? (
@@ -350,7 +350,7 @@ function AddTile({ icon: I, title, detail, onClick, disabled, square, ...data }:
         square ? "aspect-square" : "py-6",
       )}
     >
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--ed-raised)] text-[var(--ed-text-2)] transition-colors group-enabled:group-hover:bg-[var(--ed-accent)] group-enabled:group-hover:text-white">
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--ed-raised)] text-[var(--ed-text-2)] transition-colors group-enabled:group-hover:bg-[var(--ed-accent)] group-enabled:group-hover:text-[var(--ed-on-accent)]">
         <I size={18} aria-hidden="true" />
       </span>
       <span className="text-[12.5px] font-medium text-[var(--ed-text)]">{title}</span>

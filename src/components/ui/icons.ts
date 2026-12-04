@@ -103,4 +103,5 @@ export {
   SquareSplitHorizontalIcon,
   StackPlusIcon,
   TrashIcon,
+  DatabaseIcon,
 } from "@phosphor-icons/react";

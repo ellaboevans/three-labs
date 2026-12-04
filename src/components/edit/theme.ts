@@ -31,17 +31,19 @@ export const T = {
   text: "#f4f4f5",
   text2: "#a1a1aa",
   text3: "#6c6c76",
-  /** The one accent: what is selected, what is on, what is in progress. */
-  accent: "#7c6cff",
-  accentHi: "#a99fff",
-  accentSoft: "rgba(124,108,255,0.14)",
-  accentRing: "rgba(124,108,255,0.55)",
+  /** The one accent: what is selected, what is on, what is in progress. The brass of the landing page and the studio's viewfinder marks (owner, 2026-12-03; it was violet). */
+  accent: "#d9be75",
+  accentHi: "#ecd9a0",
+  accentSoft: "rgba(217,190,117,0.14)",
+  accentRing: "rgba(217,190,117,0.55)",
+  /** Text and icons on a filled accent: the studio's near-black, never white (white on brass is 1.7:1). */
+  onAccent: "#14110a",
   warn: "#fbbf24",
   ok: "#34d399",
   danger: "#f87171",
   info: "#7cc7ff",
   /** The tracks. */
-  title: "#f5a524",
+  title: "#f0834a",
   overlay: "#e85aa0",
   music: "#22c08a",
   video: "#191b22",
@@ -64,6 +66,7 @@ const VARS: Record<keyof typeof T, string> = {
   accentHi: "--ed-accent-hi",
   accentSoft: "--ed-accent-soft",
   accentRing: "--ed-accent-ring",
+  onAccent: "--ed-on-accent",
   warn: "--ed-warn",
   ok: "--ed-ok",
   danger: "--ed-danger",

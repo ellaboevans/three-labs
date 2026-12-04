@@ -9,7 +9,7 @@
  * - `journal`  (since Phase 6): key → a Journal entry (`play/journal.ts`)
  * Upgrading only adds missing stores; what is already stored is kept.
  */
-const DB_NAME = "three-lab.studio.products";
+export const DB_NAME = "three-lab.studio.products";
 const DB_VERSION = 3;
 export const STORES = ["imports", "pictures", "journal"] as const;
 export type StoreName = (typeof STORES)[number];

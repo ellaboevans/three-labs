@@ -721,7 +721,7 @@ export function Timeline({ project, clock, playing, selected, pps, thumbs, peaks
                     onClick={() => onCut(c.id)}
                     className={cx(
                       "absolute z-20 grid size-6 -translate-x-1/2 place-items-center rounded-full transition-[transform,opacity,background-color] duration-150 hover:scale-110",
-                      c.transition ? "bg-[var(--ed-accent)] text-white shadow-[0_2px_8px_rgba(0,0,0,0.7)]" : "bg-[#1d1d22] text-white/80 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.15),0_2px_8px_rgba(0,0,0,0.7)] focus-visible:opacity-100 group-hover/tl:opacity-100",
+                      c.transition ? "bg-[var(--ed-accent)] text-[var(--ed-on-accent)] shadow-[0_2px_8px_rgba(0,0,0,0.7)]" : "bg-[#1d1d22] text-white/80 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.15),0_2px_8px_rgba(0,0,0,0.7)] focus-visible:opacity-100 group-hover/tl:opacity-100",
                     )}
                     style={{ left: Math.round((starts[i] + len / 2) * pps), top: (ROW.video - 24) / 2 }}
                   >

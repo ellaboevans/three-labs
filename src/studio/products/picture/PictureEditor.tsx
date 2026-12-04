@@ -7,8 +7,13 @@
  *
  * The cut-out never blocks: whatever is kept when the user presses the button is used.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { usePresenceClosing } from "@/components/ui/presence";
+import { Segment, LabeledSlider as Slider } from "@/components/StudioControls";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Slider as UiSlider } from "@/components/ui/slider";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import {
@@ -47,8 +52,6 @@ type Tool = "remove" | "erase" | "restore";
 const MATERIAL_LABEL: Record<PictureMaterial, string> = { plastic: "Plastic", glass: "Glass", metal: "Metal", matte: "Matte", paper: "Paper", fabric: "Fabric" };
 const HISTORY = 20;
 
-const pill = (active: boolean) => `rounded-lg px-2.5 py-1.5 text-xs transition ${active ? "bg-white text-black" : "text-white/70 hover:bg-white/10"}`;
-
 /** Draw the picture: kept pixels as they are, removed ones faint, over a chequerboard (CSS). */
 function paint(canvas: HTMLCanvasElement, img: Raster, mask: Mask) {
   const g = canvas.getContext("2d");
@@ -75,7 +78,8 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
   const [tool, setTool] = useState<Tool>(session.hadCutout || session.current ? "erase" : "remove");
   const [tolerance, setTolerance] = useState(DEFAULT_TOLERANCE);
   const [brush, setBrush] = useState(() => Math.max(2, Math.round(Math.max(img.width, img.height) * 0.012)));
-  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number; scale: number } | null>(null);
+  const heightId = useId();
   const [undoCount, setUndoCount] = useState(0);
 
   const cur = session.current;
@@ -146,7 +150,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
   };
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setCursor({ x: e.clientX - r.left, y: e.clientY - r.top });
+    setCursor({ x: e.clientX - r.left, y: e.clientY - r.top, scale: r.width / img.width });
     const w = working.current, l = last.current;
     if (!w || !l) return;
     const [x, y] = toImage(e);
@@ -206,25 +210,24 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
     return () => window.removeEventListener("keydown", k);
   }, [onClose, closing]);
 
-  // the picture is shown as large as fits beside the panel
+  // the picture is shown as large as fits (at most 560 px); on a narrow screen it shrinks to the width there is
   const fit = Math.min(560 / img.width, 560 / img.height);
-  const dispW = Math.round(img.width * fit), dispH = Math.round(img.height * fit);
-  const brushPx = brush * fit;
+  const dispW = Math.round(img.width * fit);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Your product" className="dialog-backdrop absolute inset-0 z-20 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="dialog-panel flex max-h-full w-full max-w-[1120px] gap-4 overflow-auto rounded-2xl border border-white/10 bg-neutral-950/95 p-4 text-white">
+    <div role="dialog" aria-modal="true" aria-label="Your product" className="dark dialog-backdrop absolute inset-0 z-20 grid place-items-center bg-black/70 p-2 backdrop-blur-sm sm:p-4">
+      <div className="dialog-panel flex max-h-full w-full max-w-[1120px] flex-col gap-4 overflow-auto rounded-2xl border border-white/10 bg-neutral-950/95 p-3 text-white sm:p-4 lg:flex-row">
         {/* the picture and the cut-out tools */}
-        <section className="flex min-w-0 flex-col gap-3" aria-label="Cut-out">
+        <section className="flex min-w-0 flex-1 flex-col gap-3" aria-label="Cut-out">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-base font-medium">Your product: {session.name}</h2>
-            <span className="text-[11px] text-white/45">{img.width} × {img.height} px</span>
+            <h2 className="min-w-0 text-base font-medium [overflow-wrap:anywhere]">Your product: {session.name}</h2>
+            <span className="shrink-0 whitespace-nowrap text-[11px] text-white/45">{img.width} × {img.height} px</span>
           </div>
           <div
-            className="relative self-center overflow-hidden rounded-lg border border-white/10"
+            className="relative mx-auto w-full overflow-hidden rounded-lg border border-white/10"
             style={{
-              width: dispW,
-              height: dispH,
+              maxWidth: dispW,
+              aspectRatio: `${img.width} / ${img.height}`,
               backgroundColor: "#d8d8d8",
               backgroundImage: "linear-gradient(45deg,#b8b8b8 25%,transparent 25%,transparent 75%,#b8b8b8 75%),linear-gradient(45deg,#b8b8b8 25%,transparent 25%,transparent 75%,#b8b8b8 75%)",
               backgroundSize: "16px 16px",
@@ -236,7 +239,7 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
               width={img.width}
               height={img.height}
               aria-label="The picture. Removed parts are shown faint."
-              className={`block h-full w-full ${tool === "remove" ? "cursor-crosshair" : "cursor-none"}`}
+              className={`block h-full w-full touch-none ${tool === "remove" ? "cursor-crosshair" : "cursor-none"}`}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
@@ -246,38 +249,43 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
             {tool !== "remove" && cursor && (
               <span
                 className="pointer-events-none absolute rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
-                style={{ left: cursor.x - brushPx, top: cursor.y - brushPx, width: brushPx * 2, height: brushPx * 2 }}
+                style={{ left: cursor.x - brush * cursor.scale, top: cursor.y - brush * cursor.scale, width: brush * cursor.scale * 2, height: brush * cursor.scale * 2 }}
               />
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {([["remove", "Click to remove colour"], ["erase", "Brush: erase"], ["restore", "Brush: restore"]] as const).map(([t, label]) => (
-              <button key={t} type="button" aria-pressed={tool === t} onClick={() => setTool(t)} className={`${pill(tool === t)} border border-white/10`}>
-                {label}
-              </button>
-            ))}
-            <button type="button" onClick={() => {
-              const next = Uint8Array.from(mask);
-              if (removeBackground(img, next, tolerance) > 0) commit(next);
-            }} className={`${pill(false)} border border-white/10`}>
+          <Segment
+            wrap
+            label="Cut-out tool"
+            value={tool}
+            onPick={setTool}
+            options={[
+              { key: "remove", label: "Click to remove colour" },
+              { key: "erase", label: "Brush: erase" },
+              { key: "restore", label: "Brush: restore" },
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const next = Uint8Array.from(mask);
+                if (removeBackground(img, next, tolerance) > 0) commit(next);
+              }}
+            >
               Remove background
-            </button>
-            <button type="button" onClick={undo} disabled={!undoCount} className={`${pill(false)} border border-white/10 disabled:opacity-30`}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={undo} disabled={!undoCount}>
               Undo
-            </button>
-            <button type="button" onClick={() => commit(session.hadCutout ? maskFromAlpha(img) : fullMask(img))} className={`${pill(false)} border border-white/10`}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => commit(session.hadCutout ? maskFromAlpha(img) : fullMask(img))}>
               Start again
-            </button>
+            </Button>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block text-[11px] text-white/60">
-              <span className="flex justify-between">Colour tolerance <span className="font-mono text-white/80">{tolerance}</span></span>
-              <input type="range" min={0} max={100} step={1} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="mt-1 w-full accent-white" />
-            </label>
-            <label className="block text-[11px] text-white/60">
-              <span className="flex justify-between">Brush size <span className="font-mono text-white/80">{brush} px</span></span>
-              <input type="range" min={1} max={Math.max(8, Math.round(Math.max(img.width, img.height) / 10))} step={1} value={brush} onChange={(e) => setBrush(Number(e.target.value))} className="mt-1 w-full accent-white" />
-            </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Slider label="Colour tolerance" value={tolerance} min={0} max={100} step={1} onChange={setTolerance} fmt={(v) => String(Math.round(v))} />
+            <Slider label="Brush size" value={brush} min={1} max={Math.max(8, Math.round(Math.max(img.width, img.height) / 10))} step={1} onChange={setBrush} fmt={(v) => `${Math.round(v)} px`} />
           </div>
           <p className="text-[11px] leading-snug text-white/45">
             {session.hadCutout
@@ -291,8 +299,8 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
         </section>
 
         {/* what it makes, and the settings */}
-        <section className="flex w-[360px] shrink-0 flex-col gap-3" aria-label="What it makes">
-          <div className="relative h-[300px] shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#2a2a2e]">
+        <section className="flex w-full shrink-0 flex-col gap-3 lg:w-[360px]" aria-label="What it makes">
+          <div className="relative h-[220px] shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#2a2a2e] sm:h-[300px]">
             <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [1.4, 0.9, 2.2], fov: 32, near: 0.01, far: 50 }} gl={{ antialias: true }}>
               <Environment resolution={128} frames={1}>
                 <Lightformer form="rect" intensity={3} position={[-2.5, 2, 2]} scale={[2, 2, 1]} />
@@ -321,42 +329,50 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
               ))}
             </ul>
             {s.ok && (
-              <div className="mt-1.5 font-mono text-[10px] text-white/40">
+              <div className="mt-1.5 font-mono text-[10px] text-white/40 [overflow-wrap:anywhere]">
                 symmetry {s.symmetry.toFixed(2)} · lean {s.tiltDeg.toFixed(1)}° · solid {s.solidity.toFixed(2)} · holes {s.holes.toFixed(3)} · parts {s.parts} · shading {s.shading.toFixed(2)}
               </div>
             )}
           </div>
 
-          <div>
-            <div className="mb-1 text-[11px] text-white/60">Make it as</div>
-            <div className="flex gap-1 rounded-xl bg-white/5 p-1">
-              {(["revolve", "card", "relief"] as const).map((r) => (
-                <button key={r} type="button" aria-pressed={rung === r} onClick={() => setRungChoice(r)} className={`${pill(rung === r)} flex-1`}>
-                  {RUNG_INFO[r].label}
-                  {r === s.suggestion ? " (suggested)" : ""}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 text-[11px] leading-snug text-white/45">{RUNG_INFO[rung].limits}</p>
+          <div className="text-[11px] text-white/60">
+            Make it as
+            <Segment
+              className="mt-1 [&_[data-slot=toggle-group-item]]:h-auto [&_[data-slot=toggle-group-item]]:min-h-9 [&_[data-slot=toggle-group-item]]:py-1"
+              label="Make it as"
+              value={rung}
+              onPick={setRungChoice}
+              options={(["revolve", "card", "relief"] as const).map((r) => ({
+                key: r,
+                label: (
+                  <span className="flex flex-col items-center leading-tight">
+                    {RUNG_INFO[r].label}
+                    {r === s.suggestion ? <span className="text-[9px] font-normal uppercase tracking-wider opacity-70">suggested</span> : null}
+                  </span>
+                ),
+              }))}
+            />
+            <p className="mt-1.5 text-[11px] leading-snug text-white/45">{RUNG_INFO[rung].limits}</p>
           </div>
           {rung === "relief" && <ReliefPanel original={img} depth={depth} onDepth={(d) => setDepth(d)} strength={reliefDepth} onStrength={setReliefDepth} triangles={triangles} />}
 
-          <div>
-            <div className="mb-1 text-[11px] text-white/60">Made of (your choice; it is not guessed from the picture)</div>
-            <div className="flex flex-wrap gap-1">
-              {PICTURE_MATERIALS.map((m) => (
-                <button key={m} type="button" aria-pressed={look.material === m} onClick={() => setMaterial(m)} className={`${pill(look.material === m)} border border-white/10`}>
-                  {MATERIAL_LABEL[m]}
-                </button>
-              ))}
-            </div>
+          <div className="text-[11px] text-white/60">
+            Made of (your choice; it is not guessed from the picture)
+            <Segment
+              wrap
+              className="mt-1"
+              label="Made of"
+              value={look.material}
+              onPick={setMaterial}
+              options={PICTURE_MATERIALS.map((m) => ({ key: m, label: MATERIAL_LABEL[m] }))}
+            />
           </div>
 
-          <label className="block text-[11px] text-white/60">
-            <span className="flex items-center justify-between">
-              Real height
-              <span className="flex items-center gap-1">
-                <input
+          <div className="space-y-1.5">
+            <div className="flex items-end justify-between gap-2 text-[11px] text-white/60">
+              <span id={heightId}>Real height</span>
+              <span className="flex items-center gap-1.5">
+                <Input
                   type="number"
                   min={PRODUCT_LIMITS.picture.heightCm[0]}
                   max={maxH}
@@ -367,36 +383,41 @@ export function PictureEditor({ session, onPlace, onClose }: { session: EditorSe
                     if (Number.isFinite(v)) setHeight(Math.max(PRODUCT_LIMITS.picture.heightCm[0], Math.min(maxH, v)));
                   }}
                   aria-label="Real height in centimetres"
-                  className="w-16 rounded border border-white/15 bg-black/40 px-1 py-0.5 text-right font-mono text-white"
+                  className="h-7 w-[4.5rem] px-2 text-right font-mono text-xs md:text-xs"
                 />
                 cm
               </span>
-            </span>
-            <input type="range" min={PRODUCT_LIMITS.picture.heightCm[0]} max={maxH} step={0.1} value={look.heightCm} onChange={(e) => setHeight(Number(e.target.value))} className="mt-1 w-full accent-white" />
-            <span className="text-white/40">{(look.heightCm * aspect).toFixed(1)} cm wide. Up to {maxH.toFixed(1)} cm tall fits the turntable.</span>
-          </label>
+            </div>
+            <UiSlider
+              min={PRODUCT_LIMITS.picture.heightCm[0]}
+              max={maxH}
+              step={0.1}
+              value={[look.heightCm]}
+              onValueChange={(v) => setHeight(v[0])}
+              aria-labelledby={heightId}
+              aria-valuetext={`${look.heightCm.toFixed(1)} cm`}
+            />
+            <p className="text-[11px] text-white/40">{(look.heightCm * aspect).toFixed(1)} cm wide. Up to {maxH.toFixed(1)} cm tall fits the turntable.</p>
+          </div>
 
           {rung !== "revolve" && (
-            <label className="block text-[11px] text-white/60">
-              <span className="flex justify-between">{rung === "relief" ? "Slab behind the relief" : "Thickness"} <span className="font-mono text-white/80">{thickness.toFixed(1)} mm</span></span>
-              <input type="range" min={PRODUCT_LIMITS.picture.thicknessMm[0]} max={20} step={0.1} value={thickness} onChange={(e) => setThickness(Number(e.target.value))} className="mt-1 w-full accent-white" />
-            </label>
+            <Slider label={rung === "relief" ? "Slab behind the relief" : "Thickness"} value={thickness} min={PRODUCT_LIMITS.picture.thicknessMm[0]} max={20} step={0.1} onChange={setThickness} fmt={(v) => `${v.toFixed(1)} mm`} />
           )}
           {rung !== "relief" && (
-            <label className="flex items-center justify-between text-[11px] text-white/70">
+            <label className="flex items-center justify-between gap-3 text-[11px] text-white/70">
               Picture on the back too (mirrored)
-              <input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} className="accent-white" />
+              <Checkbox checked={wrap} onCheckedChange={(c) => setWrap(c === true)} />
             </label>
           )}
 
           {error && <p role="alert" className="rounded-lg border border-red-300/30 bg-red-400/10 p-2 text-[11px] text-red-100">{error}</p>}
-          <div className="mt-auto flex gap-2">
-            <button type="button" onClick={onClose} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white/80 hover:bg-white/10">
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
-            </button>
-            <button type="button" onClick={place} disabled={busy || !s.ok} className="flex-1 rounded-full bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-40">
+            </Button>
+            <Button type="button" onClick={place} disabled={busy || !s.ok} className="min-w-0 flex-1">
               {busy ? "Placing…" : session.current ? "Update the product" : "Put it on the turntable"}
-            </button>
+            </Button>
           </div>
         </section>
       </div>

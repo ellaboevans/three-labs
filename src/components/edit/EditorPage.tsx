@@ -61,6 +61,7 @@ import {
   StackPlusIcon,
   TextTIcon,
   TrashIcon,
+  DatabaseIcon,
   UploadSimpleIcon,
 } from "@/components/ui/icons";
 import { titleFamilies, loadTitleFonts } from "@/studio/edit/fonts";
@@ -110,6 +111,7 @@ import { createClock, createSignal, useClock, useSignal, type Clock, type Signal
 import { FRAME_NAME, Inspector, Library, LibraryRail, SHORTCUTS, ShortcutRow, type LibraryTab, type VoiceState } from "./panels";
 import { rootClass, rootStyle, T } from "./theme";
 import { Button as UIButton } from "@/components/ui/button";
+import { ClearDataDialog } from "@/components/ClearDataDialog";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -1241,6 +1243,7 @@ export default function EditorPage() {
                 {store?.lasting === false ? "Kept until you close the page" : "On this device"}
               </span>
             </Tip>
+            <ClearDataDialog trigger={<IconButton icon={DatabaseIcon} disabled={exporting} tip="Clear data on this device…" data-clear-data-open />} />
             <IconButton icon={ArrowUUpLeftIcon} onClick={() => setHistory((h) => undo(h))} disabled={!history.past.length || exporting} tip="Undo" kbd="⌘Z" data-undo />
             <IconButton icon={ArrowUUpRightIcon} onClick={() => setHistory((h) => redo(h))} disabled={!history.future.length || exporting} tip="Redo" kbd="⇧⌘Z" data-redo />
             <DropdownMenu>
@@ -1629,7 +1632,7 @@ export default function EditorPage() {
             <div className={cx(fadeIn, "pointer-events-none fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-[3px]")} data-drop-overlay>
               <div className="absolute inset-3 rounded-[20px] border-2 border-dashed border-[var(--ed-accent)]" />
               <div className="flex max-w-[400px] flex-col items-center gap-3 rounded-[18px] bg-popover px-10 py-8 text-center shadow-2xl">
-                <span className="grid size-12 place-items-center rounded-full bg-[var(--ed-accent)] text-white">
+                <span className="grid size-12 place-items-center rounded-full bg-[var(--ed-accent)] text-[var(--ed-on-accent)]">
                   <UploadSimpleIcon size={22} weight="bold" aria-hidden="true" />
                 </span>
                 <p className="text-[15px] leading-tight font-semibold text-foreground">Drop to add</p>

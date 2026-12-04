@@ -5,7 +5,10 @@
  * Cancel button, run the depth estimate on this device, and set how deep the relief is. Relief is
  * only ever offered as a choice; it is never suggested (the analysis cannot see its limits).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
 import { clearDepthCache, depthAssetsCached, depthDownloadMB, DepthError } from "../../relief/assets";
 import type { DepthMap } from "../../relief/depthMap";
 import { estimateDepth, type EstimateResult, type EstimateStage } from "../../relief/estimate";
@@ -41,6 +44,7 @@ export function ReliefPanel({
   /** The mesh's triangle count now, for display. */
   triangles: number | null;
 }) {
+  const strengthId = useId();
   const [st, setSt] = useState<State>({ s: "idle" });
   const [cached, setCached] = useState<boolean | null>(null);
   const [last, setLast] = useState<EstimateResult | null>(null);
@@ -89,13 +93,13 @@ export function ReliefPanel({
           <p>
             The first time, Relief downloads <strong>{mb(depthDownloadMB() * 1e6)}</strong> (a depth model and the program that runs it) from this studio&apos;s own server and keeps it on this device. Your picture is not sent anywhere.
           </p>
-          <div className="flex gap-1.5">
-            <button type="button" onClick={() => void run()} className="rounded-md bg-white px-2.5 py-1 font-medium text-black">
+          <div className="flex flex-wrap gap-1.5">
+            <Button type="button" size="sm" onClick={() => void run()}>
               Download {mb(depthDownloadMB() * 1e6)} and estimate
-            </button>
-            <button type="button" onClick={() => setSt({ s: "idle" })} className="rounded-md border border-white/25 px-2.5 py-1 hover:bg-white/10">
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setSt({ s: "idle" })}>
               Not now
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -107,20 +111,15 @@ export function ReliefPanel({
               {STAGE[st.stage]}
               {st.stage === "downloading" ? ` · ${mb(st.done)} of ${mb(st.total)}` : "…"}
             </span>
-            <button type="button" onClick={() => ctl.current?.abort()} className="rounded-md border border-white/25 px-2 py-0.5 hover:bg-white/10">
+            <Button type="button" size="xs" variant="outline" onClick={() => ctl.current?.abort()}>
               Cancel
-            </button>
+            </Button>
           </div>
-          <div
-            role="progressbar"
+          <Progress
             aria-label={STAGE[st.stage]}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={st.stage === "downloading" ? Math.round((100 * st.done) / Math.max(1, st.total)) : undefined}
-            className="h-1.5 overflow-hidden rounded-full bg-white/15"
-          >
-            <div className={`h-full bg-white ${st.stage === "downloading" ? "" : "animate-pulse"}`} style={{ width: st.stage === "downloading" ? `${(100 * st.done) / Math.max(1, st.total)}%` : "100%" }} />
-          </div>
+            value={st.stage === "downloading" ? (100 * st.done) / Math.max(1, st.total) : 100}
+            className={`h-1.5 bg-white/15 ${st.stage === "downloading" ? "" : "animate-pulse"}`}
+          />
         </div>
       )}
 
@@ -132,9 +131,9 @@ export function ReliefPanel({
 
       {st.s !== "working" && st.s !== "ask" && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={start} className="rounded-md bg-white px-2.5 py-1 font-medium text-black">
+          <Button type="button" size="sm" onClick={start}>
             {depth ? "Estimate depth again" : "Estimate depth…"}
-          </button>
+          </Button>
           {depth && last && (
             <span className="text-white/55">
               Done on {last.engine === "webgpu" ? "the GPU (WebGPU)" : "the processor (WASM)"} in {(last.ms.run / 1000).toFixed(1)} s
@@ -145,26 +144,28 @@ export function ReliefPanel({
         </div>
       )}
 
-      <label className="block text-white/60">
+      <div className="space-y-1.5 text-white/60">
         <span className="flex justify-between">
-          Depth strength <span className="font-mono text-white/80">{Math.round(strength * 100)}%</span>
+          <span id={strengthId}>Depth strength</span> <span className="font-mono tabular-nums text-white/80" aria-hidden="true">{Math.round(strength * 100)}%</span>
         </span>
-        <input type="range" min={0} max={1} step={0.01} value={strength} onChange={(e) => onStrength(Number(e.target.value))} aria-label="Depth strength" className="mt-1 w-full accent-white" disabled={!depth} />
-        <span className="text-white/40">
+        <Slider min={0} max={1} step={0.01} value={[strength]} onValueChange={(v) => onStrength(v[0])} aria-labelledby={strengthId} aria-valuetext={`${Math.round(strength * 100)}%`} disabled={!depth} />
+        <span className="block text-white/40">
           {depth ? `100% pushes the front out by half the object's width.${triangles ? ` ${triangles.toLocaleString()} triangles.` : ""}` : "Estimate the depth first."}
         </span>
-      </label>
+      </div>
 
       {cached && st.s !== "working" && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="xs"
           onClick={() => {
             void clearDepthCache().then(() => setCached(false));
           }}
-          className="text-white/40 underline hover:text-white/70"
+          className="h-auto whitespace-normal p-0 text-left text-white/45 hover:text-white/75"
         >
           Remove the downloaded depth files from this device ({mb(depthDownloadMB() * 1e6)})
-        </button>
+        </Button>
       )}
     </div>
   );

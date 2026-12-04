@@ -1,7 +1,7 @@
 "use client";
 
 import { flushSync } from "react-dom";
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera as PerspectiveCameraImpl } from "three";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/studio/lights";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon, RecordIcon, XIcon } from "@/components/ui/icons";
+import { ClearDataDialog } from "@/components/ClearDataDialog";
 import { EDITOR_PATH, handOver } from "@/studio/edit/handoff";
 import { EnvContext, useStudioEnv } from "@/studio/envmap";
 import { registerDriver, useAblations } from "@/studio/perf/bridge";
@@ -95,12 +96,10 @@ import { contentKey } from "@/studio/products/localStore";
 import { BriefPicker, JournalDialog, PlayCard, ReviewDialog } from "./play/PlayUI";
 import { Dock, DOCK_ITEMS, DOCK_LABEL, type DockCat } from "./Dock";
 import { Checkbox } from "./ui/checkbox";
-import { Slider as UiSlider } from "./ui/slider";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
+import { LabeledSlider as Slider, Segment } from "./StudioControls";
 import { Toggle } from "./ui/toggle";
 import { Button } from "./ui/button";
-import { cn } from "@/lib/utils";
 import { Photographer, type MoveDir } from "@/studio/crew/director";
 import { probeRender, type LiveGl } from "@/studio/render/probe";
 import { PreviewRender } from "@/studio/workstation/PreviewRender";
@@ -503,64 +502,6 @@ const pill = (active: boolean) =>
   `rounded-lg px-2.5 py-1.5 text-xs transition ${
     active ? "bg-white text-black" : "text-white/65 hover:bg-white/10"
   }`;
-
-/** A labelled slider: the shadcn/ui slider, with the name and the reading announced by screen readers. */
-function Slider({
-  label, value, min, max, step, onChange, fmt,
-}: {
-  label: string; value: number; min: number; max: number; step: number;
-  onChange: (v: number) => void; fmt?: (v: number) => string;
-}) {
-  const id = useId();
-  const reading = fmt ? fmt(value) : value.toFixed(1);
-  return (
-    <div className="block text-[11px] text-white/60">
-      <span className="flex justify-between">
-        <span id={id}>{label}</span>
-        <span className="font-mono tabular-nums text-white/80" aria-hidden="true">{reading}</span>
-      </span>
-      <UiSlider
-        className="mt-2"
-        min={min} max={max} step={step} value={[value]}
-        onValueChange={(v) => onChange(v[0])}
-        aria-labelledby={id}
-        aria-valuetext={reading}
-      />
-    </div>
-  );
-}
-
-/** One of a few named options, as a segmented row: the shadcn/ui toggle group (a choice that is not a tab). */
-function Segment<T extends string>({
-  label, options, value, onPick, wrap = false, className,
-}: {
-  label?: string;
-  options: readonly { key: T; label: ReactNode; title?: string }[];
-  value: T | null;
-  onPick: (v: T) => void;
-  /** Loose, outlined buttons that wrap, instead of one filled track. */
-  wrap?: boolean;
-  className?: string;
-}) {
-  return (
-    <ToggleGroup
-      type="single"
-      size="sm"
-      variant={wrap ? "outline" : "default"}
-      spacing={1}
-      aria-label={label}
-      value={value ?? ""}
-      onValueChange={(v) => { if (v) onPick(v as T); }}
-      className={cn(wrap ? "w-full flex-wrap" : "w-full rounded-xl bg-muted p-1 ring-1 ring-inset ring-white/30", className)}
-    >
-      {options.map((o) => (
-        <ToggleGroupItem key={o.key} value={o.key} title={o.title} className={wrap ? "" : "flex-1"}>
-          {o.label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-}
 
 /** A row of colour swatches. */
 function Swatches({ label, options, value, onPick }: { label: string; options: { name: string; color: string }[]; value: string; onPick: (color: string) => void }) {
@@ -1717,7 +1658,7 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
         <section className="space-y-2" aria-label="Product">
           <h2 className="text-[10px] uppercase tracking-[0.18em] text-white/40">Product</h2>
           <Tabs value={subject.id} onValueChange={(id) => act({ type: "setProduct", id: id as typeof subject.id })}>
-            <TabsList aria-label="Product" className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1">
+            <TabsList aria-label="Product" className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1 group-data-horizontal/tabs:h-auto">
               {PRESET_IDS.map((id) => (
                 <TabsTrigger key={id} value={id} className="h-7 flex-none px-2.5">
                   {PRESET_NAMES[id]}
@@ -2194,6 +2135,13 @@ export default function StudioScene({ store, room }: { store: StudioStore; room:
             {st.saved === "unavailable"
               ? "Changing mood reloads the room. This browser blocks storage, so your setup would start again from the default."
               : "Changing mood goes back to the entry screen and reloads the room. Your setup is kept."}
+          </p>
+          <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] text-white/60">
+            <span>Data on this device</span>
+            <ClearDataDialog dark trigger={<button type="button" className={`${pill(false)} border border-white/10`} data-clear-data-open>Clear data…</button>} />
+          </div>
+          <p className="text-[11px] leading-snug text-white/40">
+            Your setup, products and clips are kept in this browser and nowhere else. This removes all of it, after you confirm.
           </p>
           {st.notice && (
             <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-[11px] leading-snug text-amber-100">
