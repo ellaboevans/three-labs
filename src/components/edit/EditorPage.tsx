@@ -64,6 +64,7 @@ import {
   DatabaseIcon,
   UploadSimpleIcon,
 } from "@/components/ui/icons";
+import type { EditorBootStage } from "@/studio/edit/boot";
 import { titleFamilies, loadTitleFonts } from "@/studio/edit/fonts";
 import type { TitleFamilies } from "@/studio/edit/compose";
 import { PROJECT_EXTENSION, readProjectFile, writeProjectFile } from "@/studio/edit/container";
@@ -122,6 +123,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { toast, Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEditorBootReport } from "./EditorBoot";
 import { Button, cx, fadeIn, Hint, IconButton, mono, PrimaryButton, Range, Select, Spinner, Splitter, Tip, ToolButton } from "./ui";
 
 /**
@@ -310,6 +312,7 @@ function Panel({ children, className, label, style, ...data }: { children: React
 
 export default function EditorPage() {
   const router = useRouter();
+  const bootReport = useEditorBootReport();
   const [store, setStore] = useState<MediaStore | null>(null);
   const [history, setHistory] = useState<EditHistory>(() => historyOf(emptyProject()));
   const [ready, setReady] = useState(false);
@@ -414,7 +417,12 @@ export default function EditorPage() {
   // It runs again each time the page is shown: from the project kept in the browser, with a clean slate.
   useEffect(() => {
     let live = true;
+    // the loading screen (`EditorBoot`) is told each step by the run that is still wanted
+    const at = (stage: EditorBootStage) => {
+      if (live) bootReport(stage);
+    };
     void (async () => {
+      at("project");
       const s = await openStore();
       const kept = await loadProject(s);
       let h = historyOf(kept?.project ?? emptyProject());
@@ -423,6 +431,7 @@ export default function EditorPage() {
       const incoming = peekIncoming();
       if (incoming) {
         try {
+          at("recording");
           const info = await probeRecording(incoming.blob, incoming.name);
           const key = await s.put(incoming.blob);
           const next = commit(h, { type: "addClip", media: key, info });
@@ -433,6 +442,7 @@ export default function EditorPage() {
         }
       }
       if (!s.lasting) notes.push("This browser cannot keep clips between visits, so they last until the page is closed. Save the project to a file to keep it.");
+      at("type");
       const f = await loadTitleFonts().catch(() => titleFamilies());
       const codec = await chooseSound();
       if (!live) return;
@@ -446,11 +456,12 @@ export default function EditorPage() {
       setPhase({ kind: "idle" });
       setBusy(null);
       setReady(true);
+      bootReport("ready");
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [bootReport]);
 
   // keep the project in this browser, and let go of media nothing can need any more
   useEffect(() => {
@@ -1439,11 +1450,6 @@ export default function EditorPage() {
                         </PrimaryButton>
                       </div>
                     </div>
-                  ) : null}
-                  {!ready ? (
-                    <p className="absolute flex items-center gap-2 text-[12.5px] text-[var(--ed-text-3)]">
-                      <Spinner /> Opening the editor…
-                    </p>
                   ) : null}
                 </div>
                 {/* the transport: three equal columns, everything centred on one line */}

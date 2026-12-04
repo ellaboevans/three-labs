@@ -334,8 +334,12 @@ describe("edit: boundaries", () => {
     assert.match(read("src/app/studio/edit/page.tsx"), /import EditorClient from "@\/components\/edit\/EditorClient";/);
     const client = read("src/components/edit/EditorClient.tsx");
     assert.match(client, /dynamic\(\(\) => import\("\.\/EditorPage"\), \{ ssr: false/);
-    // the wrapper imports next/dynamic and the editor's colours (strings, no code of the editor's)
-    assert.deepEqual([...client.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["next/dynamic", "./theme"]);
+    // the wrapper imports next/dynamic and the loading screen, which has no code of the editor's:
+    // the screen the studio shares, a picture's name, and its own steps (sentences, importing nothing)
+    const imports = (f: string) => [...read(f).matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
+    assert.deepEqual(imports("src/components/edit/EditorClient.tsx"), ["next/dynamic", "./EditorBoot"]);
+    assert.deepEqual(imports("src/components/edit/EditorBoot.tsx"), ["react", "@/components/LoadingScreen", "@/components/landing/pictures", "@/studio/edit/boot"]);
+    assert.doesNotMatch(read("src/studio/edit/boot.ts"), /^import /m, "edit/boot.ts imports nothing");
     assert.deepEqual([...read("src/components/edit/theme.ts").matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["react"], "theme.ts imports only React's types");
     // nothing on the studio's main path imports the editor's code (a type-only import is erased)
     for (const f of [...files("src/components").filter((f) => !f.includes("/edit/")), ...files("src/studio").filter((f) => !f.includes("/edit/")), ...files("src/app")]) {

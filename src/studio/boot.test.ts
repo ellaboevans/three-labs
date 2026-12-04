@@ -57,7 +57,12 @@ describe("boot: the loading screen's steps", () => {
     // the picture behind it is never one of the room: those show the flag (RULES 5)
     const loader = read("src/components/StudioBoot.tsx");
     assert.match(loader, /PICTURES\.heroBottle/);
-    assert.doesNotMatch(loader, /PICTURES\.room|setInterval|Math\.random|Date\.now/);
+    assert.doesNotMatch(loader, /PICTURES\.room|setInterval|setTimeout|Math\.random|Date\.now/);
+    // the screen itself is shared with the editor: it draws what it is told, and its one timeout only lets go of it after the fade
+    assert.match(loader, /<LoadingScreen data-studio-loader shown=\{loaderShown\(boot\)\} picture=\{PICTURES\.heroBottle\}/);
+    const screen = read("src/components/LoadingScreen.tsx");
+    assert.doesNotMatch(screen, /PICTURES\.|setInterval|Math\.random|Date\.now/);
+    assert.equal(screen.match(/setTimeout/g)?.length, 1);
   });
 });
 
@@ -73,7 +78,7 @@ describe("boot: desktop only (RULES 1)", () => {
     assert.match(shell, /<StudioClient run=\{started\} \/>/);
     assert.match(shell, /\{turnedAway \? null : children\}/);
     assert.match(read("src/components/StudioClient.tsx"), /\{run \? <StudioApp \/> : null\}/);
-    for (const f of ["src/components/DesktopOnly.tsx", "src/components/StudioBoot.tsx", "src/studio/boot.ts"]) {
+    for (const f of ["src/components/DesktopOnly.tsx", "src/components/StudioBoot.tsx", "src/components/LoadingScreen.tsx", "src/studio/boot.ts"]) {
       assert.doesNotMatch(read(f), /from\s+["'](?:three|@react-three\/[^"']+|\.\/StudioApp|\.\/StudioScene|@\/studio\/store)["']/, `${f} pulls in the studio`);
     }
   });
