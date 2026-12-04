@@ -262,8 +262,8 @@
 }
 
 /* ===== The landing page (docs/studio/LANDING.md, PRD-009) =====
-   Two moods, the studio's own: Noir (the default: warm graphite, the studio's pictures are Noir) and Daylight
-   (when the system asks for a light page). The colours are read off the studio's own pictures: the graphite is the
+   One mood: the studio's Noir (warm graphite; the studio's pictures are Noir). The page is always dark: it does not
+   follow the visitor's light or dark setting (owner, 2026-12-03). The studio's Daylight mood appears only in pictures. The colours are read off the studio's own pictures: the graphite is the
    average of the hero frame, the brass is the bottle cap's highlight and the floor tape. Brass marks things the way a
    viewfinder does (corners, readouts, focus); it is never a fill. Every text pair is at least 4.5:1 in both moods.
    Scoped to the page: the studio and the editor are not changed. */
@@ -288,18 +288,6 @@
   background: var(--lp-bg);
   color: var(--lp-text);
 }
-@media (prefers-color-scheme: light) {
-  .landing {
-    --lp-bg: #f4f4f2;
-    --lp-surface: #ffffff;
-    --lp-surface-2: #ecebe8;
-    --lp-line: #e2e0db;
-    --lp-text: #141211;
-    --lp-muted: #5f5a53;
-    --lp-brass: #7a5f17;
-  }
-}
-
 /* In-page links glide to their section, on the landing page only and only for visitors who have not asked for less motion.
    `data-scroll-behavior="smooth"` on <html> (layout.tsx) is Next 16's own switch for keeping route changes instant. */
 @media (prefers-reduced-motion: no-preference) {
@@ -312,16 +300,17 @@
    Behind the hero a dot field, the dots brightest around the headline and gone by the edges, and a faint brass glow
    (the key light falling on the page); down the rest of the page a fine grid in the hairline colour, like the studio's
    own ceiling grid. The dots' layer is only as tall as the hero (a masked layer costs memory in proportion to its size);
-   the grid has no mask. In Daylight the glow is weaker, because brass on a light page turns muddy. */
+   the grid has no mask. */
 .landing {
   position: relative;
   isolation: isolate;
   --lp-glow: 14%;
 }
-@media (prefers-color-scheme: light) {
-  .landing {
-    --lp-glow: 7%;
-  }
+/* The page is always dark (owner, 2026-12-03): it never follows the visitor's light or dark setting. The root element takes
+   the same ground and `color-scheme: dark`, so the overscroll area, scrollbars and form controls are dark too. */
+html:has(.landing) {
+  background: #0e0d0d;
+  color-scheme: dark;
 }
 /* with reduced transparency the nav is a solid pill, not a frosted one */
 @media (prefers-reduced-transparency: reduce) {
@@ -460,7 +449,7 @@
   }
 }
 /* An FAQ item (FaqSection.tsx; the owner asked for backgrounds, 2026-12-03): its own card, so the list reads as separate questions. Opening one warms it: a faint brass
-   glow in the corner the toggle is in, and a brass-tinted edge. (The glow is the page's own --lp-glow, so it is weaker in Daylight.) */
+   glow in the corner the toggle is in, and a brass-tinted edge. */
 .lp-faq {
   border-radius: 1.25rem;
   background: var(--lp-surface);

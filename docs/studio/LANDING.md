@@ -294,3 +294,10 @@ Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Em
 - Checked: `next build` lists the icons as static; the built page links all three; the 48 px and 180 px renders were viewed. Not checked: the tab in Safari or Firefox, or on a phone's home screen.
 
 - The mark is also in the nav (22 px, decorative, beside the wordmark; the link is still named "Big Studio") and on the share card (a 44 px tile at the head of the readout line). Viewed on desktop (light) and phone; 561 tests pass.
+
+## Always dark, one column on a phone, wide credits (owner's request, 2026-12-03, after testing on an iPhone)
+
+- **Always dark.** The page no longer follows the visitor's light or dark setting: the Daylight tokens and glow under `prefers-color-scheme: light` are removed from `globals.css`; `html:has(.landing)` takes the Noir ground and `color-scheme: dark`; `app/page.tsx` exports its own `viewport` (dark colour scheme and theme colour) so the status bar is dark too. The studio's routes keep the root layout's viewport and are unchanged. The studio's Daylight mood still appears in pictures (the room, the compare slider).
+- **No swiping row.** The three presets are a grid: 1 column under 640 px, 2 from 640 px, 3 from 1024 px. The Sankofa pictures: 1, 2 (from 640 px) and 4 (from 1024 px). On a tablet the third preset sits alone on the second row.
+- **Credits** use the full width of the column (the 78-character limit is gone).
+- Checked with the system set to light, at 390, 820 and 1440 px: ground `rgb(14,13,13)`, `color-scheme: dark`, grid columns 1/1, 2/2 and 3/4 as above, no scrolling row, no sideways overflow; the screenshots were viewed. 561 tests pass. Not checked: a real iPhone, the page in Safari.

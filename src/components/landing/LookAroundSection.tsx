@@ -46,14 +46,14 @@ export function LookAroundSection() {
             {GALLERY_NAME.short} The wall holds {HISTORICAL.length} historical photographs, each downloaded from the institution that holds the print.
           </p>
         </Reveal>
-        <ul className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {HISTORICAL.map((w, i) => (
             <li key={w.id}>
               <Reveal i={i}>
                 <figure className="lp-card h-full p-3">
                   <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[var(--lp-surface-2)]">
                     {/* shown whole: the frame never crops a historical photograph */}
-                    <Image src={galleryUrl(w)} alt={w.alt} fill unoptimized sizes="(min-width: 1024px) 280px, 50vw" className="object-contain p-3" />
+                    <Image src={galleryUrl(w)} alt={w.alt} fill unoptimized sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw" className="object-contain p-3" />
                   </div>
                   <figcaption className="px-1 pt-3 pb-1">
                     <p className="font-mono text-xs uppercase tracking-[0.1em] text-[var(--lp-brass)]">{w.name}</p>
@@ -72,13 +72,13 @@ export function LookAroundSection() {
         <div id="credits" className="mt-10 scroll-mt-20">
           <Reveal>
             <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--lp-muted)]">Credits</h3>
-            <ul className="mt-4 max-w-[78ch] space-y-2.5 text-sm leading-relaxed text-[var(--lp-muted)]">
+            <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--lp-muted)]">
               {HISTORICAL.map((w) => (
                 <li key={w.id}>{creditOf(w)}</li>
               ))}
             </ul>
-            <p className="mt-5 max-w-[78ch] text-pretty text-sm leading-relaxed text-[var(--lp-muted)]">{GALLERY_DISCLAIMER}</p>
-            <p className="mt-3 max-w-[78ch] text-pretty text-sm leading-relaxed text-[var(--lp-muted)]">{GALLERY_RESPECT}</p>
+            <p className="mt-5 text-pretty text-sm leading-relaxed text-[var(--lp-muted)]">{GALLERY_DISCLAIMER}</p>
+            <p className="mt-3 text-pretty text-sm leading-relaxed text-[var(--lp-muted)]">{GALLERY_RESPECT}</p>
           </Reveal>
         </div>
       </div>

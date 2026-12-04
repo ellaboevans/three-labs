@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { CameraSection } from "@/components/landing/CameraSection";
 import { ClosingCta } from "@/components/landing/ClosingCta";
 import { FaqSection } from "@/components/landing/FaqSection";
@@ -10,6 +11,13 @@ import { ProductSection } from "@/components/landing/ProductSection";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteNav } from "@/components/landing/SiteNav";
 import { VideoSection } from "@/components/landing/VideoSection";
+
+// The landing page is always dark (owner, 2026-12-03): the status bar and the page's own controls stay dark whatever the
+// visitor's setting is. This overrides the root layout's light-or-dark viewport for this page only; the studio is unchanged.
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: "#0e0d0d",
+};
 
 /**
  * The front door (docs/studio/LANDING.md, PRD-009). One job (send the visitor to /studio), one solid action with one

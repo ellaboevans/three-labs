@@ -26,18 +26,14 @@ const PRESETS: { name: string; picture: LandingPicture; note?: string }[] = [
 export function ProductSection() {
   return (
     <Section id="product" eyebrow="Product" title="Bring a product. Or use ours." lede="A bottle, a watch and jewellery are ready on the turntable. Or bring a picture or a model of your own.">
-      {/* on a phone the three presets sit in a row you swipe; from 640 px up they are a grid. The row takes focus so the keyboard can scroll it (it is a scroll area with nothing focusable inside) */}
-      <ul
-        tabIndex={0}
-        aria-label="The three presets"
-        className="-mx-5 flex scroll-px-5 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-2xl px-5 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mx-0 sm:grid sm:scroll-px-0 sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0"
-      >
+      {/* all three presets are always on show, no row to swipe: one column on a phone, two on a tablet, three from 1024 px */}
+      <ul aria-label="The three presets" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {PRESETS.map(({ name, picture, note }, i) => (
-          <li key={name} className="w-[72%] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+          <li key={name}>
             <Reveal i={i}>
               <figure className="lp-card h-full p-2">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[0.9rem] bg-[var(--lp-surface-2)]">
-                  <Image src={pictureUrl(picture)} alt={picture.alt} fill unoptimized sizes="(min-width: 640px) 33vw, 72vw" className="object-cover" />
+                  <Image src={pictureUrl(picture)} alt={picture.alt} fill unoptimized sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
                 </div>
                 <figcaption className="px-3 pt-3 pb-2">
                   <p className="font-medium">{name}</p>
