@@ -10,6 +10,7 @@ import { PrivacySection } from "@/components/landing/PrivacySection";
 import { ProductSection } from "@/components/landing/ProductSection";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteNav } from "@/components/landing/SiteNav";
+import { StackSection } from "@/components/landing/StackSection";
 import { VideoSection } from "@/components/landing/VideoSection";
 
 // The landing page is always dark (owner, 2026-12-03): the status bar and the page's own controls stay dark whatever the
@@ -46,6 +47,7 @@ export default function Home() {
         <LookAroundSection />
         <PrivacySection />
         <LimitsSection />
+        <StackSection />
         <FaqSection />
         <ClosingCta />
       </main>

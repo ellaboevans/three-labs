@@ -364,3 +364,15 @@ Four small WebP frames taken from the studio itself on the real GPU (Apple M3, C
 | `public/studio/lobby/backdrop-daylight.webp` | 800 × 900 | 20,750 | `ffface6522576beda598c44295c390817c0743bf6f71fd8dbb615f2b041031c0` |
 | `public/studio/lobby/card-noir.webp` | 800 × 450 | 26,866 | `8478c4ab25ddc3bb21d915cba5ab679bbea5ddeb6b64a42657810488ab744ff6` |
 | `public/studio/lobby/card-daylight.webp` | 800 × 450 | 29,434 | `57d8a51fab56ddab67373adadd75a03a174d3f6d4833f0805d9446a066dabfa8` |
+
+
+## Tool logos (landing page "Built with")
+
+| Field | Value |
+|---|---|
+| Used in | `src/components/landing/stackLogos.ts`, shown by `StackSection.tsx` |
+| Source | Simple Icons, `simple-icons` 16.39.0 (https://simpleicons.org), SVG paths copied in, not installed |
+| Licence | CC0 1.0 (`LICENSE.md` in the package, read). The marks themselves remain the property of their owners; they are shown only to name the tools used |
+| Marks | Next.js, React, TypeScript, Vercel, Three.js, Tailwind CSS, shadcn/ui, Radix UI, Phosphor Icons, Blender, ONNX |
+| Not shown | Tools with no mark in Simple Icons (drei, postprocessing, Rapier, xatlas, Motion, Geist, Sileo, Mediabunny, MPFB, Quaternius): named in words. Motion's mark is not Framer's, so Framer's was not used |
+| Date, decision | 2026-12-04, the owner's request |

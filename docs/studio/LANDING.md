@@ -301,3 +301,7 @@ Five skills by Emil Kowalski, published under the MIT licence (copyright 2026 Em
 - **No swiping row.** The three presets are a grid: 1 column under 640 px, 2 from 640 px, 3 from 1024 px. The Sankofa pictures: 1, 2 (from 640 px) and 4 (from 1024 px). On a tablet the third preset sits alone on the second row.
 - **Credits** use the full width of the column (the 78-character limit is gone).
 - Checked with the system set to light, at 390, 820 and 1440 px: ground `rgb(14,13,13)`, `color-scheme: dark`, grid columns 1/1, 2/2 and 3/4 as above, no scrolling row, no sideways overflow; the screenshots were viewed. 561 tests pass. Not checked: a real iPhone, the page in Safari.
+
+## "Built with" (2026-12-04, owner's request)
+
+A portfolio note before the FAQ: `StackSection.tsx` lists the tools in five groups (the site, the room in 3D, the interface, on your device, made outside the code). Each entry is a package in `package.json`, a tool recorded in ADR-005 or `ASSETS.md`, or the host. Each tool is named and, where Simple Icons (CC0) has its mark, shown with it as attribution (the owner's decision, 2026-12-04, recorded in RULES 10 and 16a and `ASSETS.md` "Tool logos"); the others stay words. It has no nav link (the nav already wraps near 820 px).
