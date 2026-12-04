@@ -2,51 +2,23 @@
 
 /**
  * The entry screen (PRD-001 R13, RULES 9): the user picks Noir or Daylight once, before any room
- * is loaded. Plain HTML and CSS: no 3D, and no pictures, so nothing of either room is fetched here.
+ * is loaded. No 3D here, so nothing of either room is built. **Pictures (owner, 2026-12-03):** four small WebP frames
+ * taken from the studio itself (`public/studio/lobby`, ASSETS.md): a card preview of each room, and a backdrop that
+ * crossfades to the room the pointer or focus is on. The backdrop is a crop of the right-hand side of the room, clear of
+ * the Ghana flag: text is never put over the flag (RULES 5). The card previews show the whole frame, and nothing is
+ * drawn over them.
  */
-import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { STUDIO_SIGN } from "@/studio/identity";
 import { MOODS, MOOD_SPECS, type Mood } from "@/studio/mood";
 import { PrivacyNote } from "./PrivacyNote";
 
-/** A small drawn sketch of each room: the cyc, the windows down the left, a softbox. No image files. */
-function Sketch({ mood }: { mood: Mood }) {
-  const day = mood === "daylight";
-  return (
-    <div
-      aria-hidden="true"
-      className="relative h-40 w-full overflow-hidden rounded-xl"
-      style={{ background: day ? "linear-gradient(180deg,#e9e6df 0%,#d9d6cf 58%,#a9a8a4 58%,#8f8e8b 100%)" : "linear-gradient(180deg,#17171a 0%,#101012 58%,#0b0b0c 58%,#050506 100%)" }}
-    >
-      {/* windows */}
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="absolute top-5 h-16 w-7 rounded-[2px]"
-          style={{
-            left: 14 + i * 36,
-            transform: "skewY(-8deg)",
-            background: day ? "linear-gradient(180deg,#cfe1f7,#f6f6ef)" : "linear-gradient(180deg,#0f1626,#1a2238)",
-            boxShadow: day ? "0 0 24px 6px rgba(207,225,247,0.55)" : "none",
-            outline: `1px solid ${day ? "#3a3d42" : "#000"}`,
-          }}
-        />
-      ))}
-      {/* the cyc */}
-      <span className="absolute bottom-[42%] right-8 h-24 w-36 rounded-t-md" style={{ background: day ? "#f3f1ec" : "#2c2c31" }} />
-      {/* pool of light on the set */}
-      <span
-        className="absolute bottom-3 right-10 h-10 w-32 rounded-[50%]"
-        style={{ background: day ? "radial-gradient(closest-side,rgba(255,255,255,0.75),rgba(255,255,255,0))" : "radial-gradient(closest-side,rgba(255,214,160,0.5),rgba(255,214,160,0))" }}
-      />
-      {/* a softbox on a stand */}
-      <span className="absolute bottom-10 right-[11.5rem] h-12 w-px" style={{ background: day ? "#4b4d52" : "#77797e" }} />
-      <span className="absolute bottom-[5.2rem] right-[10.4rem] h-7 w-9 rounded-[2px]" style={{ background: day ? "#fafafa" : "#f4e6cf", boxShadow: day ? "none" : "0 0 18px 4px rgba(255,214,160,0.45)", outline: "2px solid #111" }} />
-      {/* the product */}
-      <span className="absolute bottom-6 right-[5.6rem] h-9 w-4 rounded-t-[5px]" style={{ background: "#9b3f12" }} />
-    </div>
-  );
-}
+/** The studio's own frames, how they were made recorded in ASSETS.md. Fixed sizes, so nothing shifts as they load. */
+const LOBBY: Record<Mood, { card: string; backdrop: string; alt: string }> = {
+  noir: { card: "/studio/lobby/card-noir.webp", backdrop: "/studio/lobby/backdrop-noir.webp", alt: "The studio in the Noir mood: a dark room, a bottle on a turntable in a pool of warm light, softboxes and stands." },
+  daylight: { card: "/studio/lobby/card-daylight.webp", backdrop: "/studio/lobby/backdrop-daylight.webp", alt: "The studio in the Daylight mood: the same room, with daylight through tall windows on the left." },
+};
 
 export function MoodEntry({
   current, changing, fixed, error, shared = null, onChoose, onRetry,
@@ -65,8 +37,29 @@ export function MoodEntry({
 }) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
+  // the room the backdrop shows: the one in front of the pointer or focus, starting with the one the buttons start on
+  const [look, setLook] = useState<Mood>(() => shared ?? (changing ? current : (MOODS[0] as Mood)));
   return (
-    <main className="grid min-h-screen place-items-center bg-neutral-950 p-8 text-white">
+    <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-neutral-950 p-8 text-white">
+      {/* the backdrop: the room beside the cards, dimmed, fading into the page on its left; it follows the mood in front of the pointer or focus */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-y-0 right-0 w-[min(75vw,900px)] [mask-image:linear-gradient(to_right,transparent,black_55%)]">
+          {MOODS.map((m) => (
+            <Image
+              key={m}
+              src={LOBBY[m].backdrop}
+              alt=""
+              width={800}
+              height={900}
+              unoptimized
+              priority={m === MOODS[0]}
+              className={`absolute inset-0 h-full w-full object-cover object-left transition-opacity duration-700 motion-reduce:transition-none ${look === m ? "opacity-100" : "opacity-0"}`}
+            />
+          ))}
+        </div>
+        <div className="absolute inset-0 bg-neutral-950/35" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,transparent,rgba(10,10,10,0.7))]" />
+      </div>
       <div className="w-full max-w-[860px]">
         <p className="text-[11px] uppercase tracking-[0.32em] text-[#ffd7a1]/80">{STUDIO_SIGN}</p>
         <h1 className="mt-3 text-3xl font-medium tracking-tight">{shared ? "Open a shared setup" : changing ? "Change the mood" : "Choose your studio"}</h1>
@@ -88,10 +81,14 @@ export function MoodEntry({
                 type="button"
                 disabled={fixed !== null && fixed !== m}
                 onClick={() => onChoose(m)}
+                onPointerEnter={() => setLook(m)}
+                onFocus={() => setLook(m)}
                 aria-describedby={`mood-${m}-detail`}
-                className="group rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-left transition hover:border-white/40 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-default disabled:opacity-40"
+                className="group rounded-2xl border border-white/12 bg-neutral-950/55 p-4 text-left backdrop-blur-md transition hover:border-white/40 hover:bg-neutral-950/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-default disabled:opacity-40"
               >
-                <Sketch mood={m} />
+                <span className="relative block aspect-video w-full overflow-hidden rounded-xl bg-neutral-900">
+                  <Image src={LOBBY[m].card} alt={LOBBY[m].alt} width={800} height={450} unoptimized className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none" />
+                </span>
                 <span className="mt-4 flex items-baseline justify-between gap-3">
                   <span className="text-xl font-medium">{spec.label}</span>
                   {shared === m ? (

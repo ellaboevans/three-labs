@@ -353,3 +353,14 @@ Made by `scripts/landing-capture.mjs` from the studio itself, on this computer's
 | `gallery-sankofa-noir.webp` (2560 × 1440) | The Sankofa wall in Studio view, Noir: five framed photographs, each with its plaque. **The fifth frame is the studio maker's own portrait** (the owner-supplied, toned picture of "Evans Elabo", ADR-013, RULES 40's stated exception). | The four historical works are credited in their own ASSETS.md section ("Gallery, PRD-006"; each from the institution that holds the print), and **any page that shows this picture must link the credits**. **Needs the owner's say before it is used on a public landing page:** it names and shows a person, and was made for the studio's own wall, not for a public page |
 
 **Not established:** a capture on any machine but the Apple M3; a Safari or Firefox playback of the clip (never tried); the clip's size on a slow connection (5.5 MB, so it must load only on request, LANDING P1).
+
+## Entry screen pictures (owner's request, 2026-12-03)
+
+Four small WebP frames taken from the studio itself on the real GPU (Apple M3, Chrome, Cinema quality at a 1600 × 900 window, each mood opened from clean storage), with every interface element hidden so only the room is drawn. They are the studio's own render, with its flag, flag-free crop for the backdrop (RULES 5: text is never put over the flag), and the owner's photographer at the right-hand edge. Used only by `src/components/MoodEntry.tsx`. No third-party material. The steps: open `/studio?mood=<mood>`, wait for the room, hide everything but the canvas, take a screenshot; then `cwebp -q 80 -crop 800 0 800 900` for the backdrops and `cwebp -q 82 -resize 800 450` for the card previews.
+
+| File | Size | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `public/studio/lobby/backdrop-noir.webp` | 800 × 900 | 18,168 | `44df15f91fd6307b8dd4b191fe2b3699b998cb4a080d2d1850a9f03132687756` |
+| `public/studio/lobby/backdrop-daylight.webp` | 800 × 900 | 20,750 | `ffface6522576beda598c44295c390817c0743bf6f71fd8dbb615f2b041031c0` |
+| `public/studio/lobby/card-noir.webp` | 800 × 450 | 26,866 | `8478c4ab25ddc3bb21d915cba5ab679bbea5ddeb6b64a42657810488ab744ff6` |
+| `public/studio/lobby/card-daylight.webp` | 800 × 450 | 29,434 | `57d8a51fab56ddab67373adadd75a03a174d3f6d4833f0805d9446a066dabfa8` |

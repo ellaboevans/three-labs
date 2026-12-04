@@ -108,6 +108,8 @@ The user picks the look. We ship two moods of the same room:
 | R5–R8 Lighting realism | Unchanged by Phase 4. R8: reflections now show the mood's windows and wall brightness |
 | R12 Each mood has its own baked light; only the chosen one is loaded | **Built and checked:** one lightmap per mood; the browser requests only the chosen mood's |
 | R13 Chosen once on entry, remembered; changing returns to the entry screen and keeps the setup | **Built and checked:** entry screen on the first visit; later visits go straight in; "Change mood…" saves the setup, reloads and returns to the entry screen. With storage blocked, the entry screen shows every visit and a change of mood starts from the default setup (the panel says so) |
+
+*Owner's change, 2026-12-03: the entry screen now carries four small pictures taken from the studio itself (ASSETS.md "Entry screen pictures"): a preview of each room on its card and a dimmed backdrop that follows the mood in front of the pointer or focus. It was picture-free before. Still no 3D and nothing of either room is built before the choice; the pictures total about 95 KB.*
 | R14 Backdrops and presets look good in both moods | **Checked by screenshot:** all six presets in both moods, Camera view and Set view |
 | R15–R19 The Ghana flag, in both moods | **Checked in both moods** (ADR-007 "Phase 4") |
 | Props (P0–P2) | **No new props in Phase 4.** All props remain procedural |
